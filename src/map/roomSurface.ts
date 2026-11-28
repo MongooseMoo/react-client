@@ -194,12 +194,13 @@ export const PATTERNS: Readonly<Partial<Record<SurfaceKind, Pattern>>> = {
   },
   // Veins: thin winding lines a feature apart through a mottled ground.
   veined: {
-    along: 2,
-    across: 2,
+    // Eight vein spacings a tile, so the veins' wandering does not visibly repeat (veins run centimetres apart).
+    along: 8,
+    across: 8,
     at(x, y) {
-      const n = fbm(x * 2, y * 2, 4, 4, 5, 71);
+      const n = fbm(x * 2, y * 2, 16, 16, 5, 71);
       const vein = 1 - smoothstep(0, 0.035, Math.abs(n - 0.5));
-      const ground = fbm(x * 3, y * 3, 6, 6, 4, 73);
+      const ground = fbm(x * 3, y * 3, 24, 24, 4, 73);
       return { h: -0.2 * vein, a: -vein + 0.6 * (ground - 0.5), r: 0.5 * vein };
     },
   },
