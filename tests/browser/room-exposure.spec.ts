@@ -64,3 +64,58 @@ test('the live Living Room is stored within half-float range, its bare-bulb ceil
   expect(result.brightest / result.exposure / bulb).toBeCloseTo(1, 2);
   expect(Math.min(...result.rgb)).toBeGreaterThan(16);
 });
+
+test('a sunlit metal hatch stores its sun highlight within half-float range', async ({ context }) => {
+  // A 1.26 m durasteel hatch (response metal, MOO material record) in a room the sun reaches (60,000 lux). Seen from
+  // above, the sun's highlight on it is about 190,000 cd/m^2; stored unexposed it overflowed the half-float picture and
+  // the frame drew black. Pre-exposed it stays in range.
+  const compiled = await build({ bundle: true, write: false, format: 'esm', platform: 'browser', outdir: 'room-exposure-bundle',
+    stdin: { resolveDir: resolve('.'), loader: 'ts', contents: `
+      import * as THREE from 'three';
+      import { drawableLayout } from './src/gmcp/Room';
+      import { placeThings } from './src/map/roomLayout';
+      import { roomRenderer } from './src/map/roomRenderer';
+      import { buildRoomScene } from './src/map/roomScene';
+      import hatch from './src/map/roomLayout.sunlit-hatch.sample.json';
+      const { renderer } = roomRenderer();
+      renderer.setPixelRatio(1);
+      const layout = drawableLayout(hatch);
+      const room = buildRoomScene({ layout, placed: placeThings(layout), youId: '' });
+      const scene = new THREE.Scene();
+      scene.add(room.root);
+      for (const wall of Object.values(room.walls)) wall.visible = false;
+      room.ceiling.visible = false;
+      renderer.shadowMap.needsUpdate = true;
+      const size = 128;
+      const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
+      camera.position.set(0, 0, 4.5);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(0, 0, 0.7);
+      const target = new THREE.WebGLRenderTarget(size, size, { type: THREE.FloatType });
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+      const pixels = new Float32Array(size * size * 4);
+      renderer.readRenderTargetPixels(target, 0, 0, size, size, pixels);
+      let max = 0, finite = true;
+      for (let i = 0; i < pixels.length; i += 4) for (let c = 0; c < 3; c++) {
+        finite &&= Number.isFinite(pixels[i + c]);
+        max = Math.max(max, pixels[i + c]);
+      }
+      globalThis.result = { max, finite, exposure: room.exposure };
+    ` } });
+  await context.route('**/sunlit-hatch', route => route.fulfill({ contentType: 'text/html',
+    body: '<!doctype html><script type="module" src="/sunlit-hatch.js"></script>' }));
+  const script = compiled.outputFiles.find(file => file.path.endsWith('.js'));
+  await context.route('**/sunlit-hatch.js', route => route.fulfill({ contentType: 'text/javascript', body: script!.text }));
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(`${process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173'}/sunlit-hatch`);
+  await page.waitForFunction(() => (globalThis as { result?: unknown }).result !== undefined, undefined, { timeout: 60000 });
+  const result = await page.evaluate(() => (globalThis as unknown as { result: { max: number; finite: boolean; exposure: number } }).result);
+  expect(errors).toEqual([]);
+  expect(result.finite).toBe(true);
+  expect(result.max).toBeLessThanOrEqual(65504);
+  // The highlight is there and bright, far past display white: about 190,000 cd/m^2 times the exposure.
+  expect(result.max / result.exposure).toBeGreaterThan(65504);
+});
