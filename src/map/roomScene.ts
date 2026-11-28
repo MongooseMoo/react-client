@@ -251,6 +251,9 @@ export interface Surface {
   opacity?: number;
   transmission?: number;
   ior?: number;
+  /** For a transmissive surface: the colour (sRGB) white light takes after `attenuationDistance` metres inside it. */
+  attenuationColour?: number;
+  attenuationDistance?: number;
 }
 
 /** Everything without a measured look: matte, as every surface was before materials were sent. */
@@ -286,15 +289,20 @@ const MAX_IOR = 2.333;
  *   for steel and aluminium measured off finished, rough surfaces) scaled in linear light so its luminance is `f0`.
  * - A glass (clear dielectric: glass, water, a gas) sends the colour of its surface reflection, which the physical
  *   material already makes from its index of refraction; the body itself is drawn clear, its index of refraction
- *   from `f0` (Fresnel at normal incidence: n = (1 + sqrt f0) / (1 - sqrt f0)).
+ *   from `f0` (Fresnel at normal incidence: n = (1 + sqrt f0) / (1 - sqrt f0)), tinted inside by
+ *   `attenuation_colour` over `attenuation_m` where they are sent (coffee, wine, tinted glass).
  * - Anything else is drawn in its sent colour.
  */
 export function measuredLook(look: MaterialLook): Look {
   const surface = RESPONSE_SURFACES[look.response];
   if (look.response === "glass") {
-    if (look.f0 === undefined) return { colour: 0xffffff, surface };
-    const r = Math.sqrt(look.f0);
-    return { colour: 0xffffff, surface: { ...surface, ior: Math.min(MAX_IOR, (1 + r) / (1 - r)) } };
+    const r = look.f0 === undefined ? undefined : Math.sqrt(look.f0);
+    return { colour: 0xffffff, surface: {
+      ...surface,
+      ...(r === undefined ? {} : { ior: Math.min(MAX_IOR, (1 + r) / (1 - r)) }),
+      ...(look.attenuation_colour ? { attenuationColour: hexToNumber(look.attenuation_colour) } : {}),
+      ...(look.attenuation_m ? { attenuationDistance: look.attenuation_m } : {}),
+    } };
   }
   if (look.response === "metal" && look.f0 !== undefined && look.reflectance > 0) {
     const c = new THREE.Color(look.colour).multiplyScalar(look.f0 / look.reflectance);
@@ -321,6 +329,21 @@ export function partLook(part: LayoutFormPart, fallback: Look): Look {
   const hex = colourHex(part.colour);
   return hex ? { colour: hexToNumber(hex), surface: base.surface } : base;
 }
+
+/**
+ * How far light travels inside a part, as three.js's `thickness` (in the mesh's own units, which three.js scales by
+ * the mesh's matrix). A part's mesh is its unit box stretched by `size`, so 1 is the part's own extent: through its
+ * thinnest axis, its smallest dimension (a pane is thin, a cup of coffee deep). A hollow part's light crosses only its
+ * wall: its thinnest wall over that axis's size.
+ */
+export function partThickness(part: LayoutFormPart): number {
+  const wall = part.wall;
+  if (!wall) return 1;
+  return Math.min(...wall.map((w, i) => w / part.size[i]).filter((t) => t > 0), 1);
+}
+
+/** How far light travels inside a thing drawn at its real size (its boxes): its smallest dimension, metres. */
+const boundsThickness = (b: Bounds): number => Math.max(0.01, Math.min(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0));
 
 export const PERSON_COLOUR = 0x4ade80;
 export const YOU_COLOUR = 0x5ba0ff;
@@ -413,14 +436,16 @@ class Builder {
    * overrides the surface's. `glow` makes it emit: luminance in cd/m^2 in a linear colour of luminance 1, for a thing
    * that sends a light (`emitter`, marked `userData.emitter`) or a running screen. A see-through surface shows both its
    * faces and casts no shadow (`userData.castsShadow`); `doubleSided` shows both faces of an open skin, whose inside is
-   * seen through its openings. Every surface is lit and mirrored by the room's captured light
+   * seen through its openings. `thickness` is how far light travels inside a transmissive surface, in the mesh's own
+   * units (`partThickness`, `boundsThickness`; 0.01 when not given). Every surface is lit and mirrored by the room's captured light
    * (`captureRoomLight`), set after the scene is built.
    */
-  material(colour: number, options: { opacity?: number; surface?: Surface; glow?: Glow; doubleSided?: boolean } = {}): THREE.Material {
+  material(colour: number, options: { opacity?: number; surface?: Surface; glow?: Glow; doubleSided?: boolean; thickness?: number } = {}): THREE.Material {
     const surface = options.surface ?? PLAIN_SURFACE;
     const opacity = options.opacity ?? surface.opacity;
     const glow = options.glow;
-    const key = `${colour}:${opacity ?? 1}:${JSON.stringify(surface)}:${glow ? `${glow.colour}:${glow.luminance}:${glow.emitter}` : ""}:${options.doubleSided ? 2 : 1}`;
+    const thickness = surface.transmission ? options.thickness ?? 0.01 : 0;
+    const key = `${colour}:${opacity ?? 1}:${JSON.stringify(surface)}:${thickness}:${glow ? `${glow.colour}:${glow.luminance}:${glow.emitter}` : ""}:${options.doubleSided ? 2 : 1}`;
     let material = this.materials.get(key);
     if (!material) {
       const params: THREE.MeshStandardMaterialParameters = {
@@ -443,7 +468,9 @@ class Builder {
           sheenColor: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.3),
           transmission: surface.transmission ?? 0,
           ior: surface.ior ?? 1.5,
-          thickness: surface.transmission ? 0.01 : 0,
+          thickness,
+          attenuationColor: new THREE.Color(surface.attenuationColour ?? 0xffffff),
+          attenuationDistance: surface.attenuationDistance ?? Infinity,
         })
         : new THREE.MeshStandardMaterial(params);
       if (glow?.emitter) material.userData.emitter = true;
@@ -578,7 +605,7 @@ class Builder {
   /** One worn or held part on a figure: its unit box placed as `placePart` places a thing's, then by `at`. */
   private wornPart(figure: THREE.Object3D, part: LayoutFormPart, at: THREE.Matrix4, colour: string, name: string): THREE.Mesh {
     const look = partLook(part, { colour: hexToNumber(colour), surface: PLAIN_SURFACE });
-    const mesh = new THREE.Mesh(partGeometry(part), this.material(look.colour, { surface: look.surface }));
+    const mesh = new THREE.Mesh(partGeometry(part), this.material(look.colour, { surface: look.surface, thickness: partThickness(part) }));
     mesh.userData.part = name;
     mesh.matrixAutoUpdate = false;
     placePart(mesh, part);
@@ -760,7 +787,7 @@ function thingMeshes(builder: Builder, placed: PlacedThing, screenGlow: number):
   const { thing, bounds: b } = placed;
   const { colour, surface: look } = thingLook(thing);
   const glow = thingGlow(thing);
-  const surface = builder.material(colour, { surface: look, glow });
+  const surface = builder.material(colour, { surface: look, glow, thickness: boundsThickness(b) });
   const w = b.x1 - b.x0;
   const d = b.y1 - b.y0;
   const h = b.z1 - b.z0;
@@ -840,7 +867,7 @@ function thingMeshes(builder: Builder, placed: PlacedThing, screenGlow: number):
 /** Custom native world shapes stay in their supplied frame. */
 function collisionMeshes(builder: Builder, placed: PlacedThing): THREE.Mesh[] {
   const look = thingLook(placed.thing);
-  const material = builder.material(look.colour, { surface: look.surface, glow: thingGlow(placed.thing) });
+  const material = builder.material(look.colour, { surface: look.surface, glow: thingGlow(placed.thing), thickness: boundsThickness(placed.bounds) });
   return placed.footprints.map((f) => f.type === "circle"
     ? builder.sphere([f.cx, f.cy, (f.bounds.z0 + f.bounds.z1) / 2], f.r, material, "sphere")
     : builder.box(f.bounds, material, "box"));
@@ -1026,7 +1053,7 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
             const colour = fitting && !colourHex(part.colour) ? new THREE.Color(look.colour).multiplyScalar(0.78).getHex() : look.colour;
             const geometry = partGeometry(part);
             // An open skin (a loft with an opening and no wall) shows its inside through the opening.
-            const material = builder.material(colour, { surface: look.surface, doubleSided: geometry.userData.open === true, glow: thingGlow(p.thing) });
+            const material = builder.material(colour, { surface: look.surface, doubleSided: geometry.userData.open === true, glow: thingGlow(p.thing), thickness: partThickness(part) });
             const mesh = new THREE.Mesh(geometry, material);
             mesh.userData.part = fitting?.name ?? role ?? "form";
             mesh.matrixAutoUpdate = false;
@@ -1039,7 +1066,7 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
           }
         } else if (thingForm(p.thing) === "box") {
           const look = thingLook(p.thing);
-          group.add(builder.box(local.bounds, builder.material(look.colour, { surface: look.surface, glow: thingGlow(p.thing) }), "box"));
+          group.add(builder.box(local.bounds, builder.material(look.colour, { surface: look.surface, glow: thingGlow(p.thing), thickness: boundsThickness(local.bounds) }), "box"));
         }
         else for (const mesh of thingMeshes(builder, local, screenGlow)) group.add(mesh);
         group.quaternion.copy(bodyQuaternion(pose));

@@ -38,6 +38,7 @@ import {
   RESPONSE_SURFACES,
   measuredLook,
   NEUTRAL_LOOK,
+  partThickness,
   PERSON_COLOUR,
   panTo,
   PICK_TOLERANCE,
@@ -322,6 +323,32 @@ describe("buildRoomScene", () => {
     const wall = meshes(scene.walls.north)[0].material as THREE.MeshStandardMaterial;
     expect(wall.metalness).toBe(1);
     expect(scene.ceiling.userData.finish).toBeUndefined();
+    disposeRoomScene(scene);
+  });
+
+  it("tints a clear material inside by its sent attenuation, through as much of it as the part's own size", () => {
+    const coffee = { colour: "#272728", response: "glass", reflectance: 0.0204, f0: 0.0204, attenuation_colour: "#3B2414", attenuation_m: 0.004 } as const;
+    expect(measuredLook(coffee).surface).toEqual(expect.objectContaining({ transmission: 1, attenuationColour: 0x3b2414, attenuationDistance: 0.004 }));
+    // Without attenuation a glass stays untinted.
+    expect(measuredLook({ ...coffee, attenuation_colour: undefined, attenuation_m: undefined }).surface).not.toHaveProperty("attenuationColour");
+    // A part's mesh is its unit box stretched by its size: thickness 1 is its own extent (its smallest dimension
+    // through its thinnest axis); a hollow part's light crosses its wall.
+    const pane: LayoutFormPart = { shape: "box", center: [0, 0, 0], size: [0.6, 0.004, 0.9] };
+    const cup: LayoutFormPart = { shape: "cylinder", center: [0, 0, 0], size: [0.08, 0.08, 0.1], wall: [0.003, 0.003, 0.004] };
+    expect(partThickness(pane)).toBe(1);
+    expect(partThickness(cup)).toBeCloseTo(0.0375, 6);
+    // Drawn: the coffee in a cup and a pane of tinted glass take the physical material's attenuation and thickness.
+    const layout = livingRoomLayout();
+    const material = { species: "coffee", family: "liquid", ...coffee };
+    layout.things = [{ ...layout.things[0], id: "#cup", kind: "object", material: [],
+      pose: { centre_m: [0, 0, 0.5], dimensions_m: [0.6, 0.1, 0.9], body_quaternion: [1, 0, 0, 0], box: true },
+      form_parts: [{ ...pane, material }, { ...cup, material }] }];
+    const scene = build(layout);
+    const [paneMesh, cupMesh] = meshes(scene.things.get("#cup")).map((m) => m.material as THREE.MeshPhysicalMaterial);
+    expect(paneMesh.attenuationColor.getHex()).toBe(0x3b2414);
+    expect(paneMesh.attenuationDistance).toBe(0.004);
+    expect(paneMesh.thickness).toBe(1);
+    expect(cupMesh.thickness).toBeCloseTo(0.0375, 6);
     disposeRoomScene(scene);
   });
 

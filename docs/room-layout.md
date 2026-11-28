@@ -540,9 +540,12 @@ an object with a non-empty `species` and `family` is ignored; the part is still 
 and part material whose species has optics: `colour`, the sRGB `#rrggbb` of the species' linear colour,
 whose photopic luminance is `reflectance` (0 to 1); `response`, how its surface takes the light (`matte`,
 `satin`, `gloss`, `metal` or `glass`, a classification by kind); and `f0`, its reflectance at normal
-incidence, for metals and clear dielectrics. A look missing any of `colour`, `response` and
-`reflectance`, or with one malformed, is not used; an `f0` outside 0 to 1 is left out. Dollhouse and Your
-eyes draw it so:
+incidence, for metals and clear dielectrics; and, for a clear material that tints what passes through it
+(coffee, wine, tinted glass), `attenuation_colour` (sRGB `#rrggbb`), the colour white light takes after
+`attenuation_m` metres inside it (three.js's `attenuationColor` and `attenuationDistance`). A look missing
+any of `colour`, `response` and `reflectance`, or with one malformed, is not used; an `f0` outside 0 to 1,
+an `attenuation_colour` that is not `#rrggbb` or an `attenuation_m` that is not a positive number is left
+out and the rest kept. Dollhouse and Your eyes draw it so:
 
 - the surface is the `response`'s, the same one a room finish of that response gets: matte rough, satin
   half, gloss smooth under a clear coat, metal a metal mirroring the room, glass clear;
@@ -550,7 +553,10 @@ eyes draw it so:
   `f0` (steel and aluminium send the reflectance of finished, rough surfaces and the `f0` of the clean metal);
 - a glass (glass, water, a gas) is drawn clear, letting light through with both faces drawn and casting no
   shadow; its sent colour is its surface reflection, which the index of refraction already gives, so the
-  index comes from `f0` (n = (1 + sqrt f0) / (1 - sqrt f0), held at three.js's 2.333);
+  index comes from `f0` (n = (1 + sqrt f0) / (1 - sqrt f0), held at three.js's 2.333). Inside it is tinted
+  by `attenuation_colour` over `attenuation_m`, through as much of it as the light crosses: a part's own
+  extent (its smallest dimension through its thinnest axis), a hollow part's wall, a thing drawn as boxes its
+  smallest dimension, so a pane barely tints and a cup of coffee is dark;
 - anything else is drawn in its sent colour.
 
 A part's colour is its `colour` when sent, else its material's measured colour; its surface is its

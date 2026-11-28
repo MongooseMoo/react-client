@@ -152,23 +152,35 @@ export function partMaterial(part: LayoutFormPart): LayoutPartMaterial | undefin
  * A species' measured look, as `$gmcp_room:layout_material` adds it to every thing and part material from
  * `$material_engine:optics`: `colour` the sRGB hex of its linear colour, whose photopic luminance is `reflectance`;
  * `response` how its surface takes the light (a classification by kind); `f0` its reflectance at normal incidence
- * where it has one (metals and clear dielectrics).
+ * where it has one (metals and clear dielectrics); `attenuation_colour` (sRGB hex) the colour white light takes after
+ * `attenuation_m` metres inside it, where it has them (three.js's attenuationColor and attenuationDistance).
  */
 export interface MaterialLook {
   colour: string;
   response: FinishResponse;
   reflectance: number;
   f0?: number;
+  attenuation_colour?: string;
+  attenuation_m?: number;
 }
+
+const hexColour = (value: unknown): value is string => typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
 
 /**
  * A material record's measured look when it carries one whole (`#rrggbb` colour, a known response, reflectance in
- * 0..1), else undefined: the material has no measured look. An `f0` outside 0..1 is left out.
+ * 0..1), else undefined: the material has no measured look. An `f0` outside 0..1, an `attenuation_colour` that is
+ * not `#rrggbb` or an `attenuation_m` that is not a positive finite number is left out; the rest is kept.
  */
 export function materialLook(m: unknown): MaterialLook | undefined {
-  if (!record(m) || typeof m.colour !== "string" || !/^#[0-9a-fA-F]{6}$/.test(m.colour)
-    || !RESPONSES.includes(m.response as FinishResponse) || !fraction(m.reflectance)) return undefined;
-  return { colour: m.colour, response: m.response as FinishResponse, reflectance: m.reflectance, ...(fraction(m.f0) ? { f0: m.f0 } : {}) };
+  if (!record(m) || !hexColour(m.colour) || !RESPONSES.includes(m.response as FinishResponse) || !fraction(m.reflectance)) return undefined;
+  return {
+    colour: m.colour,
+    response: m.response as FinishResponse,
+    reflectance: m.reflectance,
+    ...(fraction(m.f0) ? { f0: m.f0 } : {}),
+    ...(hexColour(m.attenuation_colour) ? { attenuation_colour: m.attenuation_colour } : {}),
+    ...(finite(m.attenuation_m) && m.attenuation_m > 0 ? { attenuation_m: m.attenuation_m } : {}),
+  };
 }
 
 /** A light source's shape: a point, a spotlight (a cone along `dir`), or an area (a glowing disk of `radius`). */
@@ -444,6 +456,8 @@ export interface LayoutMaterial {
   response?: unknown;
   reflectance?: unknown;
   f0?: unknown;
+  attenuation_colour?: unknown;
+  attenuation_m?: unknown;
 }
 
 /** Mongoose `Room.Layout`: the inside of a spatial room, drawn by the client. See docs/room-layout.md. */

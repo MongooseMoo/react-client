@@ -170,6 +170,18 @@ describe("Room.Layout", () => {
     expect(materialLook({ ...steel, f0: 2 })).toEqual({ colour: "#B2AEA7", response: "metal", reflectance: 0.4262 });
   });
 
+  it("reads a clear material's attenuation, and leaves out a malformed one while keeping the rest of the look", () => {
+    // Water's record as the Living Room sample's materials are shaped, with the attenuation the MOO adds.
+    const coffee = { species: "coffee", fraction: 1, colour: "#272728", response: "glass", reflectance: 0.0204, f0: 0.0204,
+      attenuation_colour: "#3B2414", attenuation_m: 0.004 };
+    const look = { colour: "#272728", response: "glass", reflectance: 0.0204, f0: 0.0204 };
+    expect(materialLook(coffee)).toEqual({ ...look, attenuation_colour: "#3B2414", attenuation_m: 0.004 });
+    expect(materialLook({ ...coffee, attenuation_colour: "brown" })).toEqual({ ...look, attenuation_m: 0.004 });
+    for (const bad of [0, -1, "0.004", Number.POSITIVE_INFINITY, null]) {
+      expect(materialLook({ ...coffee, attenuation_m: bad })).toEqual({ ...look, attenuation_colour: "#3B2414" });
+    }
+  });
+
   it("refreshes and clears fitted parts on native body updates for the same host incarnation", () => {
     const layout = { ...sampleLayout(), room_lifetime: "current-room",
       things: [{ ...fittedDesk, name: "a wooden desk", kind: "object", mounted: false, fixed: false }] };
