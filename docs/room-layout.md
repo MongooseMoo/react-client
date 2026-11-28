@@ -57,7 +57,8 @@ by it, and by the exit's own name when it is absent.
 | `things[].light` | Optional. The light a thing gives (below, "Light"). |
 | `things[].classes` | Optional. The registered `$` names of the thing's ancestors, nearest first, without the `$` (`["table", "furniture", "thing"]`). The client draws a thing by the first name it knows. |
 | `things[].capabilities` | Optional. The capability names the thing declares (`furniture_seating`, `support_surface`). |
-| `things[].material` | Optional. What it is made of: `[{"species": "wood", "fraction": 0.9}, …]`. The client colours a thing by its largest fraction. |
+| `things[].material` | Optional. What it is made of: `[{"species": "pine", "fraction": 1.0, "colour": "#D9B380", "response": "matte", "reflectance": 0.4849}, …]`, each component with its species' measured look (see "Measured look" under form parts). The client draws a thing in its largest fraction's look. |
+| `things[].colours` | Optional. Its authored visible colours, first the main one: `[{"name": "navy", "hex": "#1f2a44"}, …]`; absent when it has none. An entry without a non-empty `name` and a `#rrggbb` `hex` is dropped. A thing drawn without form parts takes its first colour over its material's measured colour, keeping the material's surface; a thing with form parts is coloured by its parts, whose `colour` already carries the colour where it covers them. |
 | `things[].appearance` | Optional, `player` and `person` only; absent when the character has no appearance record. How the person looks to this recipient (below). The person's height is their box's height in `shapes`, not repeated here. |
 
 ### Light
@@ -109,7 +110,9 @@ and spot lights candela, a pixel luminance in cd/m^2):
   the CIE 1931 observer). A cone wider than 180 degrees is drawn as a point light of the spot's
   intensity. A light that is `on` makes its thing glow at the luminance of a ball (point) or disk
   (area, spot) of its radius, lumens / (area x pi) (1 cm when no radius is sent), and that thing casts no
-  shadow, since its light is inside it. Nothing else glows of itself: doorways, crystal bodies and
+  shadow, since its light is inside it. When any of its form parts carries `emits: true` (the part the
+  light comes from: a lamp's bulb, a screen's picture), only those parts glow and the rest are ordinary lit
+  surfaces; with none, the whole thing glows. Nothing else glows of itself: doorways, crystal bodies and
   energy fields do not; a running screen without its own `light` glows at the room's metered luminance,
   enough to read as on.
 - With `sky`: the sun and Moon as directional lights of their `lux` toward `dir`; the sky as light from
@@ -137,7 +140,9 @@ and spot lights candela, a pixel luminance in cd/m^2):
   panels do not shade. Drawn in every 3D view and the layout preview (`src/map/roomPost.ts`).
 - Exposure from `lux` like a camera's: EV100 = log2(L x 100 / 12.5) for the luminance L = lux x 0.18 / pi
   of a middle-grey surface, exposure 1 / (1.2 x 2^EV100) (Frostbite p.27, p.85-86), then AgX tone
-  mapping and sRGB output. The view adapts no lower than 0.01 cd/m^2 (where colour vision ends,
+  mapping and sRGB output. The exposure is applied first, to every light, glow and the sky dome
+  (pre-exposure, Frostbite section 5.1), so the picture is stored near display range: a bare 600 lm bulb is
+  about 150,000 cd/m^2, past the 65504 a half-float picture holds, but exposed for its room it is not. The view adapts no lower than 0.01 cd/m^2 (where colour vision ends,
   Jensen et al. 2000), so a darker room shows darker and a room with no light is black.
 - Below 4 cd/m^2 the picture is seen as a dark-adapted eye sees it (Jensen et al. 2000, "Night
   Rendering"): colour fades and shifts blue as the rods take over, and fine texture blurs while edges
@@ -531,18 +536,41 @@ A `box`, `cylinder`, `cone` or `lathe` is open at the top: its cavity is the sam
 draw its outside, rim and inside, so a cup or a bowl reads as hollow. A `sphere` or `capsule` is
 a closed shell (cavity `[a - 2wx, b - 2wy, c - 2wz]`, same centre); only its outside is drawn.
 
-A part may carry `material`: `{"species": "steel", "family": "metal"}`, what it is made of and that
-species' family (`$material_engine.profiles[species]["family"]`; the family's own name when the part
-names a family). The families the game has are `metal`, `glass`, `wood`, `leather`, `cloth`, `stone`,
-`ceramic`, `plastic`, `flesh`, `plant`, `earth`, `liquid` and `energy field`; the client also knows
-`ice`, `fungal_ingredient` and `grain_meal`. Dollhouse and Your eyes give each family its own surface:
-metal mirrors the room, glass is clear and lets light through (refracting, both faces drawn), ceramic is glazed,
-wood is varnished, leather has a soft sheen, cloth is fully matte with a fabric sheen, stone and earth
-are rough, plastic is smooth, liquid and ice let light through, and an energy field is half see-through. A
-part's colour is its `colour` when sent, else its species' colour where the client knows the species,
-else its family's colour, else the host's. A part without `material` takes the host's largest
-material's family where the client knows it. A `material` that is not an object with a non-empty
-`species` and `family` is ignored; the part is still drawn.
+A part may carry `emits: true`: its thing's light comes from it (see "Light"). Any other value is
+treated as not sent; the part is still drawn.
+
+A part may carry `material`: `{"species": "steel", "family": "metal", "colour": "#B2AEA7", "response":
+"metal", "reflectance": 0.4262, "f0": 0.6425}`, what it is made of, that species' family
+(`$material_engine.profiles[species]["family"]`) and the species' measured look. A `material` that is not
+an object with a non-empty `species` and `family` is ignored; the part is still drawn, as one without.
+
+**Measured look.** `$gmcp_room:layout_material` adds it from `$material_engine:optics` to every thing
+and part material whose species has optics: `colour`, the sRGB `#rrggbb` of the species' linear colour,
+whose photopic luminance is `reflectance` (0 to 1); `response`, how its surface takes the light (`matte`,
+`satin`, `gloss`, `metal` or `glass`, a classification by kind); and `f0`, its reflectance at normal
+incidence, for metals and clear dielectrics; and, for a clear material that tints what passes through it
+(coffee, wine, tinted glass), `attenuation_colour` (sRGB `#rrggbb`), the colour white light takes after
+`attenuation_m` metres inside it (three.js's `attenuationColor` and `attenuationDistance`). A look missing
+any of `colour`, `response` and `reflectance`, or with one malformed, is not used; an `f0` outside 0 to 1,
+an `attenuation_colour` that is not `#rrggbb` or an `attenuation_m` that is not a positive number is left
+out and the rest kept. Dollhouse and Your eyes draw it so:
+
+- the surface is the `response`'s, the same one a room finish of that response gets: matte rough, satin
+  half, gloss smooth under a clear coat, metal a metal mirroring the room, glass clear;
+- a metal's colour is its specular colour: the sent colour scaled in linear light so its luminance is
+  `f0` (steel and aluminium send the reflectance of finished, rough surfaces and the `f0` of the clean metal);
+- a glass (glass, water, a gas) is drawn clear, letting light through with both faces drawn and casting no
+  shadow; its sent colour is its surface reflection, which the index of refraction already gives, so the
+  index comes from `f0` (n = (1 + sqrt f0) / (1 - sqrt f0), held at three.js's 2.333). Inside it is tinted
+  by `attenuation_colour` over `attenuation_m`, through as much of it as the light crosses: a part's own
+  extent (its smallest dimension through its thinnest axis), a hollow part's wall, a thing drawn as boxes its
+  smallest dimension, so a pane barely tints and a cup of coffee is dark;
+- anything else is drawn in its sent colour.
+
+A part's colour is its `colour` when sent, else its material's measured colour; its surface is its
+material's. A part whose material has no measured look is drawn neutral with the plain matte surface; a
+part without `material` is drawn as its host. The client never picks a colour or surface from a species
+or family name.
 
 A part that moves carries a `joint`. Its `center` and `basis` are then its rest pose:
 
@@ -717,10 +745,10 @@ In every view things are drawn by what they are, from the first of their `classe
 knows: a table as a top on legs, a chair or other furniture as a seat with a back only when its
 native front is supplied, a bookshelf or cabinet as a tall box with shelves, a moving photograph as a framed
 picture, a TV as a dark screen, a door leaf as a door, a book or note as a flat block; anything
-else as its boxes and spheres. In 3D they are coloured by their largest material (wood and pine brown, lcd
-near-black, paper cream, foam and cotton fabric blue, plastic grey, metal and steel steel-grey, and the
-other common species in `SPECIES` in `src/map/roomScene.ts`; anything else a neutral stone), with that
-species' family's surface (see `material` on form parts). The floor, walls and ceiling are drawn in
+else as its boxes and spheres. In 3D they are drawn in their largest material's measured look (see
+"Measured look" under form parts); a thing whose material has none, or that sends no material, is a
+neutral stone, plain. A thing without form parts that sends `colours` is drawn in its first colour
+with its material's surface. The floor, walls and ceiling are drawn in
 their finish's `colour` and `response` (matte, satin, gloss, metal, glass), else in plain fixed tones.
 The room is lit only as "Light" above says; things and people cast shadows and take them, floor,
 walls and ceiling take them. The shadows are redrawn only when the room or something in it changes,

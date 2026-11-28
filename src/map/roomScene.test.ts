@@ -3,11 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { suppliedHexes, TEST_CHARACTERS } from "../avatar/characters.fixture";
 import { figureParams, NEUTRAL_CLOTHING, NEUTRAL_SKIN } from "../avatar/figure";
-import type { LayoutFormPart, RoomLayout } from "../gmcp/Room";
+import { type LayoutFormPart, materialLook, type MaterialLook, type RoomLayout } from "../gmcp/Room";
 import { EYE_PUPIL, EYE_WHITE } from "./figureMesh";
 import { crowdLayout, livingRoomLayout, translateLayoutThing, withBodyFacings } from "./roomLayout.fixture";
 import laundry from "./roomLayout.sample-1770.json";
 import livingRoom from "./roomLayout.sample-25828.json";
+import measuredLivingRoom from "./roomLayout.measured-25828.sample.json";
+import measuredOrchard from "./roomLayout.measured-46964.sample.json";
 import { placeLabelsOver, placeThings } from "./roomLayout";
 import {
   animateJoints,
@@ -31,13 +33,12 @@ import {
   EYES_MIN_FOV,
   eyesPose,
   FigureCache,
-  FAMILY_COLOURS,
   NEUTRAL,
   PLAIN_SURFACE,
   RESPONSE_SURFACES,
-  SPECIES,
-  SURFACES,
-  surfaceFor,
+  measuredLook,
+  NEUTRAL_LOOK,
+  partThickness,
   PERSON_COLOUR,
   panTo,
   PICK_TOLERANCE,
@@ -191,49 +192,67 @@ describe("buildRoomScene", () => {
     disposeRoomScene(scene);
   });
 
-  it("gives each part its material's surface and, without a colour of its own, its species' or family's colour", () => {
-    const layout = livingRoomLayout();
-    const part: LayoutFormPart = { shape: "box", center: [0, 0, 0], size: [1, 1, 1] };
-    layout.things = [{ ...layout.things[0], id: "#lamp", kind: "object", material: [{ species: "wood", fraction: 1 }],
-      pose: { centre_m: [0, 0, 1], dimensions_m: [1, 1, 2], body_quaternion: [1, 0, 0, 0], box: true },
-      form_parts: [
-        { ...part, material: { species: "steel", family: "metal" } },
-        { ...part, material: { species: "glass", family: "glass" } },
-        { ...part, material: { species: "unobtainium", family: "stone" } },
-        { ...part, material: { species: "steel", family: "metal" }, colour: { name: "red", hex: "#ff0000" } },
-        { ...part, material: { species: "", family: "metal" } },
-        { ...part, material: "steel" },
-        part,
-        { ...part, material: { species: "wool", family: "cloth" } },
-      ],
-    }];
-    const scene = build(layout);
-    const drawn = meshes(scene.things.get("#lamp"));
+  it("draws each part in its material's measured look, a sent colour over it, and a part without material as its thing", () => {
+    // The live Living Room as a player standing in it (#2784) received it, 2026-11-28; people anonymised.
+    const scene = build(measuredLivingRoom as RoomLayout, "#2784");
+    const part = (id: string, role: string) => {
+      const mesh = meshes(scene.things.get(id)).find((m) => m.userData.part === role);
+      if (!mesh) throw new Error(`${id} has no part ${role}`);
+      return mesh;
+    };
     const surface = (mesh: THREE.Mesh) => mesh.material as THREE.MeshPhysicalMaterial;
-    const [steel, glass, unknown, red, emptySpecies, bare, none, wool] = drawn;
-    expect(colour(steel)).toBe(SPECIES.steel.colour);
+    // Wood (#AB8561 satin) and the sofa's uncoloured oak legs (#B5956E satin), as measured; its wool base is sent
+    // navy as its part colour, which wins, the wool's matte surface kept.
+    expect(hex(colour(part("#29281", "top")))).toBe("#ab8561");
+    expect(surface(part("#29281", "top")).roughness).toBe(RESPONSE_SURFACES.satin.roughness);
+    expect(hex(colour(part("#29293", "leg-fl")))).toBe("#b5956e");
+    expect(hex(colour(part("#29293", "base")))).toBe("#1f2a44");
+    expect(surface(part("#29293", "base")).roughness).toBe(RESPONSE_SURFACES.matte.roughness);
+    // Steel is a metal, its colour lifted from its rough-surface reflectance (0.4262) to its f0 (0.6425).
+    const steel = part("#287686", "leaf/slab");
     expect(surface(steel).metalness).toBe(1);
-    expect(colour(glass)).toBe(SPECIES.glass.colour);
-    expect(surface(glass).transmission).toBe(1);
-    expect(surface(glass).side).toBe(THREE.DoubleSide);
-    // Its base, in the floor's plane, wins over the floor instead of striping with it.
-    expect(surface(glass).polygonOffset).toBe(true);
-    // A species the client does not know takes its family's colour and surface.
-    expect(colour(unknown)).toBe(FAMILY_COLOURS.stone);
-    expect(surface(unknown).roughness).toBe(SURFACES.stone.roughness);
-    // A sent colour wins over the material's; the surface is still the material's.
-    expect(colour(red)).toBe(0xff0000);
-    expect(surface(red).metalness).toBe(1);
-    // A malformed material is ignored: the part is drawn as one without, in the host's colour and family (wood).
-    for (const mesh of [emptySpecies, bare, none]) {
-      expect(colour(mesh)).toBe(SPECIES.wood.colour);
-      expect(surface(mesh).roughness).toBe(SURFACES.wood.roughness);
+    expect(luminance(surface(steel).color.toArray() as [number, number, number])).toBeCloseTo(0.6425, 2);
+    // Brass is its own metal, not steel's colour.
+    expect(colour(part("#287686", "leaf/front-lever"))).not.toBe(colour(steel));
+    // The television sends a light (218 lm) and marks its picture as where it comes from (`emits`): only the
+    // picture glows; its bracket, bezel, glass (lcd, gloss) and power light are ordinary lit surfaces.
+    expect(surface(part("#25860", "picture")).emissiveIntensity).toBeGreaterThan(0);
+    expect(surface(part("#25860", "picture")).userData.emitter).toBe(true);
+    for (const role of ["bracket", "bezel", "glass", "power-light"]) {
+      expect(surface(part("#25860", role)).emissive.getHex()).toBe(0);
+      expect(surface(part("#25860", role)).userData.emitter).toBeUndefined();
     }
-    expect(surface(wool).sheen).toBe(1);
-    // Glass lets light through, so it casts no shadow; everything else does, and all take shadows.
-    expect(drawn.map((mesh) => mesh.castShadow)).toEqual([true, false, true, true, true, true, true, true]);
-    expect(drawn.every((mesh) => mesh.receiveShadow)).toBe(true);
+    expect(surface(part("#25860", "glass")).clearcoat).toBe(1);
+    // The ceiling fitting (600 lm, no `emits` part, radius 0: the 1 cm punctual ball) glows all over, as before, at
+    // its real luminance, about 152,000 cd/m^2, stored pre-exposed: times the room's exposure, inside half-float range.
+    const bulb = 600 / (4 * Math.PI * 0.01 * 0.01 * Math.PI);
+    for (const mesh of meshes(scene.things.get("#47253"))) {
+      const glowing = surface(mesh);
+      expect(glowing.userData.emitter).toBe(true);
+      expect(glowing.emissiveIntensity).toBeCloseTo(bulb * scene.exposure, 6);
+      expect(glowing.emissiveIntensity * Math.max(glowing.emissive.r, glowing.emissive.g, glowing.emissive.b)).toBeLessThan(65504);
+    }
+    // The charger has no form parts: its authored colour (black #1a1a1a) wins over plastic's #C4C5C2, plastic's satin
+    // surface kept.
+    const charger = meshes(scene.things.get("#29327"));
+    expect(charger.length).toBeGreaterThan(0);
+    for (const mesh of charger) {
+      expect(hex(colour(mesh))).toBe("#1a1a1a");
+      expect(surface(mesh).roughness).toBe(RESPONSE_SURFACES.satin.roughness);
+    }
+    // The light switch plate's parts send no material: they draw as the plate, plastic (#C4C5C2 satin).
+    for (const role of ["plate", "left-paddle", "right-paddle"]) {
+      expect(hex(colour(part("#29316", role)))).toBe("#c4c5c2");
+      expect(surface(part("#29316", role)).roughness).toBe(RESPONSE_SURFACES.satin.roughness);
+    }
     disposeRoomScene(scene);
+    // In the Allotment Orchard the rain barrel's body is plastic sent as olive drab: the sent colour wins, the
+    // surface stays plastic's satin.
+    const orchard = build(measuredOrchard as RoomLayout, "#13505");
+    const body = meshes(orchard.things.get("#46973")).find((m) => m.userData.part === "body");
+    expect(body && hex(colour(body))).toBe("#6b8e23");
+    expect(body && (body.material as THREE.MeshStandardMaterial).roughness).toBe(RESPONSE_SURFACES.satin.roughness);
+    disposeRoomScene(orchard);
   });
 
   it("lights the room only from the wire: no invented sun, sky or studio, and a neutral fill when no light is sent", () => {
@@ -241,7 +260,8 @@ describe("buildRoomScene", () => {
     const lights = scene.root.children.filter((child): child is THREE.Light => child instanceof THREE.Light);
     expect(lights.map((l) => l.constructor.name)).toEqual(["HemisphereLight"]);
     const fill = lights[0] as THREE.HemisphereLight;
-    expect(fill.intensity).toBe(FILL_LUX);
+    // Pre-exposed: FILL_LUX times the room's exposure.
+    expect(fill.intensity).toBeCloseTo(FILL_LUX * scene.exposure, 12);
     expect(fill.color.getHex()).toBe(0xffffff);
     // Nothing from below: what the floor sends back up is in the bounce light (`roomBounce.ts`), not counted again.
     expect(fill.groundColor.getHex()).toBe(0x000000);
@@ -268,17 +288,18 @@ describe("buildRoomScene", () => {
     const point = scene.root.children.find((c): c is THREE.PointLight => c instanceof THREE.PointLight);
     const cone = scene.root.children.find((c): c is THREE.SpotLight => c instanceof THREE.SpotLight);
     expect(scene.root.children.some((c) => c instanceof THREE.AmbientLight || c instanceof THREE.HemisphereLight)).toBe(false);
-    expect(point?.intensity).toBeCloseTo(800 / (4 * Math.PI), 9);
+    // Candela, pre-exposed (times the room's exposure, `buildRoomScene`).
+    expect(point?.intensity).toBeCloseTo((800 / (4 * Math.PI)) * scene.exposure, 9);
     expect(point?.decay).toBe(2);
     expect(point?.position.toArray()).toEqual([1, 0.5, 1.2]);
-    expect(cone?.intensity).toBeCloseTo(600 / (2 * Math.PI * (1 - Math.cos((20 * Math.PI) / 180))), 9);
+    expect(cone?.intensity).toBeCloseTo((600 / (2 * Math.PI * (1 - Math.cos((20 * Math.PI) / 180)))) * scene.exposure, 9);
     expect(cone?.angle).toBeCloseTo((20 * Math.PI) / 180, 12);
     expect(cone?.target.position.toArray()).toEqual([-1, 0, 1]);
     const glowOf = (id: string) => meshes(scene.things.get(id)).map((m) => (m.material as THREE.MeshStandardMaterial).emissiveIntensity *
       (m.material as THREE.MeshStandardMaterial).emissive.getHex());
     // A 5 cm ball of 800 lm: L = 800 / (4 pi 0.05^2 pi).
     const lampMaterial = meshes(scene.things.get("#lamp"))[0].material as THREE.MeshStandardMaterial;
-    expect(lampMaterial.emissiveIntensity).toBeCloseTo(800 / (4 * Math.PI * 0.05 * 0.05 * Math.PI), 6);
+    expect(lampMaterial.emissiveIntensity).toBeCloseTo((800 / (4 * Math.PI * 0.05 * 0.05 * Math.PI)) * scene.exposure, 6);
     expect(lampMaterial.userData.emitter).toBe(true);
     expect(glowOf("#off").every((g) => g === 0)).toBe(true);
     // A lit thing casts no shadow (its light is inside it); the unlit one does.
@@ -300,13 +321,16 @@ describe("buildRoomScene", () => {
     const sun = scene.root.children.find((c): c is THREE.DirectionalLight => c instanceof THREE.DirectionalLight);
     const sky = scene.root.children.find((c): c is THREE.HemisphereLight => c instanceof THREE.HemisphereLight);
     expect(sun?.name).toBe("sun");
-    expect(sun?.intensity).toBe(90000);
+    // Lux, pre-exposed.
+    expect(sun?.intensity).toBeCloseTo(90000 * scene.exposure, 9);
     expect(sun?.castShadow).toBe(true);
     const toward = sun ? sun.position.clone().sub(sun.target.position).normalize() : new THREE.Vector3();
     expect(toward.x).toBeCloseTo(across, 9);
     expect(toward.z).toBeCloseTo(up, 9);
     // The sky light on a level surface is diffuse_lux (its colour has luminance 1).
-    expect(sky ? luminance([sky.color.r, sky.color.g, sky.color.b]) * sky.intensity : 0).toBeCloseTo(15000, 3);
+    expect(sky ? luminance([sky.color.r, sky.color.g, sky.color.b]) * sky.intensity : 0).toBeCloseTo(15000 * scene.exposure, 3);
+    // The dome is pre-exposed by the same factor.
+    expect((scene.lights.sky?.material as THREE.ShaderMaterial).uniforms.exposure.value).toBe(scene.exposure);
     expect(scene.lights.sky?.name).toBe("sky");
     disposeRoomScene(scene);
   });
@@ -326,25 +350,65 @@ describe("buildRoomScene", () => {
     disposeRoomScene(scene);
   });
 
-  it("gives each material family its own surface, and anything else the plain one", () => {
-    expect(surfaceFor("metal")).toEqual(expect.objectContaining({ metalness: 1 }));
-    expect(surfaceFor("metal").roughness).toBeLessThan(0.5);
-    expect(surfaceFor("glass").transmission).toBe(1);
-    expect(surfaceFor("glass").ior).toBe(1.5);
-    expect(surfaceFor("glass").roughness).toBeLessThan(0.1);
-    expect(surfaceFor("ceramic").clearcoat).toBeGreaterThan(0.5);
-    expect(surfaceFor("wood").clearcoat).toBeGreaterThan(0);
-    expect(surfaceFor("leather").sheen).toBeGreaterThan(0);
-    expect(surfaceFor("cloth")).toEqual(expect.objectContaining({ roughness: 0.95, sheen: 1 }));
-    expect(surfaceFor("stone").roughness).toBeGreaterThan(0.8);
-    expect(surfaceFor("liquid").roughness).toBeLessThan(0.1);
+  it("tints a clear material inside by its sent attenuation, through as much of it as the part's own size", () => {
+    const coffee = { colour: "#272728", response: "glass", reflectance: 0.0204, f0: 0.0204, attenuation_colour: "#3B2414", attenuation_m: 0.004 } as const;
+    expect(measuredLook(coffee).surface).toEqual(expect.objectContaining({ transmission: 1, attenuationColour: 0x3b2414, attenuationDistance: 0.004 }));
+    // Without attenuation a glass stays untinted.
+    expect(measuredLook({ ...coffee, attenuation_colour: undefined, attenuation_m: undefined }).surface).not.toHaveProperty("attenuationColour");
+    // A part's mesh is its unit box stretched by its size: thickness 1 is its own extent (its smallest dimension
+    // through its thinnest axis); a hollow part's light crosses its wall.
+    const pane: LayoutFormPart = { shape: "box", center: [0, 0, 0], size: [0.6, 0.004, 0.9] };
+    const cup: LayoutFormPart = { shape: "cylinder", center: [0, 0, 0], size: [0.08, 0.08, 0.1], wall: [0.003, 0.003, 0.004] };
+    expect(partThickness(pane)).toBe(1);
+    expect(partThickness(cup)).toBeCloseTo(0.0375, 6);
+    // Drawn: the coffee in a cup and a pane of tinted glass take the physical material's attenuation and thickness.
+    const layout = livingRoomLayout();
+    const material = { species: "coffee", family: "liquid", ...coffee };
+    layout.things = [{ ...layout.things[0], id: "#cup", kind: "object", material: [],
+      pose: { centre_m: [0, 0, 0.5], dimensions_m: [0.6, 0.1, 0.9], body_quaternion: [1, 0, 0, 0], box: true },
+      form_parts: [{ ...pane, material }, { ...cup, material }] }];
+    const scene = build(layout);
+    const [paneMesh, cupMesh] = meshes(scene.things.get("#cup")).map((m) => m.material as THREE.MeshPhysicalMaterial);
+    expect(paneMesh.attenuationColor.getHex()).toBe(0x3b2414);
+    expect(paneMesh.attenuationDistance).toBe(0.004);
+    expect(paneMesh.thickness).toBe(1);
+    expect(cupMesh.thickness).toBeCloseTo(0.0375, 6);
+    disposeRoomScene(scene);
+  });
+
+  it("turns each measured look into a surface by its response, and a material with none into the neutral plain look", () => {
+    // Records as the Living Room sample carries them.
+    const records = new Map<string, MaterialLook>();
+    for (const thing of (measuredLivingRoom as RoomLayout).things) {
+      for (const m of thing.material ?? []) {
+        const look = materialLook(m);
+        if (look) records.set(m.species, look);
+      }
+    }
+    const look = (species: string) => {
+      const found = records.get(species);
+      if (!found) throw new Error(`no ${species} in the sample`);
+      return measuredLook(found);
+    };
+    // Non-metals: the sent colour and the response's surface.
+    expect(look("pine")).toEqual({ colour: 0xd9b380, surface: RESPONSE_SURFACES.matte });
+    expect(look("plastic")).toEqual({ colour: 0xc4c5c2, surface: RESPONSE_SURFACES.satin });
+    // Metals: the colour scaled to f0 in linear light (steel 0.4262 to 0.6425; aluminium 0.4415 to 0.9145); copper's
+    // reflectance is already its f0, so it keeps its colour.
+    for (const [species, f0] of [["steel", 0.6425], ["Al", 0.9145]] as const) {
+      expect(look(species).surface).toBe(RESPONSE_SURFACES.metal);
+      expect(luminance(new THREE.Color(look(species).colour).toArray() as [number, number, number])).toBeCloseTo(f0, 2);
+    }
+    expect(look("Cu").colour).toBe(0xffd8c6);
+    // Glass: clear, its index of refraction from f0 0.0432 (soda-lime, about 1.52).
+    expect(look("glass").colour).toBe(0xffffff);
+    expect(look("glass").surface.transmission).toBe(1);
+    expect(look("glass").surface.ior).toBeCloseTo(1.525, 3);
+    // An index of refraction past three.js's 2.333 (diamond's f0 0.1726 gives 2.42) is held at it.
+    expect(measuredLook({ colour: "#737374", response: "glass", reflectance: 0.1726, f0: 0.1726 }).surface.ior).toBe(2.333);
     // Nothing glows of itself.
-    for (const surface of Object.values(SURFACES)) expect(surface).not.toHaveProperty("glow");
-    expect(surfaceFor(undefined)).toBe(PLAIN_SURFACE);
-    expect(surfaceFor("toString")).toBe(PLAIN_SURFACE);
-    // Every family has a colour to fall back to, and every listed species a known family.
-    expect(Object.keys(FAMILY_COLOURS).sort()).toEqual(Object.keys(SURFACES).sort());
-    for (const { family } of Object.values(SPECIES)) expect(Object.keys(SURFACES)).toContain(family);
+    for (const surface of Object.values(RESPONSE_SURFACES)) expect(surface).not.toHaveProperty("glow");
+    expect(NEUTRAL_LOOK).toEqual({ colour: NEUTRAL, surface: PLAIN_SURFACE });
   });
 
   it("grounds things in shadow: things and people cast and take shadows, the floor, walls and ceiling take them and cast none", () => {
@@ -644,10 +708,9 @@ describe("buildRoomScene", () => {
   it("colours things by their largest material, people without appearance green and you blue", () => {
     const scene = build(livingRoomLayout());
     const first = (id: string) => colour(meshes(scene.things.get(id))[0]);
-    expect(first("#1")).toBe(SPECIES.wood.colour);
-    expect(first("#2")).toBe(SPECIES.cotton.colour);
-    expect(colour(meshes(scene.things.get("#4"))[1])).toBe(SPECIES.paper.colour);
-    expect(first("#8")).toBe(NEUTRAL);
+    // These materials carry no measured look, so they draw neutral; a thing without material too.
+    for (const id of ["#1", "#2", "#8"]) expect(first(id)).toBe(NEUTRAL);
+    expect(colour(meshes(scene.things.get("#4"))[1])).toBe(NEUTRAL);
     expect(figureColours("#99", scene)).toEqual([YOU_COLOUR]);
     expect(figureColours("#9", scene)).toEqual([PERSON_COLOUR]);
     // A person is one merged mesh with vertex colours, not a capsule.
@@ -868,10 +931,8 @@ describe("buildRoomScene", () => {
       "west",
     ]);
     const first = (id: string) => colour(meshes(scene.things.get(id))[0]);
-    expect(first("#36230")).toBe(SPECIES.steel.colour); // keyboard stand
-    expect(first("#29293")).toBe(SPECIES.cotton.colour); // blue sofa
-    expect(first("#29617")).toBe(SPECIES.wood.colour); // coffee table: pine is a wood
-    expect(first("#29972")).toBe(NEUTRAL); // weather station: no material
+    // This older capture sends materials without their measured look: everything draws neutral.
+    for (const id of ["#36230", "#29293", "#29617", "#29972"]) expect(first(id)).toBe(NEUTRAL);
     expect(figureColours("#2", scene)).toEqual([YOU_COLOUR]);
   });
 

@@ -128,22 +128,66 @@ export interface LayoutFormPart {
   label?: string;
   /** MOO palette entry for this part. The renderer reads its validated hex value. */
   colour?: unknown;
-  /** What the part is made of, `{species, family}`. Read through `partMaterial`; anything malformed there is ignored. */
+  /** What the part is made of, `{species, family}` and its measured look. Read through `partMaterial`; anything malformed there is ignored. */
   material?: unknown;
   fitting?: LayoutFitting;
+  /** `true` on the part its thing's light comes from (a lamp's bulb, a screen's picture). Read through `partEmits`. */
+  emits?: unknown;
 }
 
-/** A part's material: its species (`steel`, `oak`) and that species' family (`metal`, `wood`). */
+/** Whether a part is where its thing's light comes from: `emits` is exactly `true`; anything else is not. */
+export function partEmits(part: LayoutFormPart): boolean {
+  return part.emits === true;
+}
+
+/** A part's material: its species (`steel`, `oak`), that species' family (`metal`, `wood`) and its measured look. */
 export interface LayoutPartMaterial {
   species: string;
   family: string;
+  look?: MaterialLook;
 }
 
 /** A part's `material` when it is well formed (two non-empty names), else undefined: the part is drawn without it. */
 export function partMaterial(part: LayoutFormPart): LayoutPartMaterial | undefined {
   const m = part.material;
-  return record(m) && typeof m.species === "string" && m.species.trim() !== "" && typeof m.family === "string" && m.family.trim() !== ""
-    ? { species: m.species, family: m.family } : undefined;
+  if (!(record(m) && typeof m.species === "string" && m.species.trim() !== "" && typeof m.family === "string" && m.family.trim() !== "")) return undefined;
+  const look = materialLook(m);
+  return { species: m.species, family: m.family, ...(look ? { look } : {}) };
+}
+
+/**
+ * A species' measured look, as `$gmcp_room:layout_material` adds it to every thing and part material from
+ * `$material_engine:optics`: `colour` the sRGB hex of its linear colour, whose photopic luminance is `reflectance`;
+ * `response` how its surface takes the light (a classification by kind); `f0` its reflectance at normal incidence
+ * where it has one (metals and clear dielectrics); `attenuation_colour` (sRGB hex) the colour white light takes after
+ * `attenuation_m` metres inside it, where it has them (three.js's attenuationColor and attenuationDistance).
+ */
+export interface MaterialLook {
+  colour: string;
+  response: FinishResponse;
+  reflectance: number;
+  f0?: number;
+  attenuation_colour?: string;
+  attenuation_m?: number;
+}
+
+const hexColour = (value: unknown): value is string => typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
+
+/**
+ * A material record's measured look when it carries one whole (`#rrggbb` colour, a known response, reflectance in
+ * 0..1), else undefined: the material has no measured look. An `f0` outside 0..1, an `attenuation_colour` that is
+ * not `#rrggbb` or an `attenuation_m` that is not a positive finite number is left out; the rest is kept.
+ */
+export function materialLook(m: unknown): MaterialLook | undefined {
+  if (!record(m) || !hexColour(m.colour) || !RESPONSES.includes(m.response as FinishResponse) || !fraction(m.reflectance)) return undefined;
+  return {
+    colour: m.colour,
+    response: m.response as FinishResponse,
+    reflectance: m.reflectance,
+    ...(fraction(m.f0) ? { f0: m.f0 } : {}),
+    ...(hexColour(m.attenuation_colour) ? { attenuation_colour: m.attenuation_colour } : {}),
+    ...(finite(m.attenuation_m) && m.attenuation_m > 0 ? { attenuation_m: m.attenuation_m } : {}),
+  };
 }
 
 /** A light source's shape: a point, a spotlight (a cone along `dir`), or an area (a glowing disk of `radius`). */
@@ -194,6 +238,20 @@ const nonNegative = (value: unknown): value is number => finite(value) && value 
 const kelvin = (value: unknown): value is number => finite(value) && value > 0;
 const skyBody = (value: unknown): value is LayoutSkyBody =>
   record(value) && unit(value.dir) && nonNegative(value.lux) && kelvin(value.cct);
+
+/** One named colour: its palette name and its sRGB `#rrggbb`. */
+export interface LayoutColour {
+  name: string;
+  hex: string;
+}
+
+/** A thing's `colours`, each entry kept only when it has a non-empty `name` and a `#rrggbb` `hex`; [] when none. */
+export function thingColours(thing: LayoutThing): LayoutColour[] {
+  const sent = thing.colours;
+  if (!Array.isArray(sent)) return [];
+  return sent.filter((c): c is LayoutColour => record(c) && typeof c.name === "string" && c.name.trim() !== "" && hexColour(c.hex))
+    .map((c) => ({ name: c.name, hex: c.hex }));
+}
 
 /** A thing's `light` when it is well formed, else undefined: the thing then gives no light. */
 export function thingLight(thing: LayoutThing): LayoutLightSource | undefined {
@@ -311,6 +369,11 @@ export interface LayoutThing {
   /** What it is made of: species with their fractions of the whole; `[]` when it declares none. */
   material?: LayoutMaterial[];
   /**
+   * Its authored visible colours, `[{name, hex}, …]`, first the main one; absent when it has none. Read through
+   * `thingColours`; a malformed entry is dropped.
+   */
+  colours?: unknown;
+  /**
    * People only (`player`, `person`): how they look to this recipient. Absent when the character has
    * no appearance record. Nothing here is checked by the decoder, so every field may be missing or wrong.
    */
@@ -407,10 +470,20 @@ export interface LayoutAppearance {
   held?: LayoutHeld[];
 }
 
-/** One component of a thing's material: the stored component map, which may carry more keys (`phase`, `frozen_fraction`…). */
+/**
+ * One component of a thing's material: the stored component map, which may carry more keys (`phase`,
+ * `frozen_fraction`…), and its species' measured look (`colour`, `response`, `reflectance`, `f0`). Read the look
+ * through `materialLook`.
+ */
 export interface LayoutMaterial {
   species: string;
   fraction: number;
+  colour?: unknown;
+  response?: unknown;
+  reflectance?: unknown;
+  f0?: unknown;
+  attenuation_colour?: unknown;
+  attenuation_m?: unknown;
 }
 
 /** Mongoose `Room.Layout`: the inside of a spatial room, drawn by the client. See docs/room-layout.md. */

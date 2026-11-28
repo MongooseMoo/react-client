@@ -1,4 +1,4 @@
-import type { LayoutExit, LayoutFormPart, LayoutShape, LayoutThing, LayoutVector, RoomLayout } from "../gmcp/Room";
+import type { LayoutExit, LayoutFormPart, LayoutMaterial, LayoutShape, LayoutThing, LayoutVector, RoomLayout } from "../gmcp/Room";
 import { stripMudAnsiTags } from "../stripMudAnsiTags";
 import { appearanceLabel } from "../avatar/figure";
 import { isLayoutPose } from "../gmcp/Room";
@@ -350,13 +350,18 @@ export function thingForm(thing: LayoutThing): ThingForm {
   return "box";
 }
 
-/** The species with the largest fraction of a thing's material, or undefined when none is sent. */
-export function mainMaterial(thing: LayoutThing): string | undefined {
-  let best: { species: string; fraction: number } | undefined;
+/** The component with the largest fraction of a thing's material, or undefined when none is sent. */
+export function mainComponent(thing: LayoutThing): LayoutMaterial | undefined {
+  let best: LayoutMaterial | undefined;
   for (const part of thing.material ?? []) {
     if (!best || part.fraction > best.fraction) best = part;
   }
-  return best?.species;
+  return best;
+}
+
+/** The species with the largest fraction of a thing's material, or undefined when none is sent. */
+export function mainMaterial(thing: LayoutThing): string | undefined {
+  return mainComponent(thing)?.species;
 }
 
 /** The wall a footprint is closest to; ties go north, south, east, west in that order. */

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { colourHex, hexToNumber } from "../avatar/colour";
 import { type FigureParams, type Footprint, figureParams, UNCOLOURED_GARMENT, wornParts } from "../avatar/figure";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutThing, type LayoutVector, partMaterial, type RoomLayout, roomFinish, thingLight } from "../gmcp/Room";
+import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutThing, type LayoutVector, materialLook, type MaterialLook, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, thingColours, thingLight } from "../gmcp/Room";
 import { type BodyFrame, figureFrames, frameMatrix } from "./bodyFrames";
 import { FigureCache, figureMesh, headOutline, standParts } from "./figureMesh";
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
@@ -16,7 +16,7 @@ import {
   type Box,
   exitWall,
   isPerson,
-  mainMaterial,
+  mainComponent,
   partProfile,
   posedPart,
   type PlacedThing,
@@ -233,76 +233,8 @@ function revolveWhole(profile: Array<[number, number, number]>): THREE.BufferGeo
 
 export type CameraMode = "dollhouse" | "eyes";
 
-/**
- * Common species: the colour a thing or part made of it is drawn in when no colour is sent, and its family (as the
- * game's `$material_engine.profiles` has it), which picks its surface (`SURFACES`). A thing is coloured by its largest
- * material; a thing whose species is not listed is drawn NEUTRAL with the plain surface.
- */
-export const SPECIES: Readonly<Record<string, { colour: number; family: string }>> = {
-  wood: { colour: 0x8b5a2b, family: "wood" },
-  pine: { colour: 0x8b5a2b, family: "wood" },
-  oak: { colour: 0xa0703f, family: "wood" },
-  lcd: { colour: 0x16161a, family: "glass" },
-  glass: { colour: 0xcfe3ea, family: "glass" },
-  paper: { colour: 0xefe6c8, family: "cloth" },
-  cotton: { colour: 0x6f7d9c, family: "cloth" },
-  linen: { colour: 0xd9cfb8, family: "cloth" },
-  wool: { colour: 0x9b8f7e, family: "cloth" },
-  silk: { colour: 0xe8dcc8, family: "cloth" },
-  nylon: { colour: 0x5a6470, family: "cloth" },
-  polyester: { colour: 0x5a6878, family: "cloth" },
-  kevlar: { colour: 0xc8b45a, family: "cloth" },
-  leather: { colour: 0x5a301c, family: "leather" },
-  foam: { colour: 0x6f7d9c, family: "plastic" },
-  plastic: { colour: 0x9a9a9e, family: "plastic" },
-  rubber: { colour: 0x2a2a2c, family: "plastic" },
-  vinyl: { colour: 0x3a3a40, family: "plastic" },
-  plexiglas: { colour: 0xd8e8f0, family: "plastic" },
-  metal: { colour: 0x8f9aa6, family: "metal" },
-  steel: { colour: 0x8f9aa6, family: "metal" },
-  durasteel: { colour: 0x8a929c, family: "metal" },
-  Fe: { colour: 0x6e6e72, family: "metal" },
-  Al: { colour: 0xb8bcc2, family: "metal" },
-  Ti: { colour: 0x9aa0a6, family: "metal" },
-  Cu: { colour: 0xb87333, family: "metal" },
-  brass: { colour: 0xc9a648, family: "metal" },
-  bronze: { colour: 0xa8743a, family: "metal" },
-  Au: { colour: 0xd4af37, family: "metal" },
-  Ag: { colour: 0xc8c8cc, family: "metal" },
-  stone: { colour: 0x8c8a85, family: "stone" },
-  granite: { colour: 0x6f6c6a, family: "stone" },
-  limestone: { colour: 0xcfc6b0, family: "stone" },
-  concrete: { colour: 0x9a9893, family: "stone" },
-  ceramic: { colour: 0xe8e4dc, family: "ceramic" },
-  clay: { colour: 0xa45a3a, family: "ceramic" },
-  brick: { colour: 0x9c4a32, family: "ceramic" },
-  plaster: { colour: 0xe6e1d6, family: "ceramic" },
-  bone: { colour: 0xe3dac9, family: "flesh" },
-  H2O: { colour: 0x4a7fa8, family: "liquid" },
-  dirt: { colour: 0x5c4430, family: "earth" },
-  sand: { colour: 0xd2b98a, family: "earth" },
-};
+/** A thing or part whose material has no measured look (or that sends no material) is drawn in this, plain. */
 export const NEUTRAL = 0xb8b2a6;
-
-/** A family's colour, for a part whose species is not in SPECIES and that has no colour of its own. */
-export const FAMILY_COLOURS: Readonly<Record<string, number>> = {
-  metal: 0x8f9aa6,
-  glass: 0xcfe3ea,
-  wood: 0x8b5a2b,
-  leather: 0x5a301c,
-  cloth: 0x6f7d9c,
-  stone: 0x8c8a85,
-  ceramic: 0xe8e4dc,
-  plastic: 0x9a9a9e,
-  flesh: 0xc98b7a,
-  plant: 0x6b8f3a,
-  earth: 0x5c4430,
-  liquid: 0x4a7fa8,
-  ice: 0xdcecf4,
-  "energy field": 0x66ccff,
-  fungal_ingredient: 0xb8a68a,
-  grain_meal: 0xd8c8a0,
-};
 
 /**
  * How a surface takes the light. `clearcoat` is a thin glossy layer over it (varnish, glaze), `sheen` the soft
@@ -319,34 +251,18 @@ export interface Surface {
   opacity?: number;
   transmission?: number;
   ior?: number;
+  /** For a transmissive surface: the colour (sRGB) white light takes after `attenuationDistance` metres inside it. */
+  attenuationColour?: number;
+  attenuationDistance?: number;
 }
 
-/** Everything of no known family: matte, as every surface was before materials were sent. */
+/** Everything without a measured look: matte, as every surface was before materials were sent. */
 export const PLAIN_SURFACE: Surface = { roughness: 0.8, metalness: 0.05 };
 
-/** Each material family's surface. */
-export const SURFACES: Readonly<Record<string, Surface>> = {
-  metal: { roughness: 0.25, metalness: 1 },
-  glass: { roughness: 0.02, metalness: 0, transmission: 1, ior: 1.5 },
-  ceramic: { roughness: 0.35, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08 },
-  wood: { roughness: 0.6, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.3 },
-  leather: { roughness: 0.55, metalness: 0, sheen: 0.6 },
-  cloth: { roughness: 0.95, metalness: 0, sheen: 1 },
-  stone: { roughness: 0.88, metalness: 0 },
-  earth: { roughness: 1, metalness: 0 },
-  plastic: { roughness: 0.32, metalness: 0 },
-  flesh: { roughness: 0.6, metalness: 0 },
-  plant: { roughness: 0.7, metalness: 0 },
-  liquid: { roughness: 0.03, metalness: 0, transmission: 0.9, ior: 1.33 },
-  ice: { roughness: 0.12, metalness: 0, transmission: 0.85, ior: 1.31 },
-  "energy field": { roughness: 0.2, metalness: 0, opacity: 0.45 },
-  fungal_ingredient: { roughness: 0.8, metalness: 0 },
-  grain_meal: { roughness: 0.95, metalness: 0 },
-};
-
 /**
- * A room finish's surface by its sent `response`. The MOO sends the word, not numbers; these are the client's
- * rendering of each word: matte rough, satin half, gloss smooth under a clear coat, metal a metal, glass transmissive.
+ * A surface by its sent `response`, for a room finish or a material's measured look. The MOO sends the word, not
+ * numbers; these are the client's rendering of each word: matte rough, satin half, gloss smooth under a clear coat,
+ * metal a metal, glass transmissive.
  */
 export const RESPONSE_SURFACES: Readonly<Record<FinishResponse, Surface>> = {
   matte: { roughness: 0.9, metalness: 0 },
@@ -356,12 +272,89 @@ export const RESPONSE_SURFACES: Readonly<Record<FinishResponse, Surface>> = {
   glass: { roughness: 0.02, metalness: 0, transmission: 1, ior: 1.5 },
 };
 
-/** A family's surface; PLAIN_SURFACE for none or one the client does not know. */
-export function surfaceFor(family: string | undefined): Surface {
-  return family !== undefined && Object.hasOwn(SURFACES, family) ? SURFACES[family] : PLAIN_SURFACE;
+/** How a thing or part is drawn: its colour (sRGB, as a number) and how its surface takes the light. */
+export interface Look {
+  colour: number;
+  surface: Surface;
 }
 
-const speciesOf = (species: string | undefined) => species !== undefined && Object.hasOwn(SPECIES, species) ? SPECIES[species] : undefined;
+export const NEUTRAL_LOOK: Look = { colour: NEUTRAL, surface: PLAIN_SURFACE };
+
+/** three.js's physical material takes an index of refraction from 1 to 2.333. */
+const MAX_IOR = 2.333;
+
+/**
+ * A material's measured look as drawn. Its `response` picks the surface (`RESPONSE_SURFACES`).
+ * - A metal's colour is its specular colour at normal incidence: the sent colour (whose luminance is `reflectance`,
+ *   for steel and aluminium measured off finished, rough surfaces) scaled in linear light so its luminance is `f0`.
+ * - A glass (clear dielectric: glass, water, a gas) sends the colour of its surface reflection, which the physical
+ *   material already makes from its index of refraction; the body itself is drawn clear, its index of refraction
+ *   from `f0` (Fresnel at normal incidence: n = (1 + sqrt f0) / (1 - sqrt f0)), tinted inside by
+ *   `attenuation_colour` over `attenuation_m` where they are sent (coffee, wine, tinted glass).
+ * - Anything else is drawn in its sent colour.
+ */
+export function measuredLook(look: MaterialLook): Look {
+  const surface = RESPONSE_SURFACES[look.response];
+  if (look.response === "glass") {
+    const r = look.f0 === undefined ? undefined : Math.sqrt(look.f0);
+    return { colour: 0xffffff, surface: {
+      ...surface,
+      ...(r === undefined ? {} : { ior: Math.min(MAX_IOR, (1 + r) / (1 - r)) }),
+      ...(look.attenuation_colour ? { attenuationColour: hexToNumber(look.attenuation_colour) } : {}),
+      ...(look.attenuation_m ? { attenuationDistance: look.attenuation_m } : {}),
+    } };
+  }
+  if (look.response === "metal" && look.f0 !== undefined && look.reflectance > 0) {
+    const c = new THREE.Color(look.colour).multiplyScalar(look.f0 / look.reflectance);
+    return { colour: new THREE.Color(Math.min(1, c.r), Math.min(1, c.g), Math.min(1, c.b)).getHex(), surface };
+  }
+  return { colour: hexToNumber(look.colour), surface };
+}
+
+/** A thing's look: its largest material's measured look, else NEUTRAL_LOOK. */
+export function thingLook(thing: LayoutThing): Look {
+  const component = mainComponent(thing);
+  const look = component ? materialLook(component) : undefined;
+  return look ? measuredLook(look) : NEUTRAL_LOOK;
+}
+
+/**
+ * The look of a thing drawn without form parts: its first authored colour (`thingColours`) over its material's
+ * measured colour, the material's surface kept; else `thingLook`. A thing with form parts is coloured by its parts.
+ */
+export function wholeThingLook(thing: LayoutThing): Look {
+  const look = thingLook(thing);
+  const [first] = thingColours(thing);
+  return first ? { colour: hexToNumber(first.hex), surface: look.surface } : look;
+}
+
+/**
+ * A form part's look. A part made of something draws as its material's measured look (NEUTRAL_LOOK when that has
+ * none); a part that sends no material draws as `fallback` (the thing's look; a garment's colour for a worn part).
+ * A sent part `colour` wins over the colour either way.
+ */
+export function partLook(part: LayoutFormPart, fallback: Look): Look {
+  const material = partMaterial(part);
+  const base = material ? (material.look ? measuredLook(material.look) : NEUTRAL_LOOK) : fallback;
+  const hex = colourHex(part.colour);
+  return hex ? { colour: hexToNumber(hex), surface: base.surface } : base;
+}
+
+/**
+ * How far light travels inside a part, as three.js's `thickness` (in the mesh's own units, which three.js scales by
+ * the mesh's matrix). A part's mesh is its unit box stretched by `size`, so 1 is the part's own extent: through its
+ * thinnest axis, its smallest dimension (a pane is thin, a cup of coffee deep). A hollow part's light crosses only its
+ * wall: its thinnest wall over that axis's size.
+ */
+export function partThickness(part: LayoutFormPart): number {
+  const wall = part.wall;
+  if (!wall) return 1;
+  return Math.min(...wall.map((w, i) => w / part.size[i]).filter((t) => t > 0), 1);
+}
+
+/** How far light travels inside a thing drawn at its real size (its boxes): its smallest dimension, metres. */
+const boundsThickness = (b: Bounds): number => Math.max(0.01, Math.min(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0));
+
 export const PERSON_COLOUR = 0x4ade80;
 export const YOU_COLOUR = 0x5ba0ff;
 export const DOORWAY_COLOUR = 0xfb923c;
@@ -369,6 +362,8 @@ const FLOOR_COLOUR = 0x34343f;
 const WALL_COLOUR = 0xd9d4ca;
 const CEILING_COLOUR = 0xc8c4bb;
 const FRAME_COLOUR = 0x3a2a1a;
+/** A door's knob: drawn by the client, not sent, so it has no material of its own. */
+const KNOB_COLOUR = 0xc9a648;
 const SCREEN_COLOUR = 0x101014;
 
 /** Wall thickness, outside the room's box. */
@@ -379,30 +374,6 @@ export const DEFAULT_EYE_HEIGHT = 1.6;
 /** Vertical fields of view, degrees: the dollhouse, and your eyes (about what a person takes in without turning). */
 export const DOLLHOUSE_FOV = 50;
 export const EYES_FOV = 70;
-
-export function thingColour(thing: LayoutThing): number {
-  return speciesOf(mainMaterial(thing))?.colour ?? NEUTRAL;
-}
-
-/** The family of a thing's largest material, where SPECIES knows it. */
-export function thingFamily(thing: LayoutThing): string | undefined {
-  return speciesOf(mainMaterial(thing))?.family;
-}
-
-/**
- * A form part's colour and family. Colour: its sent `colour`, else its material's species colour, else its
- * material's family colour, else `fallback` (the thing's, as before materials were sent; a garment's for a worn part).
- * Family: its material's, else `fallbackFamily` (the thing's main species' family).
- */
-export function partLook(part: LayoutFormPart, fallbackFamily: string | undefined, fallback: number): { colour: number; family: string | undefined } {
-  const material = partMaterial(part);
-  const hex = colourHex(part.colour);
-  const family = material?.family ?? fallbackFamily;
-  const colour = hex ? hexToNumber(hex)
-    : material ? speciesOf(material.species)?.colour ?? (Object.hasOwn(FAMILY_COLOURS, material.family) ? FAMILY_COLOURS[material.family] : fallback)
-    : fallback;
-  return { colour, family };
-}
 
 export interface RoomSceneInput {
   layout: RoomLayout;
@@ -430,7 +401,7 @@ export interface RoomScene {
   labelPoints: Map<string, THREE.Vector3[]>;
   /** The room's lights from the wire (`roomLights`), and the sky dome when daylight reaches it. */
   lights: RoomLights;
-  /** The renderer's exposure for this room's light (`roomExposure`). */
+  /** This room's exposure (`roomExposure`), already applied to its lights and glows (pre-exposure). */
   exposure: number;
   /** Each person's head as drawn (everything above the chin: hair, hat, antlers), as its box's eight corners. */
   heads: Map<string, THREE.Vector3[]>;
@@ -468,21 +439,24 @@ export const CRYSTAL_ROUGHNESS = 0.35;
 class Builder {
   private materials = new Map<string, THREE.Material>();
 
-  constructor(private figures?: FigureCache) {}
+  /** `exposure` is the room's (`roomExposure`): glows are stored pre-exposed, as every light is (`roomLights`). */
+  constructor(private figures?: FigureCache, private exposure = 1) {}
 
   /**
-   * A surface in `colour` as its material `family` (`surfaceFor`) or a finish's `surface` takes the light. `opacity`
+   * A surface in `colour` that takes the light as `surface` (PLAIN_SURFACE when none is given). `opacity`
    * overrides the surface's. `glow` makes it emit: luminance in cd/m^2 in a linear colour of luminance 1, for a thing
    * that sends a light (`emitter`, marked `userData.emitter`) or a running screen. A see-through surface shows both its
    * faces and casts no shadow (`userData.castsShadow`); `doubleSided` shows both faces of an open skin, whose inside is
-   * seen through its openings. Every surface is lit and mirrored by the room's captured light
+   * seen through its openings. `thickness` is how far light travels inside a transmissive surface, in the mesh's own
+   * units (`partThickness`, `boundsThickness`; 0.01 when not given). Every surface is lit and mirrored by the room's captured light
    * (`captureRoomLight`), set after the scene is built.
    */
-  material(colour: number, options: { opacity?: number; family?: string; surface?: Surface; glow?: Glow; doubleSided?: boolean } = {}): THREE.Material {
-    const surface = options.surface ?? surfaceFor(options.family);
+  material(colour: number, options: { opacity?: number; surface?: Surface; glow?: Glow; doubleSided?: boolean; thickness?: number } = {}): THREE.Material {
+    const surface = options.surface ?? PLAIN_SURFACE;
     const opacity = options.opacity ?? surface.opacity;
     const glow = options.glow;
-    const key = `${colour}:${opacity ?? 1}:${options.family ?? ""}:${JSON.stringify(options.surface ?? null)}:${glow ? `${glow.colour}:${glow.luminance}:${glow.emitter}` : ""}:${options.doubleSided ? 2 : 1}`;
+    const thickness = surface.transmission ? options.thickness ?? 0.01 : 0;
+    const key = `${colour}:${opacity ?? 1}:${JSON.stringify(surface)}:${thickness}:${glow ? `${glow.colour}:${glow.luminance}:${glow.emitter}` : ""}:${options.doubleSided ? 2 : 1}`;
     let material = this.materials.get(key);
     if (!material) {
       const params: THREE.MeshStandardMaterialParameters = {
@@ -492,7 +466,7 @@ class Builder {
         transparent: opacity !== undefined,
         opacity: opacity ?? 1,
         emissive: glow ? new THREE.Color().setRGB(...glow.colour, THREE.LinearSRGBColorSpace) : 0x000000,
-        emissiveIntensity: glow ? glow.luminance : 1,
+        emissiveIntensity: glow ? glow.luminance * this.exposure : 1,
         depthWrite: opacity === undefined,
       };
       material = surface.clearcoat || surface.sheen || surface.transmission
@@ -505,7 +479,9 @@ class Builder {
           sheenColor: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.3),
           transmission: surface.transmission ?? 0,
           ior: surface.ior ?? 1.5,
-          thickness: surface.transmission ? 0.01 : 0,
+          thickness,
+          attenuationColor: new THREE.Color(surface.attenuationColour ?? 0xffffff),
+          attenuationDistance: surface.attenuationDistance ?? Infinity,
         })
         : new THREE.MeshStandardMaterial(params);
       if (glow?.emitter) material.userData.emitter = true;
@@ -639,8 +615,8 @@ class Builder {
 
   /** One worn or held part on a figure: its unit box placed as `placePart` places a thing's, then by `at`. */
   private wornPart(figure: THREE.Object3D, part: LayoutFormPart, at: THREE.Matrix4, colour: string, name: string): THREE.Mesh {
-    const look = partLook(part, undefined, hexToNumber(colour));
-    const mesh = new THREE.Mesh(partGeometry(part), this.material(look.colour, { family: look.family }));
+    const look = partLook(part, { colour: hexToNumber(colour), surface: PLAIN_SURFACE });
+    const mesh = new THREE.Mesh(partGeometry(part), this.material(look.colour, { surface: look.surface, thickness: partThickness(part) }));
     mesh.userData.part = name;
     mesh.matrixAutoUpdate = false;
     placePart(mesh, part);
@@ -820,10 +796,9 @@ function thingGlow(thing: LayoutThing): Glow | undefined {
 /** The parts of one thing that is not a person, by its form. `screenGlow` is a running screen's luminance, cd/m^2. */
 function thingMeshes(builder: Builder, placed: PlacedThing, screenGlow: number): THREE.Mesh[] {
   const { thing, bounds: b } = placed;
-  const colour = thingColour(thing);
-  const family = thingFamily(thing);
+  const { colour, surface: look } = wholeThingLook(thing);
   const glow = thingGlow(thing);
-  const surface = builder.material(colour, { family, glow });
+  const surface = builder.material(colour, { surface: look, glow, thickness: boundsThickness(b) });
   const w = b.x1 - b.x0;
   const d = b.y1 - b.y0;
   const h = b.z1 - b.z0;
@@ -858,7 +833,7 @@ function thingMeshes(builder: Builder, placed: PlacedThing, screenGlow: number):
     }
     case "shelf": {
       const shelves: THREE.Mesh[] = [builder.box(b, surface, "body")];
-      const line = builder.material(new THREE.Color(colour).multiplyScalar(0.55).getHex(), { family });
+      const line = builder.material(new THREE.Color(colour).multiplyScalar(0.55).getHex(), { surface: look });
       for (let z = b.z0 + 0.35; z < b.z1 - 0.1; z += 0.35) {
         shelves.push(
           builder.box({ x0: b.x0 - 0.008, x1: b.x1 + 0.008, y0: b.y0 - 0.008, y1: b.y1 + 0.008, z0: z, z1: z + 0.02 }, line, "shelf"),
@@ -873,7 +848,7 @@ function thingMeshes(builder: Builder, placed: PlacedThing, screenGlow: number):
       const my = thinX ? d * 0.12 : -0.006;
       const mz = h * 0.12;
       return [
-        builder.box(b, builder.material(FRAME_COLOUR, { family: "wood" }), "frame"),
+        builder.box(b, builder.material(FRAME_COLOUR), "frame"),
         builder.box({ x0: b.x0 + mx, x1: b.x1 - mx, y0: b.y0 + my, y1: b.y1 - my, z0: b.z0 + mz, z1: b.z1 - mz }, surface, "picture"),
       ];
     }
@@ -891,7 +866,7 @@ function thingMeshes(builder: Builder, placed: PlacedThing, screenGlow: number):
       const knob: LayoutVector = alongX
         ? [b.x0 + w * 0.85, cy + (cy > 0 ? -1 : 1) * (d / 2 + 0.03), knobZ]
         : [cx + (cx > 0 ? -1 : 1) * (w / 2 + 0.03), b.y0 + d * 0.85, knobZ];
-      return [builder.box(b, surface, "leaf"), builder.sphere(knob, 0.03, builder.material(SPECIES.brass.colour, { family: "metal" }), "knob")];
+      return [builder.box(b, surface, "leaf"), builder.sphere(knob, 0.03, builder.material(KNOB_COLOUR, { surface: RESPONSE_SURFACES.metal }), "knob")];
     }
     case "flat":
       return [builder.box({ ...b, z1: b.z0 + Math.min(h, 0.05) }, surface, "block")];
@@ -902,7 +877,8 @@ function thingMeshes(builder: Builder, placed: PlacedThing, screenGlow: number):
 
 /** Custom native world shapes stay in their supplied frame. */
 function collisionMeshes(builder: Builder, placed: PlacedThing): THREE.Mesh[] {
-  const material = builder.material(thingColour(placed.thing), { family: thingFamily(placed.thing), glow: thingGlow(placed.thing) });
+  const look = wholeThingLook(placed.thing);
+  const material = builder.material(look.colour, { surface: look.surface, glow: thingGlow(placed.thing), thickness: boundsThickness(placed.bounds) });
   return placed.footprints.map((f) => f.type === "circle"
     ? builder.sphere([f.cx, f.cy, (f.bounds.z0 + f.bounds.z1) / 2], f.r, material, "sphere")
     : builder.box(f.bounds, material, "box"));
@@ -977,14 +953,17 @@ const SCREEN_GLOW: [number, number, number] = (() => {
 })();
 
 export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInput): RoomScene {
-  const builder = new Builder(figures);
+  // Pre-exposure (Frostbite, Lagarde and de Rousiers 2014, section 5.1): every light and glow is stored multiplied by
+  // the room's exposure, so what the scene writes into its half-float target (`roomPost`) sits near display range
+  // instead of in cd/m^2, which a bare bulb (about 150,000 cd/m^2) overflows. The renderer's own exposure stays 1.
+  const exposure = roomExposure(roomLight(layout));
+  const builder = new Builder(figures, exposure);
   const [w, d] = layout.size;
   const root = new THREE.Group();
   const exits: THREE.Object3D[] = [];
 
-  const lights = roomLights(layout, placed);
+  const lights = roomLights(layout, placed, exposure);
   for (const object of lights.objects) root.add(object);
-  const exposure = roomExposure(lights.light);
   // Frostbite p.87: L = 2^(EV100 - 3), the luminance a meter reads at this exposure.
   const screenGlow = 2 ** (ev100(meteredLuminance(lights.light?.lux ?? FILL_LUX)) - 3);
 
@@ -1080,15 +1059,18 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
         const [w, d, h] = pose.dimensions_m;
         const local: PlacedThing = { ...p, bounds: { x0: -w / 2, x1: w / 2, y0: -d / 2, y1: d / 2, z0: -h / 2, z1: h / 2 } };
         if (p.thing.form_parts?.length) {
-          const surface = thingColour(p.thing);
+          const thing = thingLook(p.thing);
+          // A lit thing glows from the parts that say they emit, when any does; else, as before, all over.
+          const glow = thingGlow(p.thing);
+          const emitting = p.thing.form_parts.some(partEmits);
           for (const part of p.thing.form_parts) {
             const { role, fitting } = part;
-            const look = partLook(part, thingFamily(p.thing), surface);
+            const look = partLook(part, thing);
             // A drawer's face without a colour of its own is a shade darker than what it is made of, so it shows.
             const colour = fitting && !colourHex(part.colour) ? new THREE.Color(look.colour).multiplyScalar(0.78).getHex() : look.colour;
             const geometry = partGeometry(part);
             // An open skin (a loft with an opening and no wall) shows its inside through the opening.
-            const material = builder.material(colour, { family: look.family, doubleSided: geometry.userData.open === true, glow: thingGlow(p.thing) });
+            const material = builder.material(colour, { surface: look.surface, doubleSided: geometry.userData.open === true, glow: !emitting || partEmits(part) ? glow : undefined, thickness: partThickness(part) });
             const mesh = new THREE.Mesh(geometry, material);
             mesh.userData.part = fitting?.name ?? role ?? "form";
             mesh.matrixAutoUpdate = false;
@@ -1099,7 +1081,10 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
             if (role && p.thing.lifetime) mesh.userData.inspect = [p.thing.id, p.thing.lifetime, role];
             group.add(mesh);
           }
-        } else if (thingForm(p.thing) === "box") group.add(builder.box(local.bounds, builder.material(thingColour(p.thing), { family: thingFamily(p.thing), glow: thingGlow(p.thing) }), "box"));
+        } else if (thingForm(p.thing) === "box") {
+          const look = wholeThingLook(p.thing);
+          group.add(builder.box(local.bounds, builder.material(look.colour, { surface: look.surface, glow: thingGlow(p.thing), thickness: boundsThickness(local.bounds) }), "box"));
+        }
         else for (const mesh of thingMeshes(builder, local, screenGlow)) group.add(mesh);
         group.quaternion.copy(bodyQuaternion(pose));
         group.position.fromArray(pose.centre_m);
@@ -1145,22 +1130,6 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
   }
   root.updateMatrixWorld(true);
   return { root, walls, ceiling, exits, things, labelPoints, heads, markers, lights, exposure };
-}
-
-/**
- * Keeps the view's own marks (the floor grid, tiny-figure rings, the selection outline: unlit materials) looking the
- * same in every room: their colour is divided by the room's exposure, so after exposure they are their own colour
- * whether the room is sunlit or dark. Run again when a mark's colour is changed.
- */
-export function exposeOverlays(object: THREE.Object3D, exposure: number): void {
-  object.traverse((o) => {
-    if (!(o instanceof THREE.Mesh || o instanceof THREE.LineSegments)) return;
-    const m = o.material as THREE.MeshBasicMaterial | THREE.LineBasicMaterial;
-    if (!(m instanceof THREE.MeshBasicMaterial || m instanceof THREE.LineBasicMaterial)) return;
-    const base = (m.userData.overlayColour as THREE.Color | undefined) ?? m.color.clone();
-    m.userData.overlayColour = base;
-    m.color.copy(base).multiplyScalar(1 / exposure);
-  });
 }
 
 /** A figure shorter than this on screen, CSS pixels, gets its floor ring; from MARKER_FULL_PX down the ring is at full strength. */

@@ -1,0 +1,184 @@
+{
+  "num": 1,
+  "size": [
+    3.0,
+    3.0,
+    2.2
+  ],
+  "exits": [],
+  "things": [
+    {
+      "id": "#1",
+      "name": "hatch rim",
+      "kind": "object",
+      "fixed": true,
+      "mounted": false,
+      "classes": [
+        "thing"
+      ],
+      "capabilities": [],
+      "material": [
+        {
+          "fraction": 1.0,
+          "species": "durasteel"
+        }
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "shapes": [
+        {
+          "box": [
+            [
+              -0.75,
+              0.75
+            ],
+            [
+              -0.75,
+              0.75
+            ],
+            [
+              -0.0,
+              1.5
+            ]
+          ]
+        }
+      ],
+      "pose": {
+        "body_quaternion": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "box": true,
+        "centre_m": [
+          0.0,
+          0.0,
+          0.75
+        ],
+        "dimensions_m": [
+          1.5,
+          1.5,
+          1.5
+        ]
+      },
+      "form_parts": [
+        {
+          "basis": [
+            [
+              2.22044604925031e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              2.22044604925031e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.265
+          ],
+          "label": "domed outer hatch",
+          "material": {
+            "colour": "#C2BAB0",
+            "f0": 0.6425,
+            "family": "metal",
+            "reflectance": 0.4984,
+            "response": "metal",
+            "species": "durasteel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
+          },
+          "profile": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.35
+            ],
+            [
+              0.97,
+              0.55
+            ],
+            [
+              0.85,
+              0.75
+            ],
+            [
+              0.6,
+              0.9
+            ],
+            [
+              0.3,
+              0.98
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "role": "hatch",
+          "shape": "lathe",
+          "size": [
+            1.26,
+            1.26,
+            0.07
+          ]
+        }
+      ]
+    }
+  ],
+  "light": {
+    "lux": 20000.0,
+    "sky": {
+      "sun": {
+        "dir": [
+          0.45,
+          -0.6,
+          0.66
+        ],
+        "lux": 60000.0,
+        "cct": 5800
+      },
+      "diffuse_lux": 6000.0,
+      "cct": 6500
+    }
+  },
+  "finishes": {
+    "floor": {
+      "name": "hull plating",
+      "colour": "#9a9a96",
+      "response": "satin"
+    },
+    "wall": {
+      "name": "black",
+      "colour": "#5a5c60",
+      "response": "matte"
+    },
+    "ceiling": {
+      "name": "black",
+      "colour": "#5a5c60",
+      "response": "matte"
+    }
+  }
+}

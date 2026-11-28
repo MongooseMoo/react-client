@@ -11,7 +11,8 @@ import { blurSigmaPx, NightVisionShader } from "./nightVision";
  * How every 3D room picture is drawn after its scene (Dollhouse, Your eyes and the layout preview): the scene in linear
  * light into a 4-sample half-float target (edges keep their anti-aliasing), contact shadow (`ContactShadowPass`), the
  * night-vision step when the room is below photopic, then `OutputPass`, which applies the renderer's tone mapping
- * (AgX), the room's exposure and the sRGB transfer once, at the end. Drawn straight to the screen, three would apply
+ * (AgX) and the sRGB transfer once, at the end. The scene is stored pre-exposed (its lights and glows already carry the
+ * room's exposure, `buildRoomScene`), so the renderer's exposure stays 1 and no value overflows the half-float target. Drawn straight to the screen, three would apply
  * the same AgX and sRGB inside each material's shader; into a target it skips both, so the picture is the same apart
  * from the contact shadow. A frame is drawn only when the caller calls `render` (the views draw on change).
  */
@@ -103,8 +104,11 @@ export interface RoomPost {
   composer: EffectComposer;
   contactShadow: ContactShadowPass;
   night: ShaderPass;
-  /** Sets the contact shadow's reach for a room of `size` (metres) and whether it is drawn through night vision. */
-  setRoom: (size: LayoutVector, nightVision: boolean) => void;
+  /**
+   * Sets the contact shadow's reach for a room of `size` (metres), whether it is drawn through night vision, and the
+   * room's pre-exposure (`RoomScene.exposure`), which night vision divides out to judge luminance.
+   */
+  setRoom: (size: LayoutVector, nightVision: boolean, exposure: number) => void;
   /** Drawing size in CSS pixels; the composer multiplies by the renderer's pixel ratio. */
   setSize: (width: number, height: number) => void;
   /** Draws one frame of `scene` through `camera` to the canvas. */
@@ -129,9 +133,10 @@ export function roomPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, came
     composer,
     contactShadow,
     night,
-    setRoom(roomSize, nightVision) {
+    setRoom(roomSize, nightVision, exposure) {
       contactShadow.updateGtaoMaterial(contactShadowSettings(roomSize));
       night.enabled = nightVision;
+      night.uniforms.exposure.value = exposure;
     },
     setSize(width, height) {
       composer.setSize(width, height);

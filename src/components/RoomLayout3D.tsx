@@ -30,7 +30,6 @@ import {
   DOLLHOUSE_NEAR,
   disposeRoomScene,
   disposeSelectionOutline,
-  exposeOverlays,
   pickables,
   scenePick,
   selectionOutline,
@@ -139,13 +138,12 @@ interface Stage {
 }
 
 /**
- * Sets the renderer for a newly built room's light: its exposure, the contact shadow's reach for its size, the
+ * Sets the renderer for a newly built room's light: the contact shadow's reach for its size, the
  * night-vision step when the room is below photopic, and the light bounced off its own surfaces (`lightRoom`, without
  * the selection outline), drawn again when its probe grid is baked.
  */
 function lightStage(stage: Stage, room: RoomScene, layout: RoomLayout) {
-  stage.renderer.toneMappingExposure = room.exposure;
-  stage.post.setRoom(layout.size, needsNightVision(roomLight(layout)));
+  stage.post.setRoom(layout.size, needsNightVision(roomLight(layout)), room.exposure);
   stage.light?.dispose();
   const light = lightRoom(stage.renderer, stage.scene, room, layout, () => (stage.selection ? [stage.selection] : []));
   stage.light = light;
@@ -162,7 +160,6 @@ function showSelection(stage: Stage, selectedId: string | null) {
   const drawn = chosen && stage.room?.things.get(chosen.thing.id);
   if (!chosen || !drawn?.visible) return;
   stage.selection = selectionOutline(chosen.bounds, drawn);
-  if (stage.room) exposeOverlays(stage.selection, stage.room.exposure);
   stage.scene.add(stage.selection);
 }
 
@@ -411,8 +408,6 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       group.add(object);
       stage.labelObjects.set(id, object);
     }
-    // The grid and the rings (their colours now set) keep their look at this room's exposure.
-    exposeOverlays(room.root, room.exposure);
     showSelection(stage, selectedIdRef.current);
     // Set before the first frame, so a moving part is first drawn where it was.
     const moved = () => {

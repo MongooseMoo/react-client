@@ -1,0 +1,8426 @@
+{
+  "exits": [
+    {
+      "at": [
+        5.8,
+        -2.65,
+        0.0
+      ],
+      "facing": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "name": "east",
+      "to": 46930,
+      "width": 0.9
+    }
+  ],
+  "finishes": {
+    "ceiling": {
+      "name": ""
+    },
+    "floor": {
+      "name": ""
+    },
+    "wall": {
+      "name": ""
+    }
+  },
+  "light": {
+    "lux": 32158.6753566366,
+    "sky": {
+      "cct": 10091.0021692701,
+      "diffuse_lux": 20797.2996633128,
+      "moon": {
+        "cct": 4938.07642421286,
+        "dir": [
+          -0.624980944795214,
+          -0.720562502990819,
+          0.300313998885313
+        ],
+        "lux": 0.000426482854859368
+      },
+      "sun": {
+        "cct": 4176.93356958199,
+        "dir": [
+          -0.732023558849352,
+          -0.641641282862032,
+          0.228993391644157
+        ],
+        "lux": 49614.4218350589
+      }
+    }
+  },
+  "num": 46964,
+  "room_lifetime": "2536b9f7-93f9-4e27-825b-5a0593749bc3",
+  "size": [
+    12.0,
+    10.0,
+    4.0
+  ],
+  "things": [
+    {
+      "capabilities": [
+        "alignment_subject",
+        "blueprint_part",
+        "combustible",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "drinkable",
+        "effect_holder",
+        "event_source",
+        "falling_body",
+        "fastenable",
+        "injury_recovery",
+        "liquid_container",
+        "liquid_store",
+        "material",
+        "physical_form",
+        "planter",
+        "portable_item",
+        "portkey_carrier",
+        "pour_source",
+        "pressure_vessel",
+        "repairable",
+        "simulation_process",
+        "support_surface",
+        "thermal_surroundings",
+        "traveller"
+      ],
+      "classes": [
+        "soil_bed",
+        "planter",
+        "thing",
+        "gpo",
+        "root_class",
+        "liquid_container"
+      ],
+      "fixed": true,
+      "form_parts": [
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.257446808510638
+          ],
+          "label": "channel-floor",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/channel-floor",
+          "shape": "box",
+          "size": [
+            1.0531914893617,
+            0.234042553191489,
+            0.0351063829787234
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            -0.128723404255319,
+            -0.187234042553192
+          ],
+          "label": "front-wall",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/front-wall",
+          "shape": "box",
+          "size": [
+            1.0531914893617,
+            0.0234042553191489,
+            0.175531914893617
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.128723404255319,
+            -0.187234042553192
+          ],
+          "label": "rear-wall",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/rear-wall",
+          "shape": "box",
+          "size": [
+            1.0531914893617,
+            0.0234042553191489,
+            0.175531914893617
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.538297872340426,
+            0.0,
+            -0.187234042553192
+          ],
+          "label": "left-end",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/left-end",
+          "shape": "box",
+          "size": [
+            0.0234042553191489,
+            0.234042553191489,
+            0.175531914893617
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.538297872340426,
+            0.0,
+            -0.187234042553192
+          ],
+          "label": "right-end",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/right-end",
+          "shape": "box",
+          "size": [
+            0.0234042553191489,
+            0.234042553191489,
+            0.175531914893617
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.099468085106383,
+            -0.234042553191489
+          ],
+          "colour": {
+            "hex": "#000000",
+            "name": "black"
+          },
+          "label": "drip-pipe",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "row/drip-pipe",
+          "shape": "box",
+          "size": [
+            1.0531914893617,
+            0.0117021276595745,
+            0.0117021276595745
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.456382978723404,
+            -0.0702127659574468,
+            -0.228191489361702
+          ],
+          "colour": {
+            "hex": "#2a3439",
+            "name": "gunmetal"
+          },
+          "label": "valve-body",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "emitter/valve-body",
+          "shape": "box",
+          "size": [
+            0.0351063829787234,
+            0.0234042553191489,
+            0.0234042553191489
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.456382978723404,
+            -0.0702127659574468,
+            -0.198936170212766
+          ],
+          "colour": {
+            "hex": "#ffffff",
+            "name": "white"
+          },
+          "label": "float-ball",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "emitter/float-ball",
+          "shape": "sphere",
+          "size": [
+            0.0351063829787234,
+            0.0351063829787234,
+            0.0351063829787234
+          ]
+        }
+      ],
+      "id": "#46971",
+      "kind": "object",
+      "lifetime": "b0510a47-e977-410e-b2de-a24c34d9d5a2",
+      "material": [
+        {
+          "colour": "#D7D5CF",
+          "fraction": 1.0,
+          "reflectance": 0.6642,
+          "response": "gloss",
+          "species": "ceramic"
+        }
+      ],
+      "mounted": false,
+      "name": "apple tree bed",
+      "origin": [
+        0.0,
+        4.6,
+        0.275
+      ],
+      "pose": {
+        "body_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "box": true,
+        "centre_m": [
+          0.0,
+          4.6,
+          0.275
+        ],
+        "dimensions_m": [
+          1.1,
+          0.8,
+          0.55
+        ]
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              -0.55,
+              0.55
+            ],
+            [
+              4.2,
+              5.0
+            ],
+            [
+              0.0,
+              0.55
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "capabilities": [
+        "alignment_subject",
+        "blueprint_part",
+        "combustible",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "drinkable",
+        "effect_holder",
+        "event_source",
+        "falling_body",
+        "fastenable",
+        "injury_recovery",
+        "liquid_container",
+        "liquid_store",
+        "material",
+        "physical_form",
+        "planter",
+        "portable_item",
+        "portkey_carrier",
+        "pour_source",
+        "pressure_vessel",
+        "repairable",
+        "simulation_process",
+        "support_surface",
+        "thermal_surroundings",
+        "traveller"
+      ],
+      "classes": [
+        "soil_bed",
+        "planter",
+        "thing",
+        "gpo",
+        "root_class",
+        "liquid_container"
+      ],
+      "fixed": true,
+      "form_parts": [
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.257446808510638
+          ],
+          "label": "channel-floor",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/channel-floor",
+          "shape": "box",
+          "size": [
+            1.0531914893617,
+            0.234042553191489,
+            0.0351063829787234
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            -0.128723404255319,
+            -0.187234042553192
+          ],
+          "label": "front-wall",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/front-wall",
+          "shape": "box",
+          "size": [
+            1.0531914893617,
+            0.0234042553191489,
+            0.175531914893617
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.128723404255319,
+            -0.187234042553192
+          ],
+          "label": "rear-wall",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/rear-wall",
+          "shape": "box",
+          "size": [
+            1.0531914893617,
+            0.0234042553191489,
+            0.175531914893617
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.538297872340426,
+            0.0,
+            -0.187234042553192
+          ],
+          "label": "left-end",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/left-end",
+          "shape": "box",
+          "size": [
+            0.0234042553191489,
+            0.234042553191489,
+            0.175531914893617
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.538297872340426,
+            0.0,
+            -0.187234042553192
+          ],
+          "label": "right-end",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/right-end",
+          "shape": "box",
+          "size": [
+            0.0234042553191489,
+            0.234042553191489,
+            0.175531914893617
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.099468085106383,
+            -0.234042553191489
+          ],
+          "colour": {
+            "hex": "#000000",
+            "name": "black"
+          },
+          "label": "drip-pipe",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "row/drip-pipe",
+          "shape": "box",
+          "size": [
+            1.0531914893617,
+            0.0117021276595745,
+            0.0117021276595745
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.456382978723404,
+            -0.0702127659574468,
+            -0.228191489361702
+          ],
+          "colour": {
+            "hex": "#2a3439",
+            "name": "gunmetal"
+          },
+          "label": "valve-body",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "emitter/valve-body",
+          "shape": "box",
+          "size": [
+            0.0351063829787234,
+            0.0234042553191489,
+            0.0234042553191489
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.456382978723404,
+            -0.0702127659574468,
+            -0.198936170212766
+          ],
+          "colour": {
+            "hex": "#ffffff",
+            "name": "white"
+          },
+          "label": "float-ball",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "emitter/float-ball",
+          "shape": "sphere",
+          "size": [
+            0.0351063829787234,
+            0.0351063829787234,
+            0.0351063829787234
+          ]
+        }
+      ],
+      "id": "#46972",
+      "kind": "object",
+      "lifetime": "2bea1f66-118a-409f-b22e-461522421441",
+      "material": [
+        {
+          "colour": "#D7D5CF",
+          "fraction": 1.0,
+          "reflectance": 0.6642,
+          "response": "gloss",
+          "species": "ceramic"
+        }
+      ],
+      "mounted": false,
+      "name": "vine bed",
+      "origin": [
+        0.0,
+        -4.6,
+        0.275
+      ],
+      "pose": {
+        "body_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "box": true,
+        "centre_m": [
+          0.0,
+          -4.6,
+          0.275
+        ],
+        "dimensions_m": [
+          1.1,
+          0.8,
+          0.55
+        ]
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              -0.55,
+              0.55
+            ],
+            [
+              -5.0,
+              -4.2
+            ],
+            [
+              0.0,
+              0.55
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "capabilities": [
+        "alignment_subject",
+        "blueprint_part",
+        "combustible",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "drinkable",
+        "effect_holder",
+        "event_source",
+        "falling_body",
+        "fastenable",
+        "injury_recovery",
+        "liquid_container",
+        "liquid_store",
+        "material",
+        "physical_form",
+        "portable_item",
+        "portkey_carrier",
+        "pour_source",
+        "pressure_vessel",
+        "repairable",
+        "simulation_process",
+        "support_surface",
+        "thermal_surroundings",
+        "traveller"
+      ],
+      "classes": [
+        "rain_collector",
+        "liquid_container",
+        "thing",
+        "gpo",
+        "root_class"
+      ],
+      "fixed": true,
+      "form_parts": [
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.0431818181818182
+          ],
+          "colour": {
+            "hex": "#6b8e23",
+            "name": "olive drab"
+          },
+          "label": "body",
+          "material": {
+            "colour": "#C4C5C2",
+            "family": "plastic",
+            "reflectance": 0.5537,
+            "response": "satin",
+            "species": "plastic"
+          },
+          "profile": [
+            [
+              0.98,
+              0.0
+            ],
+            [
+              0.98,
+              0.94
+            ],
+            [
+              1.0,
+              0.96
+            ],
+            [
+              1.0,
+              1.0
+            ]
+          ],
+          "role": "body",
+          "shape": "lathe",
+          "size": [
+            0.6,
+            0.6,
+            0.763636363636364
+          ],
+          "wall": [
+            0.003,
+            0.003,
+            0.00381818181818182
+          ]
+        }
+      ],
+      "id": "#46973",
+      "kind": "object",
+      "lifetime": "d5e03c41-9deb-4e02-84a6-eef60db84725",
+      "material": [
+        {
+          "colour": "#C4C5C2",
+          "fraction": 1.0,
+          "reflectance": 0.5537,
+          "response": "satin",
+          "species": "plastic"
+        }
+      ],
+      "mounted": false,
+      "name": "orchard rain barrel",
+      "origin": [
+        -5.7,
+        0.0,
+        0.425
+      ],
+      "pose": {
+        "body_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "box": false,
+        "centre_m": [
+          -5.7,
+          0.0,
+          0.425
+        ],
+        "dimensions_m": [
+          0.6,
+          0.6,
+          0.85
+        ]
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              -6.0,
+              -5.4
+            ],
+            [
+              -0.3,
+              0.3
+            ],
+            [
+              0.0,
+              0.763636363636364
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "capabilities": [
+        "alignment_subject",
+        "blueprint_part",
+        "combustible",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "drinkable",
+        "effect_holder",
+        "event_source",
+        "falling_body",
+        "fastenable",
+        "injury_recovery",
+        "liquid_container",
+        "liquid_store",
+        "material",
+        "physical_form",
+        "planter",
+        "portable_item",
+        "portkey_carrier",
+        "pour_source",
+        "pressure_vessel",
+        "repairable",
+        "simulation_process",
+        "support_surface",
+        "thermal_surroundings",
+        "traveller"
+      ],
+      "classes": [
+        "soil_bed",
+        "planter",
+        "thing",
+        "gpo",
+        "root_class",
+        "liquid_container"
+      ],
+      "fixed": true,
+      "form_parts": [
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.257446808510638
+          ],
+          "label": "channel-floor",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/channel-floor",
+          "shape": "box",
+          "size": [
+            1.0531914893617,
+            0.234042553191489,
+            0.0351063829787234
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            -0.128723404255319,
+            -0.187234042553192
+          ],
+          "label": "front-wall",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/front-wall",
+          "shape": "box",
+          "size": [
+            1.0531914893617,
+            0.0234042553191489,
+            0.175531914893617
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.128723404255319,
+            -0.187234042553192
+          ],
+          "label": "rear-wall",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/rear-wall",
+          "shape": "box",
+          "size": [
+            1.0531914893617,
+            0.0234042553191489,
+            0.175531914893617
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.538297872340426,
+            0.0,
+            -0.187234042553192
+          ],
+          "label": "left-end",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/left-end",
+          "shape": "box",
+          "size": [
+            0.0234042553191489,
+            0.234042553191489,
+            0.175531914893617
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.538297872340426,
+            0.0,
+            -0.187234042553192
+          ],
+          "label": "right-end",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "growing-vessel/right-end",
+          "shape": "box",
+          "size": [
+            0.0234042553191489,
+            0.234042553191489,
+            0.175531914893617
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.099468085106383,
+            -0.234042553191489
+          ],
+          "colour": {
+            "hex": "#000000",
+            "name": "black"
+          },
+          "label": "drip-pipe",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "row/drip-pipe",
+          "shape": "box",
+          "size": [
+            1.0531914893617,
+            0.0117021276595745,
+            0.0117021276595745
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.456382978723404,
+            -0.0702127659574468,
+            -0.228191489361702
+          ],
+          "colour": {
+            "hex": "#2a3439",
+            "name": "gunmetal"
+          },
+          "label": "valve-body",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "emitter/valve-body",
+          "shape": "box",
+          "size": [
+            0.0351063829787234,
+            0.0234042553191489,
+            0.0234042553191489
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.456382978723404,
+            -0.0702127659574468,
+            -0.198936170212766
+          ],
+          "colour": {
+            "hex": "#ffffff",
+            "name": "white"
+          },
+          "label": "float-ball",
+          "material": {
+            "colour": "#D7D5CF",
+            "family": "ceramic",
+            "reflectance": 0.6642,
+            "response": "gloss",
+            "species": "ceramic"
+          },
+          "role": "emitter/float-ball",
+          "shape": "sphere",
+          "size": [
+            0.0351063829787234,
+            0.0351063829787234,
+            0.0351063829787234
+          ]
+        }
+      ],
+      "id": "#47813",
+      "kind": "object",
+      "lifetime": "63bccf7f-11a8-4f1c-9c05-3400e6dd585a",
+      "material": [
+        {
+          "colour": "#D7D5CF",
+          "fraction": 1.0,
+          "reflectance": 0.6642,
+          "response": "gloss",
+          "species": "ceramic"
+        }
+      ],
+      "mounted": false,
+      "name": "pear tree bed",
+      "origin": [
+        -3.85,
+        2.2,
+        0.275
+      ],
+      "pose": {
+        "body_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "box": false,
+        "centre_m": [
+          -3.85,
+          2.2,
+          0.275
+        ],
+        "dimensions_m": [
+          1.1,
+          0.8,
+          0.55
+        ]
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              -4.37659574468085,
+              -3.32340425531915
+            ],
+            [
+              2.08297872340426,
+              2.31702127659574
+            ],
+            [
+              0.0,
+              0.0351063829787234
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              -4.37659574468085,
+              -3.32340425531915
+            ],
+            [
+              2.05957446808511,
+              2.08297872340426
+            ],
+            [
+              0.0,
+              0.175531914893617
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              -4.37659574468085,
+              -3.32340425531915
+            ],
+            [
+              2.31702127659574,
+              2.34042553191489
+            ],
+            [
+              0.0,
+              0.175531914893617
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              -4.4,
+              -4.37659574468085
+            ],
+            [
+              2.08297872340426,
+              2.31702127659574
+            ],
+            [
+              0.0,
+              0.175531914893617
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              -3.32340425531915,
+              -3.3
+            ],
+            [
+              2.08297872340426,
+              2.31702127659574
+            ],
+            [
+              0.0,
+              0.175531914893617
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "capabilities": [
+        "alignment_subject",
+        "blueprint_part",
+        "combustible",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "drinkable",
+        "effect_holder",
+        "event_source",
+        "falling_body",
+        "fastenable",
+        "injury_recovery",
+        "liquid_conduit",
+        "liquid_container",
+        "liquid_store",
+        "material",
+        "physical_form",
+        "portable_item",
+        "portkey_carrier",
+        "pour_source",
+        "pressure_vessel",
+        "repairable",
+        "simulation_process",
+        "support_surface",
+        "thermal_surroundings",
+        "traveller"
+      ],
+      "classes": [
+        "farm_drip_line",
+        "conduit",
+        "liquid_container",
+        "thing",
+        "gpo",
+        "root_class"
+      ],
+      "fixed": true,
+      "form_parts": [
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            -0.0144,
+            0.0
+          ],
+          "label": "front",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/front",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0144,
+            0.0
+          ],
+          "label": "rear",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/rear",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0144,
+            0.0,
+            0.0
+          ],
+          "label": "left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/left",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0144,
+            0.0,
+            0.0
+          ],
+          "label": "right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/right",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186585,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.01018233765,
+            -0.01018233765,
+            0.0
+          ],
+          "label": "front-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/front-left",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186585,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.01018233765,
+            0.01018233765,
+            0.0
+          ],
+          "label": "rear-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/rear-right",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186585,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.01018233765,
+            -0.01018233765,
+            0.0
+          ],
+          "label": "front-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/front-right",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186585,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.01018233765,
+            0.01018233765,
+            0.0
+          ],
+          "label": "rear-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/rear-left",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            -0.018,
+            -0.115
+          ],
+          "label": "front",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/front",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.018,
+            -0.115
+          ],
+          "label": "rear",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/rear",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.018,
+            0.0,
+            -0.115
+          ],
+          "label": "left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.018,
+            0.0,
+            -0.115
+          ],
+          "label": "right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186586,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0127279220625,
+            -0.0127279220625,
+            -0.115
+          ],
+          "label": "front-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/front-left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186586,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0127279220625,
+            0.0127279220625,
+            -0.115
+          ],
+          "label": "rear-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/rear-right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186586,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0127279220625,
+            -0.0127279220625,
+            -0.115
+          ],
+          "label": "front-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/front-right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186586,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0127279220625,
+            0.0127279220625,
+            -0.115
+          ],
+          "label": "rear-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/rear-left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            -0.018,
+            0.115
+          ],
+          "label": "front",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/front",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.018,
+            0.115
+          ],
+          "label": "rear",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/rear",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.018,
+            0.0,
+            0.115
+          ],
+          "label": "left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.018,
+            0.0,
+            0.115
+          ],
+          "label": "right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186586,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0127279220625,
+            -0.0127279220625,
+            0.115
+          ],
+          "label": "front-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/front-left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186586,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0127279220625,
+            0.0127279220625,
+            0.115
+          ],
+          "label": "rear-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/rear-right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186586,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0127279220625,
+            -0.0127279220625,
+            0.115
+          ],
+          "label": "front-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/front-right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186586,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0127279220625,
+            0.0127279220625,
+            0.115
+          ],
+          "label": "rear-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/rear-left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        }
+      ],
+      "id": "#49029",
+      "kind": "object",
+      "lifetime": "481724df-e491-4a36-a26b-4591dd66cd71",
+      "material": [
+        {
+          "colour": "#FFD8C6",
+          "f0": 0.7546,
+          "fraction": 1.0,
+          "reflectance": 0.7546,
+          "response": "metal",
+          "species": "Cu"
+        }
+      ],
+      "mounted": false,
+      "name": "apple drip line",
+      "origin": [
+        -0.51,
+        4.74,
+        0.125
+      ],
+      "pose": {
+        "body_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "box": true,
+        "centre_m": [
+          -0.51,
+          4.74,
+          0.125
+        ],
+        "dimensions_m": [
+          0.08,
+          0.08,
+          0.25
+        ]
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              -0.55,
+              -0.47
+            ],
+            [
+              4.7,
+              4.78
+            ],
+            [
+              0.0,
+              0.25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "capabilities": [
+        "alignment_subject",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "effect_holder",
+        "event_source",
+        "falling_body",
+        "fastenable",
+        "fluid_link",
+        "injury_recovery",
+        "irrigation_float",
+        "material",
+        "physical_form",
+        "portable_item",
+        "portkey_carrier",
+        "repairable",
+        "simulation_process",
+        "support_surface",
+        "traveller"
+      ],
+      "classes": [
+        "farm_float_valve",
+        "fluid_valve",
+        "mechanism",
+        "thing",
+        "gpo",
+        "root_class"
+      ],
+      "fixed": false,
+      "form_parts": [
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.075
+          ],
+          "label": "body",
+          "role": "body",
+          "shape": "box",
+          "size": [
+            0.12,
+            0.078,
+            0.06
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.021
+          ],
+          "label": "stem",
+          "role": "stem",
+          "shape": "box",
+          "size": [
+            0.012,
+            0.012,
+            0.084
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.951056516295157,
+              0.309016994374937,
+              0.0
+            ],
+            [
+              -0.309016994374937,
+              0.951056516295157,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0148328157299971,
+            -0.0456507127821675,
+            0.027
+          ],
+          "label": "rim1",
+          "role": "wheel/rim1",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.453990499739555,
+              0.891006524188364,
+              0.0
+            ],
+            [
+              -0.891006524188364,
+              0.453990499739555,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0427683131610415,
+            -0.0217915439874986,
+            0.027
+          ],
+          "label": "rim2",
+          "role": "wheel/rim2",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              -0.309016994374939,
+              0.951056516295156,
+              0.0
+            ],
+            [
+              -0.951056516295156,
+              -0.309016994374939,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0456507127821675,
+            0.0148328157299971,
+            0.027
+          ],
+          "label": "rim3",
+          "role": "wheel/rim3",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              -0.891006524188364,
+              0.453990499739555,
+              0.0
+            ],
+            [
+              -0.453990499739555,
+              -0.891006524188364,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0217915439874986,
+            0.0427683131610415,
+            0.027
+          ],
+          "label": "rim4",
+          "role": "wheel/rim4",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              -0.951056516295157,
+              -0.309016994374938,
+              0.0
+            ],
+            [
+              0.309016994374938,
+              -0.951056516295157,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0148328157299971,
+            0.0456507127821675,
+            0.027
+          ],
+          "label": "rim5",
+          "role": "wheel/rim5",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              -0.453990499739555,
+              -0.891006524188364,
+              0.0
+            ],
+            [
+              0.891006524188364,
+              -0.453990499739555,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0427683131610415,
+            0.0217915439874986,
+            0.027
+          ],
+          "label": "rim6",
+          "role": "wheel/rim6",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.309016994374939,
+              -0.951056516295156,
+              0.0
+            ],
+            [
+              0.951056516295156,
+              0.309016994374939,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0456507127821675,
+            -0.0148328157299971,
+            0.027
+          ],
+          "label": "rim7",
+          "role": "wheel/rim7",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.891006524188364,
+              -0.453990499739555,
+              0.0
+            ],
+            [
+              0.453990499739555,
+              0.891006524188364,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0217915439874986,
+            -0.0427683131610415,
+            0.027
+          ],
+          "label": "rim8",
+          "role": "wheel/rim8",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.309016994374939,
+              -0.951056516295156,
+              0.0
+            ],
+            [
+              0.951056516295156,
+              0.309016994374939,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.027
+          ],
+          "label": "spoke1",
+          "role": "wheel/spoke1",
+          "shape": "box",
+          "size": [
+            0.096,
+            0.0054,
+            0.0078
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.951056516295156,
+              0.309016994374939,
+              0.0
+            ],
+            [
+              -0.309016994374939,
+              0.951056516295156,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.027
+          ],
+          "label": "spoke2",
+          "role": "wheel/spoke2",
+          "shape": "box",
+          "size": [
+            0.096,
+            0.0054,
+            0.0078
+          ],
+          "visible_colors": []
+        }
+      ],
+      "id": "#49032",
+      "kind": "object",
+      "lifetime": "5c9e2c53-502d-4813-bae2-26b3d8d4b1df",
+      "material": [],
+      "mounted": false,
+      "name": "apple irrigation float",
+      "origin": [
+        -0.19,
+        4.26,
+        0.075
+      ],
+      "pose": {
+        "body_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "box": true,
+        "centre_m": [
+          -0.19,
+          4.26,
+          0.075
+        ],
+        "dimensions_m": [
+          0.12,
+          0.12,
+          0.15
+        ]
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              -0.25,
+              -0.13
+            ],
+            [
+              4.2,
+              4.32
+            ],
+            [
+              0.0,
+              0.15
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "capabilities": [
+        "alignment_subject",
+        "blueprint_part",
+        "combustible",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "drinkable",
+        "effect_holder",
+        "event_source",
+        "falling_body",
+        "fastenable",
+        "injury_recovery",
+        "liquid_conduit",
+        "liquid_container",
+        "liquid_store",
+        "material",
+        "physical_form",
+        "portable_item",
+        "portkey_carrier",
+        "pour_source",
+        "pressure_vessel",
+        "repairable",
+        "simulation_process",
+        "support_surface",
+        "thermal_surroundings",
+        "traveller"
+      ],
+      "classes": [
+        "farm_drip_line",
+        "conduit",
+        "liquid_container",
+        "thing",
+        "gpo",
+        "root_class"
+      ],
+      "fixed": true,
+      "form_parts": [
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            -0.0144,
+            0.0
+          ],
+          "label": "front",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/front",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0144,
+            0.0
+          ],
+          "label": "rear",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/rear",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0144,
+            0.0,
+            0.0
+          ],
+          "label": "left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/left",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0144,
+            0.0,
+            0.0
+          ],
+          "label": "right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/right",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186585,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.01018233765,
+            -0.01018233765,
+            0.0
+          ],
+          "label": "front-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/front-left",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186585,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.01018233765,
+            0.01018233765,
+            0.0
+          ],
+          "label": "rear-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/rear-right",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186585,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.01018233765,
+            -0.01018233765,
+            0.0
+          ],
+          "label": "front-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/front-right",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186585,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.01018233765,
+            0.01018233765,
+            0.0
+          ],
+          "label": "rear-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/rear-left",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            -0.018,
+            -0.115
+          ],
+          "label": "front",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/front",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.018,
+            -0.115
+          ],
+          "label": "rear",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/rear",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.018,
+            0.0,
+            -0.115
+          ],
+          "label": "left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.018,
+            0.0,
+            -0.115
+          ],
+          "label": "right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186586,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0127279220625,
+            -0.0127279220625,
+            -0.115
+          ],
+          "label": "front-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/front-left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186586,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0127279220625,
+            0.0127279220625,
+            -0.115
+          ],
+          "label": "rear-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/rear-right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186586,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0127279220625,
+            -0.0127279220625,
+            -0.115
+          ],
+          "label": "front-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/front-right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186586,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0127279220625,
+            0.0127279220625,
+            -0.115
+          ],
+          "label": "rear-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/rear-left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            -0.018,
+            0.115
+          ],
+          "label": "front",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/front",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.018,
+            0.115
+          ],
+          "label": "rear",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/rear",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.018,
+            0.0,
+            0.115
+          ],
+          "label": "left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.018,
+            0.0,
+            0.115
+          ],
+          "label": "right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186586,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0127279220625,
+            -0.0127279220625,
+            0.115
+          ],
+          "label": "front-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/front-left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186586,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0127279220625,
+            0.0127279220625,
+            0.115
+          ],
+          "label": "rear-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/rear-right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186586,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0127279220625,
+            -0.0127279220625,
+            0.115
+          ],
+          "label": "front-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/front-right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186586,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0127279220625,
+            0.0127279220625,
+            0.115
+          ],
+          "label": "rear-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/rear-left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        }
+      ],
+      "id": "#49043",
+      "kind": "object",
+      "lifetime": "d8f5fcfa-3ff0-4790-b7f1-a9ce1de71c43",
+      "material": [
+        {
+          "colour": "#FFD8C6",
+          "f0": 0.7546,
+          "fraction": 1.0,
+          "reflectance": 0.7546,
+          "response": "metal",
+          "species": "Cu"
+        }
+      ],
+      "mounted": false,
+      "name": "pear drip line",
+      "origin": [
+        -4.36,
+        2.34,
+        0.125
+      ],
+      "pose": {
+        "body_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "box": true,
+        "centre_m": [
+          -4.36,
+          2.34,
+          0.125
+        ],
+        "dimensions_m": [
+          0.08,
+          0.08,
+          0.25
+        ]
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              -4.4,
+              -4.32
+            ],
+            [
+              2.3,
+              2.38
+            ],
+            [
+              0.0,
+              0.25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "capabilities": [
+        "alignment_subject",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "effect_holder",
+        "event_source",
+        "falling_body",
+        "fastenable",
+        "fluid_link",
+        "injury_recovery",
+        "irrigation_float",
+        "material",
+        "physical_form",
+        "portable_item",
+        "portkey_carrier",
+        "repairable",
+        "simulation_process",
+        "support_surface",
+        "traveller"
+      ],
+      "classes": [
+        "farm_float_valve",
+        "fluid_valve",
+        "mechanism",
+        "thing",
+        "gpo",
+        "root_class"
+      ],
+      "fixed": false,
+      "form_parts": [
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.075
+          ],
+          "label": "body",
+          "role": "body",
+          "shape": "box",
+          "size": [
+            0.12,
+            0.078,
+            0.06
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.021
+          ],
+          "label": "stem",
+          "role": "stem",
+          "shape": "box",
+          "size": [
+            0.012,
+            0.012,
+            0.084
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.951056516295157,
+              0.309016994374937,
+              0.0
+            ],
+            [
+              -0.309016994374937,
+              0.951056516295157,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0148328157299971,
+            -0.0456507127821675,
+            0.027
+          ],
+          "label": "rim1",
+          "role": "wheel/rim1",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.453990499739555,
+              0.891006524188364,
+              0.0
+            ],
+            [
+              -0.891006524188364,
+              0.453990499739555,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0427683131610415,
+            -0.0217915439874986,
+            0.027
+          ],
+          "label": "rim2",
+          "role": "wheel/rim2",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              -0.309016994374939,
+              0.951056516295156,
+              0.0
+            ],
+            [
+              -0.951056516295156,
+              -0.309016994374939,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0456507127821675,
+            0.0148328157299971,
+            0.027
+          ],
+          "label": "rim3",
+          "role": "wheel/rim3",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              -0.891006524188364,
+              0.453990499739555,
+              0.0
+            ],
+            [
+              -0.453990499739555,
+              -0.891006524188364,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0217915439874986,
+            0.0427683131610415,
+            0.027
+          ],
+          "label": "rim4",
+          "role": "wheel/rim4",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              -0.951056516295157,
+              -0.309016994374938,
+              0.0
+            ],
+            [
+              0.309016994374938,
+              -0.951056516295157,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0148328157299971,
+            0.0456507127821675,
+            0.027
+          ],
+          "label": "rim5",
+          "role": "wheel/rim5",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              -0.453990499739555,
+              -0.891006524188364,
+              0.0
+            ],
+            [
+              0.891006524188364,
+              -0.453990499739555,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0427683131610415,
+            0.0217915439874986,
+            0.027
+          ],
+          "label": "rim6",
+          "role": "wheel/rim6",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.309016994374939,
+              -0.951056516295156,
+              0.0
+            ],
+            [
+              0.951056516295156,
+              0.309016994374939,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0456507127821675,
+            -0.0148328157299971,
+            0.027
+          ],
+          "label": "rim7",
+          "role": "wheel/rim7",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.891006524188364,
+              -0.453990499739555,
+              0.0
+            ],
+            [
+              0.453990499739555,
+              0.891006524188364,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0217915439874986,
+            -0.0427683131610415,
+            0.027
+          ],
+          "label": "rim8",
+          "role": "wheel/rim8",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.309016994374939,
+              -0.951056516295156,
+              0.0
+            ],
+            [
+              0.951056516295156,
+              0.309016994374939,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.027
+          ],
+          "label": "spoke1",
+          "role": "wheel/spoke1",
+          "shape": "box",
+          "size": [
+            0.096,
+            0.0054,
+            0.0078
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.951056516295156,
+              0.309016994374939,
+              0.0
+            ],
+            [
+              -0.309016994374939,
+              0.951056516295156,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.027
+          ],
+          "label": "spoke2",
+          "role": "wheel/spoke2",
+          "shape": "box",
+          "size": [
+            0.096,
+            0.0054,
+            0.0078
+          ],
+          "visible_colors": []
+        }
+      ],
+      "id": "#49046",
+      "kind": "object",
+      "lifetime": "dcdbef1e-c0f2-4dd0-854b-11a387d0dc33",
+      "material": [],
+      "mounted": false,
+      "name": "pear irrigation float",
+      "origin": [
+        -4.04,
+        1.86,
+        0.075
+      ],
+      "pose": {
+        "body_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "box": true,
+        "centre_m": [
+          -4.04,
+          1.86,
+          0.075
+        ],
+        "dimensions_m": [
+          0.12,
+          0.12,
+          0.15
+        ]
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              -4.1,
+              -3.98
+            ],
+            [
+              1.8,
+              1.92
+            ],
+            [
+              0.0,
+              0.15
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "capabilities": [
+        "alignment_subject",
+        "blueprint_part",
+        "combustible",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "drinkable",
+        "effect_holder",
+        "event_source",
+        "falling_body",
+        "fastenable",
+        "injury_recovery",
+        "liquid_conduit",
+        "liquid_container",
+        "liquid_store",
+        "material",
+        "physical_form",
+        "portable_item",
+        "portkey_carrier",
+        "pour_source",
+        "pressure_vessel",
+        "repairable",
+        "simulation_process",
+        "support_surface",
+        "thermal_surroundings",
+        "traveller"
+      ],
+      "classes": [
+        "farm_drip_line",
+        "conduit",
+        "liquid_container",
+        "thing",
+        "gpo",
+        "root_class"
+      ],
+      "fixed": true,
+      "form_parts": [
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            -0.0144,
+            0.0
+          ],
+          "label": "front",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/front",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0144,
+            0.0
+          ],
+          "label": "rear",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/rear",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0144,
+            0.0,
+            0.0
+          ],
+          "label": "left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/left",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0144,
+            0.0,
+            0.0
+          ],
+          "label": "right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/right",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186585,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.01018233765,
+            -0.01018233765,
+            0.0
+          ],
+          "label": "front-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/front-left",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186585,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.01018233765,
+            0.01018233765,
+            0.0
+          ],
+          "label": "rear-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/rear-right",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186585,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.01018233765,
+            -0.01018233765,
+            0.0
+          ],
+          "label": "front-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/front-right",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186585,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.01018233765,
+            0.01018233765,
+            0.0
+          ],
+          "label": "rear-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "pipe-wall/rear-left",
+          "shape": "box",
+          "size": [
+            0.01242640686,
+            0.0012,
+            0.25
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            -0.018,
+            -0.115
+          ],
+          "label": "front",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/front",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.018,
+            -0.115
+          ],
+          "label": "rear",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/rear",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.018,
+            0.0,
+            -0.115
+          ],
+          "label": "left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.018,
+            0.0,
+            -0.115
+          ],
+          "label": "right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186586,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0127279220625,
+            -0.0127279220625,
+            -0.115
+          ],
+          "label": "front-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/front-left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186586,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0127279220625,
+            0.0127279220625,
+            -0.115
+          ],
+          "label": "rear-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/rear-right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186586,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0127279220625,
+            -0.0127279220625,
+            -0.115
+          ],
+          "label": "front-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/front-right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186586,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0127279220625,
+            0.0127279220625,
+            -0.115
+          ],
+          "label": "rear-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "inlet-collar/rear-left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            -0.018,
+            0.115
+          ],
+          "label": "front",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/front",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.018,
+            0.115
+          ],
+          "label": "rear",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/rear",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.018,
+            0.0,
+            0.115
+          ],
+          "label": "left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.34015774286159e-16,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              1.73472347597681e-16,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.018,
+            0.0,
+            0.115
+          ],
+          "label": "right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186586,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0127279220625,
+            -0.0127279220625,
+            0.115
+          ],
+          "label": "front-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/front-left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              -0.707106781186586,
+              0.0
+            ],
+            [
+              0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0127279220625,
+            0.0127279220625,
+            0.115
+          ],
+          "label": "rear-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/rear-right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186586,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0127279220625,
+            -0.0127279220625,
+            0.115
+          ],
+          "label": "front-right",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/front-right",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        },
+        {
+          "basis": [
+            [
+              0.707106781186509,
+              0.707106781186586,
+              0.0
+            ],
+            [
+              -0.707106781186585,
+              0.707106781186509,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0127279220625,
+            0.0127279220625,
+            0.115
+          ],
+          "label": "rear-left",
+          "material": {
+            "colour": "#FFD8C6",
+            "f0": 0.7546,
+            "family": "metal",
+            "reflectance": 0.7546,
+            "response": "metal",
+            "species": "Cu"
+          },
+          "role": "outlet-collar/rear-left",
+          "shape": "box",
+          "size": [
+            0.015533008575,
+            0.0015,
+            0.02
+          ]
+        }
+      ],
+      "id": "#48415",
+      "kind": "object",
+      "lifetime": "5c6e195d-7282-4bb7-96f3-8955cca0faed",
+      "material": [
+        {
+          "colour": "#FFD8C6",
+          "f0": 0.7546,
+          "fraction": 1.0,
+          "reflectance": 0.7546,
+          "response": "metal",
+          "species": "Cu"
+        }
+      ],
+      "mounted": false,
+      "name": "vine drip line",
+      "origin": [
+        -0.51,
+        -4.46,
+        0.125
+      ],
+      "pose": {
+        "body_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "box": true,
+        "centre_m": [
+          -0.51,
+          -4.46,
+          0.125
+        ],
+        "dimensions_m": [
+          0.08,
+          0.08,
+          0.25
+        ]
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              -0.55,
+              -0.47
+            ],
+            [
+              -4.5,
+              -4.42
+            ],
+            [
+              0.0,
+              0.25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "capabilities": [
+        "alignment_subject",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "effect_holder",
+        "event_source",
+        "falling_body",
+        "fastenable",
+        "fluid_link",
+        "injury_recovery",
+        "irrigation_float",
+        "material",
+        "physical_form",
+        "portable_item",
+        "portkey_carrier",
+        "repairable",
+        "simulation_process",
+        "support_surface",
+        "traveller"
+      ],
+      "classes": [
+        "farm_float_valve",
+        "fluid_valve",
+        "mechanism",
+        "thing",
+        "gpo",
+        "root_class"
+      ],
+      "fixed": false,
+      "form_parts": [
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.075
+          ],
+          "label": "body",
+          "role": "body",
+          "shape": "box",
+          "size": [
+            0.12,
+            0.078,
+            0.06
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.021
+          ],
+          "label": "stem",
+          "role": "stem",
+          "shape": "box",
+          "size": [
+            0.012,
+            0.012,
+            0.084
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.951056516295157,
+              0.309016994374937,
+              0.0
+            ],
+            [
+              -0.309016994374937,
+              0.951056516295157,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0148328157299971,
+            -0.0456507127821675,
+            0.027
+          ],
+          "label": "rim1",
+          "role": "wheel/rim1",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.453990499739555,
+              0.891006524188364,
+              0.0
+            ],
+            [
+              -0.891006524188364,
+              0.453990499739555,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0427683131610415,
+            -0.0217915439874986,
+            0.027
+          ],
+          "label": "rim2",
+          "role": "wheel/rim2",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              -0.309016994374939,
+              0.951056516295156,
+              0.0
+            ],
+            [
+              -0.951056516295156,
+              -0.309016994374939,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0456507127821675,
+            0.0148328157299971,
+            0.027
+          ],
+          "label": "rim3",
+          "role": "wheel/rim3",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              -0.891006524188364,
+              0.453990499739555,
+              0.0
+            ],
+            [
+              -0.453990499739555,
+              -0.891006524188364,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0217915439874986,
+            0.0427683131610415,
+            0.027
+          ],
+          "label": "rim4",
+          "role": "wheel/rim4",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              -0.951056516295157,
+              -0.309016994374938,
+              0.0
+            ],
+            [
+              0.309016994374938,
+              -0.951056516295157,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0148328157299971,
+            0.0456507127821675,
+            0.027
+          ],
+          "label": "rim5",
+          "role": "wheel/rim5",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              -0.453990499739555,
+              -0.891006524188364,
+              0.0
+            ],
+            [
+              0.891006524188364,
+              -0.453990499739555,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0427683131610415,
+            0.0217915439874986,
+            0.027
+          ],
+          "label": "rim6",
+          "role": "wheel/rim6",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.309016994374939,
+              -0.951056516295156,
+              0.0
+            ],
+            [
+              0.951056516295156,
+              0.309016994374939,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0456507127821675,
+            -0.0148328157299971,
+            0.027
+          ],
+          "label": "rim7",
+          "role": "wheel/rim7",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.891006524188364,
+              -0.453990499739555,
+              0.0
+            ],
+            [
+              0.453990499739555,
+              0.891006524188364,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0217915439874986,
+            -0.0427683131610415,
+            0.027
+          ],
+          "label": "rim8",
+          "role": "wheel/rim8",
+          "shape": "box",
+          "size": [
+            0.042,
+            0.0066,
+            0.0108
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.309016994374939,
+              -0.951056516295156,
+              0.0
+            ],
+            [
+              0.951056516295156,
+              0.309016994374939,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.027
+          ],
+          "label": "spoke1",
+          "role": "wheel/spoke1",
+          "shape": "box",
+          "size": [
+            0.096,
+            0.0054,
+            0.0078
+          ],
+          "visible_colors": []
+        },
+        {
+          "basis": [
+            [
+              0.951056516295156,
+              0.309016994374939,
+              0.0
+            ],
+            [
+              -0.309016994374939,
+              0.951056516295156,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.027
+          ],
+          "label": "spoke2",
+          "role": "wheel/spoke2",
+          "shape": "box",
+          "size": [
+            0.096,
+            0.0054,
+            0.0078
+          ],
+          "visible_colors": []
+        }
+      ],
+      "id": "#49049",
+      "kind": "object",
+      "lifetime": "2033bc1c-27b3-4b4f-a24f-2cd935073885",
+      "material": [],
+      "mounted": false,
+      "name": "vine irrigation float",
+      "origin": [
+        -0.19,
+        -4.94,
+        0.075
+      ],
+      "pose": {
+        "body_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "box": true,
+        "centre_m": [
+          -0.19,
+          -4.94,
+          0.075
+        ],
+        "dimensions_m": [
+          0.12,
+          0.12,
+          0.15
+        ]
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              -0.25,
+              -0.13
+            ],
+            [
+              -5.0,
+              -4.88
+            ],
+            [
+              0.0,
+              0.15
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "capabilities": [
+        "alignment_subject",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "effect_holder",
+        "event_source",
+        "falling_body",
+        "fastenable",
+        "grazable",
+        "growing_plant",
+        "harvestable",
+        "infectable",
+        "injury_recovery",
+        "material",
+        "physical_form",
+        "plantable",
+        "portable_item",
+        "portkey_carrier",
+        "repairable",
+        "simulation_process",
+        "support_surface",
+        "traveller"
+      ],
+      "classes": [
+        "orchard_apple_tree",
+        "fruiting_plant",
+        "plant",
+        "thing",
+        "gpo",
+        "root_class"
+      ],
+      "fixed": false,
+      "form_parts": [
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.00954545454545455
+          ],
+          "colour": {
+            "hex": "#00ff00",
+            "name": "green"
+          },
+          "label": "stem",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "stem",
+          "shape": "box",
+          "size": [
+            0.00654545454545455,
+            0.00654545454545455,
+            0.130909090909091
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0218181818181818,
+            0.0,
+            0.00136363636363636
+          ],
+          "colour": {
+            "hex": "#964b00",
+            "name": "brown"
+          },
+          "label": "left-branch",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "canopy/left-branch",
+          "shape": "box",
+          "size": [
+            0.0436363636363636,
+            0.00436363636363636,
+            0.00436363636363636
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0218181818181818,
+            0.0,
+            0.0231818181818182
+          ],
+          "colour": {
+            "hex": "#964b00",
+            "name": "brown"
+          },
+          "label": "right-branch",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "canopy/right-branch",
+          "shape": "box",
+          "size": [
+            0.0436363636363636,
+            0.00436363636363636,
+            0.00436363636363636
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0436363636363636,
+            0.0,
+            0.0122727272727273
+          ],
+          "colour": {
+            "hex": "#00ff00",
+            "name": "green"
+          },
+          "label": "left-foliage",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "canopy/left-foliage",
+          "shape": "sphere",
+          "size": [
+            0.0327272727272727,
+            0.0272727272727273,
+            0.0327272727272727
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0436363636363636,
+            0.0,
+            0.0340909090909091
+          ],
+          "colour": {
+            "hex": "#00ff00",
+            "name": "green"
+          },
+          "label": "right-foliage",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "canopy/right-foliage",
+          "shape": "sphere",
+          "size": [
+            0.0327272727272727,
+            0.0272727272727273,
+            0.0327272727272727
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0613636363636364
+          ],
+          "colour": {
+            "hex": "#00ff00",
+            "name": "green"
+          },
+          "label": "tip-foliage",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "canopy/tip-foliage",
+          "shape": "sphere",
+          "size": [
+            0.0272727272727273,
+            0.0272727272727273,
+            0.0272727272727273
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.0695454545454545
+          ],
+          "colour": {
+            "hex": "#964b00",
+            "name": "brown"
+          },
+          "label": "root-ball",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "roots/root-ball",
+          "shape": "sphere",
+          "size": [
+            0.0174545454545455,
+            0.0174545454545455,
+            0.0109090909090909
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0130909090909091,
+            0.00436363636363636,
+            -0.0717272727272727
+          ],
+          "label": "root-left",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "roots/root-left",
+          "shape": "box",
+          "size": [
+            0.0218181818181818,
+            0.00218181818181818,
+            0.00218181818181818
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0130909090909091,
+            -0.00436363636363636,
+            -0.0717272727272727
+          ],
+          "label": "root-right",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "roots/root-right",
+          "shape": "box",
+          "size": [
+            0.0218181818181818,
+            0.00218181818181818,
+            0.00218181818181818
+          ]
+        }
+      ],
+      "id": "#45233",
+      "kind": "object",
+      "lifetime": "22d56dbf-6728-4ed1-a671-1854f969b7a2",
+      "material": [
+        {
+          "colour": "#CAC9C2",
+          "fraction": 0.972095610509111,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.5797,
+          "response": "matte",
+          "species": "C6H12O6",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#C0BEBB",
+          "f0": 0.5154,
+          "fraction": 5.36874551297318e-06,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.5154,
+          "response": "metal",
+          "species": "Fe",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#272728",
+          "f0": 0.0204,
+          "fraction": 9.74758408913384e-05,
+          "frozen_fraction": 0.0,
+          "phase": "liquid",
+          "reflectance": 0.0204,
+          "response": "glass",
+          "species": "H2O",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#B2B1AF",
+          "f0": 0.9145,
+          "fraction": 0.00906247113798392,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.4415,
+          "response": "metal",
+          "species": "K",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#3B3028",
+          "fraction": 0.0114946546020198,
+          "frozen_fraction": 0.0,
+          "phase": "liquid",
+          "reflectance": 0.0316,
+          "response": "matte",
+          "species": "organic_nitrogen",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#865D4F",
+          "fraction": 0.00659292919164288,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.1343,
+          "response": "matte",
+          "species": "P",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#5A633A",
+          "fraction": 9.89605022032268e-06,
+          "frozen_fraction": 0.0,
+          "phase": "liquid",
+          "reflectance": 0.1139,
+          "response": "matte",
+          "species": "root_biomass",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#5A633A",
+          "fraction": 0.000626749847287103,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.1139,
+          "response": "matte",
+          "species": "seed_structure",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#5A633A",
+          "fraction": 1.4844075330484e-05,
+          "frozen_fraction": 0.0,
+          "phase": "liquid",
+          "reflectance": 0.1139,
+          "response": "matte",
+          "species": "shoot_biomass",
+          "vapor_fraction": 0.0
+        }
+      ],
+      "mounted": false,
+      "name": "dead apple tree",
+      "origin": [
+        -2.8004739355,
+        2.0706186615,
+        0.075
+      ],
+      "pose": {
+        "body_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "box": true,
+        "centre_m": [
+          -2.8004739355,
+          2.0706186615,
+          0.075
+        ],
+        "dimensions_m": [
+          0.15,
+          0.15,
+          0.15
+        ]
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              -2.8754739355,
+              -2.7254739355
+            ],
+            [
+              1.9956186615,
+              2.1456186615
+            ],
+            [
+              0.0,
+              0.15
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "capabilities": [
+        "alignment_subject",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "effect_holder",
+        "event_source",
+        "falling_body",
+        "fastenable",
+        "grazable",
+        "growing_plant",
+        "harvestable",
+        "infectable",
+        "injury_recovery",
+        "material",
+        "physical_form",
+        "plantable",
+        "portable_item",
+        "portkey_carrier",
+        "repairable",
+        "simulation_process",
+        "support_surface",
+        "traveller"
+      ],
+      "classes": [
+        "orchard_pear_tree",
+        "fruiting_plant",
+        "plant",
+        "thing",
+        "gpo",
+        "root_class"
+      ],
+      "fixed": false,
+      "form_parts": [
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.0111363636363636
+          ],
+          "colour": {
+            "hex": "#00ff00",
+            "name": "green"
+          },
+          "label": "stem",
+          "material": {
+            "colour": "#5A633A",
+            "family": "plant",
+            "reflectance": 0.1139,
+            "response": "matte",
+            "species": "seed_structure"
+          },
+          "role": "stem",
+          "shape": "box",
+          "size": [
+            0.00763636363636364,
+            0.00763636363636364,
+            0.152727272727273
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0254545454545455,
+            0.0,
+            0.00159090909090909
+          ],
+          "colour": {
+            "hex": "#964b00",
+            "name": "brown"
+          },
+          "label": "left-branch",
+          "material": {
+            "colour": "#5A633A",
+            "family": "plant",
+            "reflectance": 0.1139,
+            "response": "matte",
+            "species": "seed_structure"
+          },
+          "role": "canopy/left-branch",
+          "shape": "box",
+          "size": [
+            0.0509090909090909,
+            0.00509090909090909,
+            0.00509090909090909
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0254545454545455,
+            0.0,
+            0.0270454545454546
+          ],
+          "colour": {
+            "hex": "#964b00",
+            "name": "brown"
+          },
+          "label": "right-branch",
+          "material": {
+            "colour": "#5A633A",
+            "family": "plant",
+            "reflectance": 0.1139,
+            "response": "matte",
+            "species": "seed_structure"
+          },
+          "role": "canopy/right-branch",
+          "shape": "box",
+          "size": [
+            0.0509090909090909,
+            0.00509090909090909,
+            0.00509090909090909
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0509090909090909,
+            0.0,
+            0.0143181818181818
+          ],
+          "colour": {
+            "hex": "#00ff00",
+            "name": "green"
+          },
+          "label": "left-foliage",
+          "material": {
+            "colour": "#5A633A",
+            "family": "plant",
+            "reflectance": 0.1139,
+            "response": "matte",
+            "species": "seed_structure"
+          },
+          "role": "canopy/left-foliage",
+          "shape": "sphere",
+          "size": [
+            0.0381818181818182,
+            0.0318181818181818,
+            0.0381818181818182
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0509090909090909,
+            0.0,
+            0.0397727272727273
+          ],
+          "colour": {
+            "hex": "#00ff00",
+            "name": "green"
+          },
+          "label": "right-foliage",
+          "material": {
+            "colour": "#5A633A",
+            "family": "plant",
+            "reflectance": 0.1139,
+            "response": "matte",
+            "species": "seed_structure"
+          },
+          "role": "canopy/right-foliage",
+          "shape": "sphere",
+          "size": [
+            0.0381818181818182,
+            0.0318181818181818,
+            0.0381818181818182
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0715909090909091
+          ],
+          "colour": {
+            "hex": "#00ff00",
+            "name": "green"
+          },
+          "label": "tip-foliage",
+          "material": {
+            "colour": "#5A633A",
+            "family": "plant",
+            "reflectance": 0.1139,
+            "response": "matte",
+            "species": "seed_structure"
+          },
+          "role": "canopy/tip-foliage",
+          "shape": "sphere",
+          "size": [
+            0.0318181818181818,
+            0.0318181818181818,
+            0.0318181818181818
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.0811363636363636
+          ],
+          "colour": {
+            "hex": "#964b00",
+            "name": "brown"
+          },
+          "label": "root-ball",
+          "material": {
+            "colour": "#5A633A",
+            "family": "plant",
+            "reflectance": 0.1139,
+            "response": "matte",
+            "species": "seed_structure"
+          },
+          "role": "roots/root-ball",
+          "shape": "sphere",
+          "size": [
+            0.0203636363636364,
+            0.0203636363636364,
+            0.0127272727272727
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0152727272727273,
+            0.00509090909090909,
+            -0.0836818181818182
+          ],
+          "label": "root-left",
+          "material": {
+            "colour": "#5A633A",
+            "family": "plant",
+            "reflectance": 0.1139,
+            "response": "matte",
+            "species": "seed_structure"
+          },
+          "role": "roots/root-left",
+          "shape": "box",
+          "size": [
+            0.0254545454545455,
+            0.00254545454545455,
+            0.00254545454545455
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0152727272727273,
+            -0.00509090909090909,
+            -0.0836818181818182
+          ],
+          "label": "root-right",
+          "material": {
+            "colour": "#5A633A",
+            "family": "plant",
+            "reflectance": 0.1139,
+            "response": "matte",
+            "species": "seed_structure"
+          },
+          "role": "roots/root-right",
+          "shape": "box",
+          "size": [
+            0.0254545454545455,
+            0.00254545454545455,
+            0.00254545454545455
+          ]
+        }
+      ],
+      "id": "#16344",
+      "kind": "object",
+      "lifetime": "630f73d1-ad93-45f5-a701-310c94833c0f",
+      "material": [
+        {
+          "colour": "#CAC9C2",
+          "fraction": 2.61581714380571e-18,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.5797,
+          "response": "matte",
+          "species": "C6H12O6",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#C0BEBB",
+          "f0": 0.5154,
+          "fraction": 1.93013237581624e-05,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.5154,
+          "response": "metal",
+          "species": "Fe",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#272728",
+          "f0": 0.0204,
+          "fraction": 0.189344402157181,
+          "frozen_fraction": 0.0,
+          "phase": "liquid",
+          "reflectance": 0.0204,
+          "response": "glass",
+          "species": "H2O",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#B2B1AF",
+          "f0": 0.9145,
+          "fraction": 0.0192820224344042,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.4415,
+          "response": "metal",
+          "species": "K",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#3B3028",
+          "fraction": 0.0193013237581624,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.0316,
+          "response": "matte",
+          "species": "organic_nitrogen",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#865D4F",
+          "fraction": 0.00965066187908118,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.1343,
+          "response": "matte",
+          "species": "P",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#5A633A",
+          "fraction": 0.0115807942548974,
+          "frozen_fraction": 0.0,
+          "phase": "liquid",
+          "reflectance": 0.1139,
+          "response": "matte",
+          "species": "root_biomass",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#5A633A",
+          "fraction": 0.733450302810169,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.1139,
+          "response": "matte",
+          "species": "seed_structure",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#5A633A",
+          "fraction": 0.0173711913823461,
+          "frozen_fraction": 0.0,
+          "phase": "liquid",
+          "reflectance": 0.1139,
+          "response": "matte",
+          "species": "shoot_biomass",
+          "vapor_fraction": 0.0
+        }
+      ],
+      "mounted": false,
+      "name": "dead pear seedling",
+      "origin": [
+        -2.5760074745,
+        2.081692597,
+        0.0875
+      ],
+      "pose": {
+        "body_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "box": false,
+        "centre_m": [
+          -2.5760074745,
+          2.081692597,
+          0.0875
+        ],
+        "dimensions_m": [
+          0.15,
+          0.15,
+          0.175
+        ]
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              -2.60318929268182,
+              -2.59882565631818
+            ],
+            [
+              2.05451077881818,
+              2.05887441518182
+            ],
+            [
+              0.0,
+              0.0872727272727273
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              -2.63009838359091,
+              -2.6010074745
+            ],
+            [
+              2.05523805154545,
+              2.05814714245454
+            ],
+            [
+              0.0494545454545455,
+              0.0523636363636364
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              -2.6010074745,
+              -2.57191656540909
+            ],
+            [
+              2.05523805154545,
+              2.05814714245454
+            ],
+            [
+              0.064,
+              0.0669090909090909
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              -2.6410074745,
+              -2.61918929268182
+            ],
+            [
+              2.04760168790909,
+              2.06578350609091
+            ],
+            [
+              0.0472727272727273,
+              0.0690909090909091
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              -2.58282565631818,
+              -2.5610074745
+            ],
+            [
+              2.04760168790909,
+              2.06578350609091
+            ],
+            [
+              0.0618181818181818,
+              0.0836363636363636
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              -2.61009838359091,
+              -2.59191656540909
+            ],
+            [
+              2.04760168790909,
+              2.06578350609091
+            ],
+            [
+              0.0818181818181818,
+              0.1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "capabilities": [
+        "alignment_subject",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "effect_holder",
+        "event_source",
+        "falling_body",
+        "fastenable",
+        "injury_recovery",
+        "material",
+        "physical_form",
+        "pollinator",
+        "portable_item",
+        "portkey_carrier",
+        "repairable",
+        "simulation_process",
+        "support_surface",
+        "traveller"
+      ],
+      "classes": [
+        "beehive",
+        "thing",
+        "gpo",
+        "root_class"
+      ],
+      "fixed": false,
+      "form_parts": [
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.00722891566265061,
+            -0.15
+          ],
+          "label": "box",
+          "material": {
+            "colour": "#AB8561",
+            "family": "wood",
+            "reflectance": 0.2621,
+            "response": "satin",
+            "species": "wood"
+          },
+          "role": "box",
+          "shape": "box",
+          "size": [
+            0.481927710843373,
+            0.385542168674699,
+            0.240963855421687
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.00722891566265061,
+            -0.15
+          ],
+          "label": "frames",
+          "material": {
+            "colour": "#AB8561",
+            "family": "wood",
+            "reflectance": 0.2621,
+            "response": "satin",
+            "species": "wood"
+          },
+          "role": "frames",
+          "shape": "box",
+          "size": [
+            0.424096385542169,
+            0.327710843373494,
+            0.192771084337349
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            -0.185542168674699,
+            -0.246385542168675
+          ],
+          "label": "entrance slot",
+          "material": {
+            "colour": "#AB8561",
+            "family": "wood",
+            "reflectance": 0.2621,
+            "response": "satin",
+            "species": "wood"
+          },
+          "role": "entrance",
+          "shape": "box",
+          "size": [
+            0.289156626506024,
+            0.0289156626506024,
+            0.0192771084337349
+          ]
+        }
+      ],
+      "id": "#50316",
+      "kind": "object",
+      "lifetime": "9735da78-ebcb-44b2-aec4-1a44209d04f7",
+      "material": [
+        {
+          "colour": "#AB8561",
+          "fraction": 1.0,
+          "reflectance": 0.2621,
+          "response": "satin",
+          "species": "wood"
+        }
+      ],
+      "mounted": false,
+      "name": "orchard beehive",
+      "origin": [
+        4.75,
+        -3.8,
+        0.15
+      ],
+      "pose": {
+        "body_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "box": false,
+        "centre_m": [
+          4.75,
+          -3.8,
+          0.15
+        ],
+        "dimensions_m": [
+          0.5,
+          0.4,
+          0.3
+        ]
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              4.50903614457831,
+              4.99096385542169
+            ],
+            [
+              -3.9855421686747,
+              -3.6
+            ],
+            [
+              -0.120481927710843,
+              0.120481927710843
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              4.53795180722892,
+              4.96204819277108
+            ],
+            [
+              -3.9566265060241,
+              -3.6289156626506
+            ],
+            [
+              -0.0963855421686747,
+              0.0963855421686747
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              4.60542168674699,
+              4.89457831325301
+            ],
+            [
+              -4.0,
+              -3.9710843373494
+            ],
+            [
+              -0.106024096385542,
+              -0.0867469879518072
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "capabilities": [
+        "alignment_subject",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "effect_holder",
+        "event_source",
+        "falling_body",
+        "fastenable",
+        "grazable",
+        "growing_plant",
+        "harvestable",
+        "infectable",
+        "injury_recovery",
+        "material",
+        "physical_form",
+        "plantable",
+        "portable_item",
+        "portkey_carrier",
+        "repairable",
+        "simulation_process",
+        "support_surface",
+        "traveller"
+      ],
+      "classes": [
+        "orchard_pear_tree",
+        "fruiting_plant",
+        "plant",
+        "thing",
+        "gpo",
+        "root_class"
+      ],
+      "fixed": false,
+      "form_parts": [
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.0111363636363636
+          ],
+          "colour": {
+            "hex": "#00ff00",
+            "name": "green"
+          },
+          "label": "stem",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "stem",
+          "shape": "box",
+          "size": [
+            0.00763636363636364,
+            0.00763636363636364,
+            0.152727272727273
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0254545454545455,
+            0.0,
+            0.00159090909090909
+          ],
+          "colour": {
+            "hex": "#964b00",
+            "name": "brown"
+          },
+          "label": "left-branch",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "canopy/left-branch",
+          "shape": "box",
+          "size": [
+            0.0509090909090909,
+            0.00509090909090909,
+            0.00509090909090909
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0254545454545455,
+            0.0,
+            0.0270454545454546
+          ],
+          "colour": {
+            "hex": "#964b00",
+            "name": "brown"
+          },
+          "label": "right-branch",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "canopy/right-branch",
+          "shape": "box",
+          "size": [
+            0.0509090909090909,
+            0.00509090909090909,
+            0.00509090909090909
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0509090909090909,
+            0.0,
+            0.0143181818181818
+          ],
+          "colour": {
+            "hex": "#00ff00",
+            "name": "green"
+          },
+          "label": "left-foliage",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "canopy/left-foliage",
+          "shape": "sphere",
+          "size": [
+            0.0381818181818182,
+            0.0318181818181818,
+            0.0381818181818182
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0509090909090909,
+            0.0,
+            0.0397727272727273
+          ],
+          "colour": {
+            "hex": "#00ff00",
+            "name": "green"
+          },
+          "label": "right-foliage",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "canopy/right-foliage",
+          "shape": "sphere",
+          "size": [
+            0.0381818181818182,
+            0.0318181818181818,
+            0.0381818181818182
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0715909090909091
+          ],
+          "colour": {
+            "hex": "#00ff00",
+            "name": "green"
+          },
+          "label": "tip-foliage",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "canopy/tip-foliage",
+          "shape": "sphere",
+          "size": [
+            0.0318181818181818,
+            0.0318181818181818,
+            0.0318181818181818
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0,
+            0.0,
+            -0.0811363636363636
+          ],
+          "colour": {
+            "hex": "#964b00",
+            "name": "brown"
+          },
+          "label": "root-ball",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "roots/root-ball",
+          "shape": "sphere",
+          "size": [
+            0.0203636363636364,
+            0.0203636363636364,
+            0.0127272727272727
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            -0.0152727272727273,
+            0.00509090909090909,
+            -0.0836818181818182
+          ],
+          "label": "root-left",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "roots/root-left",
+          "shape": "box",
+          "size": [
+            0.0254545454545455,
+            0.00254545454545455,
+            0.00254545454545455
+          ]
+        },
+        {
+          "basis": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "center": [
+            0.0152727272727273,
+            -0.00509090909090909,
+            -0.0836818181818182
+          ],
+          "label": "root-right",
+          "material": {
+            "colour": "#CAC9C2",
+            "family": "plant",
+            "reflectance": 0.5797,
+            "response": "matte",
+            "species": "C6H12O6"
+          },
+          "role": "roots/root-right",
+          "shape": "box",
+          "size": [
+            0.0254545454545455,
+            0.00254545454545455,
+            0.00254545454545455
+          ]
+        }
+      ],
+      "id": "#47814",
+      "kind": "object",
+      "lifetime": "af4ff4fe-4000-48f5-aa68-6fd89be1a6c9",
+      "material": [
+        {
+          "colour": "#CAC9C2",
+          "fraction": 0.929198472260291,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.5797,
+          "response": "matte",
+          "species": "C6H12O6",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#C0BEBB",
+          "f0": 0.5154,
+          "fraction": 4.99836522658668e-06,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.5154,
+          "response": "metal",
+          "species": "Fe",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#272728",
+          "f0": 0.0204,
+          "fraction": 0.000108523331934192,
+          "frozen_fraction": 0.0,
+          "phase": "liquid",
+          "reflectance": 0.0204,
+          "response": "glass",
+          "species": "H2O",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#B2B1AF",
+          "f0": 0.9145,
+          "fraction": 0.0199934609063467,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.4415,
+          "response": "metal",
+          "species": "K",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#3B3028",
+          "fraction": 0.0399869218126934,
+          "frozen_fraction": 0.0,
+          "phase": "liquid",
+          "reflectance": 0.0316,
+          "response": "matte",
+          "species": "organic_nitrogen",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#865D4F",
+          "fraction": 0.00999673045317336,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.1343,
+          "response": "matte",
+          "species": "P",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#5A633A",
+          "fraction": 1.0798372713937e-05,
+          "frozen_fraction": 0.0,
+          "phase": "liquid",
+          "reflectance": 0.1139,
+          "response": "matte",
+          "species": "root_biomass",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#5A633A",
+          "fraction": 0.000683896938549344,
+          "frozen_fraction": 1.0,
+          "phase": "solid",
+          "reflectance": 0.1139,
+          "response": "matte",
+          "species": "seed_structure",
+          "vapor_fraction": 0.0
+        },
+        {
+          "colour": "#5A633A",
+          "fraction": 1.61975590709055e-05,
+          "frozen_fraction": 0.0,
+          "phase": "liquid",
+          "reflectance": 0.1139,
+          "response": "matte",
+          "species": "shoot_biomass",
+          "vapor_fraction": 0.0
+        }
+      ],
+      "mounted": false,
+      "name": "dead pear tree",
+      "origin": [
+        -5.925,
+        -4.925,
+        0.0875
+      ],
+      "pose": {
+        "body_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "box": false,
+        "centre_m": [
+          -5.925,
+          -4.925,
+          0.0875
+        ],
+        "dimensions_m": [
+          0.15,
+          0.15,
+          0.175
+        ]
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              -5.95218181818182,
+              -5.94781818181818
+            ],
+            [
+              -4.95218181818182,
+              -4.94781818181818
+            ],
+            [
+              0.0,
+              0.0872727272727273
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              -5.97909090909091,
+              -5.95
+            ],
+            [
+              -4.95145454545455,
+              -4.94854545454545
+            ],
+            [
+              0.0494545454545455,
+              0.0523636363636364
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              -5.95,
+              -5.92090909090909
+            ],
+            [
+              -4.95145454545455,
+              -4.94854545454545
+            ],
+            [
+              0.064,
+              0.0669090909090909
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              -5.99,
+              -5.96818181818182
+            ],
+            [
+              -4.95909090909091,
+              -4.94090909090909
+            ],
+            [
+              0.0472727272727273,
+              0.0690909090909091
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              -5.93181818181818,
+              -5.91
+            ],
+            [
+              -4.95909090909091,
+              -4.94090909090909
+            ],
+            [
+              0.0618181818181818,
+              0.0836363636363636
+            ]
+          ]
+        },
+        {
+          "box": [
+            [
+              -5.95909090909091,
+              -5.94090909090909
+            ],
+            [
+              -4.95909090909091,
+              -4.94090909090909
+            ],
+            [
+              0.0818181818181818,
+              0.1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "appearance": {
+        "body_plan": "human body",
+        "build": "average",
+        "eyes": {
+          "hex": "#4a7ab5",
+          "name": "blue"
+        },
+        "face": {
+          "lips": "full",
+          "nose": "average"
+        },
+        "hair": {
+          "hex": "#1b1612",
+          "length_cm": 8.0,
+          "name": "black"
+        },
+        "label": "a person",
+        "posture": "standing",
+        "traits": [
+          "physical",
+          "living",
+          "limbs",
+          "arms",
+          "legs",
+          "eyes",
+          "mouth",
+          "skin",
+          "ears",
+          "hair",
+          "lungs",
+          "teeth",
+          "hands"
+        ]
+      },
+      "capabilities": [
+        "alignment_subject",
+        "anatomical_body",
+        "attacker",
+        "birth_record",
+        "body_mark_holder",
+        "body_thermal_material",
+        "combustible",
+        "condition_subject",
+        "configurable",
+        "consciousness_suppressor",
+        "construction_host",
+        "cut_receiver",
+        "damage_receiver",
+        "effect_holder",
+        "equipment_holder",
+        "event_source",
+        "falling_body",
+        "garment_wearer",
+        "gendered_body",
+        "group_participant",
+        "infectable",
+        "injury_recovery",
+        "internal_heat",
+        "life_signs",
+        "lineage_body",
+        "living_body",
+        "mail_folder",
+        "material",
+        "message_recipient",
+        "mind",
+        "money_recipient",
+        "physical_form",
+        "player_character",
+        "reacts",
+        "relief_receiver",
+        "repairable",
+        "skill_holder",
+        "traveller",
+        "wallet_holder"
+      ],
+      "classes": [
+        "wiz",
+        "old_wiz",
+        "enforcer",
+        "prog",
+        "old_prog",
+        "builder",
+        "sunnet_pc",
+        "old_builder",
+        "frand_class",
+        "waif_pc",
+        "player_class",
+        "spatial_pc",
+        "effects_pc",
+        "group_pc",
+        "ansi_pc",
+        "mail_recipient_class",
+        "player",
+        "gpo",
+        "root_class"
+      ],
+      "fixed": true,
+      "id": "#13505",
+      "kind": "player",
+      "lifetime": "6BDAE16C-A513-4B60-B8CE-48B39D0459",
+      "material": [
+        {
+          "colour": "#413E3E",
+          "fraction": 1.0,
+          "reflectance": 0.0489,
+          "response": "satin",
+          "species": "flesh"
+        }
+      ],
+      "mounted": false,
+      "name": "Claude",
+      "origin": [
+        0.0,
+        0.0,
+        1.7019
+      ],
+      "pose": {
+        "body_quaternion": [
+          0.0286126390973328,
+          0.0,
+          0.0,
+          0.999590574627375
+        ],
+        "box": true,
+        "centre_m": [
+          0.0,
+          0.0,
+          0.915
+        ],
+        "dimensions_m": [
+          0.4,
+          0.4,
+          1.83
+        ],
+        "figure_height_m": 1.83,
+        "posture": "standing"
+      },
+      "shapes": [
+        {
+          "box": [
+            [
+              -0.2111128965,
+              0.2111128965
+            ],
+            [
+              -0.2111128965,
+              0.2111128965
+            ],
+            [
+              0.0,
+              1.83
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
