@@ -60,7 +60,7 @@ import {
 import { roomRenderer } from "../map/roomRenderer";
 import { needsNightVision } from "../map/lightUnits";
 import { type RoomPost, roomPost } from "../map/roomPost";
-import { captureRoomLight } from "../map/roomLighting";
+import { lightRoom, type RoomLight } from "../map/roomBounce";
 import { useSpatialStore } from "../stores/spatialStore";
 
 /**
@@ -124,8 +124,8 @@ interface Stage {
   placed: PlacedThing[];
   /** People's figure geometries, reused while their look is unchanged. */
   figures: FigureCache;
-  /** The current room's light bounced off its own surfaces (`captureRoomLight`), which every surface takes. */
-  environment: THREE.Texture | null;
+  /** The current room's light bounced off its own surfaces (`lightRoom`): probe grid and reflected environment. */
+  light: RoomLight | null;
   /** The steps every frame is drawn through: contact shadow, night vision when the room needs it, tone mapping (`roomPost`). */
   post: RoomPost;
   labelObjects: Map<string, CSS2DObject>;
@@ -140,27 +140,16 @@ interface Stage {
 
 /**
  * Sets the renderer for a newly built room's light: its exposure, the contact shadow's reach for its size, the
- * night-vision step when the room is below photopic, and the light bounced off its own surfaces, captured with the room whole (walls uncut, ceiling on) and
- * without the view's markers, outlines and doorway overlays.
+ * night-vision step when the room is below photopic, and the light bounced off its own surfaces (`lightRoom`, without
+ * the selection outline), drawn again when its probe grid is baked.
  */
 function lightStage(stage: Stage, room: RoomScene, layout: RoomLayout) {
   stage.renderer.toneMappingExposure = room.exposure;
   stage.post.setRoom(layout.size, needsNightVision(roomLight(layout)));
-  const walls = Object.values(room.walls);
-  const heights = walls.map((w) => w.scale.z);
-  const ceilingShown = room.ceiling.visible;
-  for (const w of walls) w.scale.z = 1;
-  room.ceiling.visible = true;
-  room.root.updateMatrixWorld(true);
-  const overlays: THREE.Object3D[] = [...room.exits, ...room.markers.values()];
-  room.root.traverse((o) => { if (o.userData.part === "grid") overlays.push(o); });
-  if (stage.selection) overlays.push(stage.selection);
-  const previous = stage.environment;
-  stage.environment = captureRoomLight(stage.renderer, stage.scene, room.root, layout.size, overlays);
-  previous?.dispose();
-  walls.forEach((w, i) => { w.scale.z = heights[i]; });
-  room.ceiling.visible = ceilingShown;
-  room.root.updateMatrixWorld(true);
+  stage.light?.dispose();
+  const light = lightRoom(stage.renderer, stage.scene, room, layout, () => (stage.selection ? [stage.selection] : []));
+  stage.light = light;
+  void light.baked.then(() => { if (stage.light === light) stage.render(); });
 }
 
 /** Outlines the selected thing or person where it now is, marks its label, and clears the last outline. */
@@ -235,7 +224,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       layout: null,
       placed: [],
       figures: new FigureCache(),
-      environment: null,
+      light: null,
       post: roomPost(renderer, scene, camera),
       labelObjects: new Map(),
       labelSizes: new Map(),
@@ -283,7 +272,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       if (stage.selection) disposeSelectionOutline(stage.selection);
       if (stage.room) disposeRoomScene(stage.room);
       stage.figures.dispose();
-      stage.environment?.dispose();
+      stage.light?.dispose();
       stage.post.dispose();
       disposeRenderer();
       renderer.domElement.remove();

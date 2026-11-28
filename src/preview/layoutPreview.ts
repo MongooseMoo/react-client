@@ -4,11 +4,13 @@ import { placeThings } from "../map/roomLayout";
 import { roomPost } from "../map/roomPost";
 import { roomRenderer } from "../map/roomRenderer";
 import { buildRoomScene, disposeRoomScene, type RoomScene } from "../map/roomScene";
+import { type BakeStats, lightRoom, type RoomLight } from "../map/roomBounce";
 import { PREVIEW_VIEWS, previewLayout } from "./previewInput";
 
 /**
  * The page `scripts/preview-layout.mjs` drives: draws a Room.Layout (or one thing's form parts) with the client's own
- * scene code and its lights (the input's `light`, else the neutral fill), walls and ceiling left out, and turns the camera to each fixed view. Not part of the app:
+ * scene code and its lights (the input's `light`, else the neutral fill) with the light bounced off the room (`lightRoom`, baked with walls and
+ * ceiling in place), then leaves the walls and ceiling out and turns the camera to each fixed view. Not part of the app:
  * nothing imports it, so the production bundle never holds it. See docs/room-layout.md, "Previewing forms".
  */
 
@@ -26,11 +28,12 @@ const camera = new THREE.PerspectiveCamera(FOV, WIDTH / HEIGHT, 0.01, 100);
 const post = roomPost(renderer, scene, camera);
 post.setSize(WIDTH, HEIGHT);
 let room: RoomScene | undefined;
+let light: RoomLight | undefined;
 
 declare global {
   interface Window {
     preview?: {
-      load: (input: unknown) => { things: Array<{ id: string; name: string; parts: number; problem?: string; worn: string[] }> };
+      load: (input: unknown) => Promise<{ things: Array<{ id: string; name: string; parts: number; problem?: string; worn: string[] }>; bounce: BakeStats }>;
       view: (name: string) => void;
     };
   }
@@ -40,11 +43,12 @@ window.preview = {
   /**
    * Draws `input` (see `previewLayout`); says, per thing, how many parts were sent and, when the client would not draw
    * them, the decoder's reason (`formPartsProblem`: the first part it rejects, and why), and why any worn or held
-   * thing on a person or stand is not drawn (`wornProblems`).
+   * thing on a person or stand is not drawn (`wornProblems`), and what baking its bounce light took (`BakeStats`).
    */
-  load(input) {
+  async load(input) {
     const sent = previewLayout(input);
     const layout = drawableLayout(sent);
+    light?.dispose();
     if (room) {
       scene.remove(room.root);
       disposeRoomScene(room);
@@ -58,8 +62,11 @@ window.preview = {
     for (const wall of Object.values(room.walls)) wall.visible = false;
     room.ceiling.visible = false;
     scene.add(room.root);
+    light = lightRoom(renderer, scene, room, layout);
+    const bounce = await light.baked;
     renderer.shadowMap.needsUpdate = true;
     return {
+      bounce,
       things: sent.things.map((thing) => ({
         id: thing.id,
         name: thing.name,
