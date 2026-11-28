@@ -5,9 +5,10 @@ import { sampleLayout } from "../map/roomLayout.fixture";
 import nativeFront from "../map/roomLayout.native-front.sample.json";
 import fittedDesk from "../map/roomLayout.fitted-desk.sample.json";
 import trestle from "../map/roomLayout.trestle.sample.json";
+import measuredLivingRoom from "../map/roomLayout.measured-25828.sample.json";
 import { useRoomStore } from "../stores/roomStore";
 import { GMCPClientSpatial } from "./Client/Spatial";
-import { FRAME_NAMES, GMCPRoom, type GMCPMessageRoomInfo, partMaterial, roomFinish, wornProblems } from "./Room";
+import { FRAME_NAMES, GMCPRoom, type GMCPMessageRoomInfo, materialLook, partMaterial, type RoomLayout, roomFinish, wornProblems } from "./Room";
 
 const info = (num: number) => ({ num, name: `Room ${num}`, area: "Area" }) as GMCPMessageRoomInfo;
 
@@ -148,6 +149,25 @@ describe("Room.Layout", () => {
     // "energy field" is a family the game has, with a space in its name.
     expect(partMaterial({ ...base, shape: "box", center: [0, 0, 0], size: [1, 1, 1], material: { species: "energy field", family: "energy field" } }))
       .toEqual({ species: "energy field", family: "energy field" });
+  });
+
+  it("reads each material's measured look as the live Living Room sends it, and leaves out a look that is not whole", () => {
+    const layout = measuredLivingRoom as RoomLayout;
+    const door = layout.things.find((t) => t.id === "#287686");
+    const slab = door?.form_parts?.find((p) => p.role === "leaf/slab");
+    expect(slab && partMaterial(slab)).toEqual({ species: "steel", family: "metal",
+      look: { colour: "#B2AEA7", response: "metal", reflectance: 0.4262, f0: 0.6425 } });
+    const pine = layout.things.find((t) => t.id === "#29617")?.material?.[0];
+    expect(materialLook(pine)).toEqual({ colour: "#D9B380", response: "matte", reflectance: 0.4849 });
+    // Every thing material in the sample carries a whole look.
+    for (const thing of layout.things) for (const m of thing.material ?? []) expect(materialLook(m)).toBeDefined();
+    const steel = { colour: "#B2AEA7", response: "metal", reflectance: 0.4262, f0: 0.6425 };
+    for (const bad of [
+      { ...steel, colour: "B2AEA7" }, { ...steel, colour: "#B2AE" }, { ...steel, response: "shiny" },
+      { ...steel, reflectance: 1.2 }, { ...steel, reflectance: "0.4" }, { ...steel, colour: undefined }, "steel", null,
+    ]) expect(materialLook(bad)).toBeUndefined();
+    // An f0 outside 0..1 is left out; the rest is kept.
+    expect(materialLook({ ...steel, f0: 2 })).toEqual({ colour: "#B2AEA7", response: "metal", reflectance: 0.4262 });
   });
 
   it("refreshes and clears fitted parts on native body updates for the same host incarnation", () => {

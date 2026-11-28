@@ -128,22 +128,47 @@ export interface LayoutFormPart {
   label?: string;
   /** MOO palette entry for this part. The renderer reads its validated hex value. */
   colour?: unknown;
-  /** What the part is made of, `{species, family}`. Read through `partMaterial`; anything malformed there is ignored. */
+  /** What the part is made of, `{species, family}` and its measured look. Read through `partMaterial`; anything malformed there is ignored. */
   material?: unknown;
   fitting?: LayoutFitting;
 }
 
-/** A part's material: its species (`steel`, `oak`) and that species' family (`metal`, `wood`). */
+/** A part's material: its species (`steel`, `oak`), that species' family (`metal`, `wood`) and its measured look. */
 export interface LayoutPartMaterial {
   species: string;
   family: string;
+  look?: MaterialLook;
 }
 
 /** A part's `material` when it is well formed (two non-empty names), else undefined: the part is drawn without it. */
 export function partMaterial(part: LayoutFormPart): LayoutPartMaterial | undefined {
   const m = part.material;
-  return record(m) && typeof m.species === "string" && m.species.trim() !== "" && typeof m.family === "string" && m.family.trim() !== ""
-    ? { species: m.species, family: m.family } : undefined;
+  if (!(record(m) && typeof m.species === "string" && m.species.trim() !== "" && typeof m.family === "string" && m.family.trim() !== "")) return undefined;
+  const look = materialLook(m);
+  return { species: m.species, family: m.family, ...(look ? { look } : {}) };
+}
+
+/**
+ * A species' measured look, as `$gmcp_room:layout_material` adds it to every thing and part material from
+ * `$material_engine:optics`: `colour` the sRGB hex of its linear colour, whose photopic luminance is `reflectance`;
+ * `response` how its surface takes the light (a classification by kind); `f0` its reflectance at normal incidence
+ * where it has one (metals and clear dielectrics).
+ */
+export interface MaterialLook {
+  colour: string;
+  response: FinishResponse;
+  reflectance: number;
+  f0?: number;
+}
+
+/**
+ * A material record's measured look when it carries one whole (`#rrggbb` colour, a known response, reflectance in
+ * 0..1), else undefined: the material has no measured look. An `f0` outside 0..1 is left out.
+ */
+export function materialLook(m: unknown): MaterialLook | undefined {
+  if (!record(m) || typeof m.colour !== "string" || !/^#[0-9a-fA-F]{6}$/.test(m.colour)
+    || !RESPONSES.includes(m.response as FinishResponse) || !fraction(m.reflectance)) return undefined;
+  return { colour: m.colour, response: m.response as FinishResponse, reflectance: m.reflectance, ...(fraction(m.f0) ? { f0: m.f0 } : {}) };
 }
 
 /** A light source's shape: a point, a spotlight (a cone along `dir`), or an area (a glowing disk of `radius`). */
@@ -407,10 +432,18 @@ export interface LayoutAppearance {
   held?: LayoutHeld[];
 }
 
-/** One component of a thing's material: the stored component map, which may carry more keys (`phase`, `frozen_fraction`…). */
+/**
+ * One component of a thing's material: the stored component map, which may carry more keys (`phase`,
+ * `frozen_fraction`…), and its species' measured look (`colour`, `response`, `reflectance`, `f0`). Read the look
+ * through `materialLook`.
+ */
 export interface LayoutMaterial {
   species: string;
   fraction: number;
+  colour?: unknown;
+  response?: unknown;
+  reflectance?: unknown;
+  f0?: unknown;
 }
 
 /** Mongoose `Room.Layout`: the inside of a spatial room, drawn by the client. See docs/room-layout.md. */
