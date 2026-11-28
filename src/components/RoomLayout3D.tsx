@@ -138,12 +138,12 @@ interface Stage {
 }
 
 /**
- * Sets the renderer for a newly built room's light: the contact shadow's reach for its size, the
- * night-vision step when the room is below photopic, and the light bounced off its own surfaces (`lightRoom`, without
+ * Sets the renderer for a newly built room's light: the contact shadow's reach for its size, the eye's adaptation to
+ * the light's colour, the night-vision step when the room is below photopic, and the light bounced off its own surfaces (`lightRoom`, without
  * the selection outline), drawn again when its probe grid is baked.
  */
 function lightStage(stage: Stage, room: RoomScene, layout: RoomLayout) {
-  stage.post.setRoom(layout.size, needsNightVision(roomLight(layout)), room.exposure);
+  stage.post.setRoom(layout.size, room.lights.adaptation, needsNightVision(roomLight(layout)), room.exposure);
   stage.light?.dispose();
   const light = lightRoom(stage.renderer, stage.scene, room, layout, () => (stage.selection ? [stage.selection] : []));
   stage.light = light;

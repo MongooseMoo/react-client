@@ -28,7 +28,7 @@ export const RESIDUAL_CONTRAST = 0.01;
 export const GRADIENT_STRONG = 0.3;
 
 /** three.js's linear sRGB to XYZ (`ColorManagement.js` LINEAR_REC709_TO_XYZ), the matrix the CIE tables were read with. */
-const TO_XYZ = new THREE.Matrix3().set(0.4123908, 0.3575843, 0.1804808, 0.212639, 0.7151687, 0.0721923, 0.0193308, 0.1191948, 0.9505322);
+export const LINEAR_SRGB_TO_XYZ = new THREE.Matrix3().set(0.4123908, 0.3575843, 0.1804808, 0.212639, 0.7151687, 0.0721923, 0.0193308, 0.1191948, 0.9505322);
 /** A Matrix3 as GLSL mat3 arguments: both are column-major. */
 const glslMat3 = (m: THREE.Matrix3) => m.elements.map((n) => n.toFixed(7)).join(", ");
 
@@ -60,8 +60,8 @@ export const NightVisionShader = {
     varying vec2 vUv;
     const vec3 LUM = vec3(0.212639, 0.7151687, 0.0721923);
     const vec3 SCOT = vec3(${SCOTOPIC_FROM_LINEAR_SRGB.map((c) => c.toFixed(5)).join(", ")});
-    const mat3 TO_XYZ = mat3(${glslMat3(TO_XYZ)});
-    const mat3 FROM_XYZ = mat3(${glslMat3(TO_XYZ.clone().invert())});
+    const mat3 TO_XYZ = mat3(${glslMat3(LINEAR_SRGB_TO_XYZ)});
+    const mat3 FROM_XYZ = mat3(${glslMat3(LINEAR_SRGB_TO_XYZ.clone().invert())});
 
     vec3 at(vec2 uv) { return min(texture2D(tDiffuse, uv).rgb, vec3(65504.0)) / exposure; }
     float logLum(vec2 uv) { return log(max(dot(at(uv), LUM), 1e-6)) / log(10.0); }

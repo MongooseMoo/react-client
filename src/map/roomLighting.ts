@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { LayoutRoomLight, LayoutSkyBody, LayoutVector, RoomLayout } from "../gmcp/Room";
 import { roomLight } from "../gmcp/Room";
 import type { PlacedThing } from "./roomLayout";
+import { roomAdaptation } from "./chromaticAdaptation";
 import { kelvinColour } from "./lightColour";
 import { FILL_LUX, illuminanceAtCentre, type PlacedLight, placedLights, pointCandela, spotCandela } from "./lightUnits";
 import { skyDome, skyLook } from "./sky";
@@ -89,6 +90,8 @@ export interface RoomLights {
   shadowed: THREE.Light[];
   /** The room's sent light, if any. */
   light?: LayoutRoomLight;
+  /** How the eye adapts to the colour of this light, linear sRGB to linear sRGB (`roomAdaptation`). */
+  adaptation: THREE.Matrix3;
 }
 
 type Albedo = [number, number, number];
@@ -109,7 +112,8 @@ export function roomLights(layout: RoomLayout, placed: PlacedThing[], exposure =
     fill.name = "fill (no light sent)";
     objects.push(fill);
   }
-  for (const source of placedLights(placed)) {
+  const sources = placedLights(placed);
+  for (const source of sources) {
     if (!source.light.on || source.light.lumens <= 0) continue;
     const three = sourceLight(source, layout.size);
     three.intensity *= exposure;
@@ -146,7 +150,7 @@ export function roomLights(layout: RoomLayout, placed: PlacedThing[], exposure =
   candidates.sort((a, b) => b.lux - a.lux);
   const shadowed = candidates.slice(0, MAX_SHADOW_LIGHTS).map((c) => c.light);
   for (const l of shadowed) l.castShadow = true;
-  return { objects, sky, shadowed, light };
+  return { objects, sky, shadowed, light, adaptation: roomAdaptation(light, sources) };
 }
 
 /** Moves the lights of things that moved by the same change as their bodies (`updateRoomBodies`). */
