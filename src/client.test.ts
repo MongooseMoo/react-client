@@ -68,6 +68,8 @@ vi.mock('cacophony', () => ({
       mockCacophonyInstances.push(this);
     }
   },
+  // The band count MediaService's modules read when they load.
+  OCTAVE_BAND_COUNT: 8,
 }));
 
 vi.mock('./stores/preferencesStore', () => ({

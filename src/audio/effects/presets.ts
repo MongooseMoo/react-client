@@ -8,22 +8,31 @@
 //
 // Presets are plain data in engine-neutral wire vocabulary — the obvious place
 // to grow the library without touching the protocol or the translator.
+//
+// Reverb `decayTimes` are T60s (s) at 125, 250, 500, 1k, 2k, 4k, 8k and 16k Hz.
+// Each preset was defined as (decayTime, damping) for Cacophony <= 0.37's FDN;
+// the values here are what that engine's loops gave, so every preset keeps its
+// sound: per line i, a pass of m_i + kappa_i samples (delay line plus DFM delay,
+// 48 kHz lengths) lost 60 m_i / (decayTime fs) dB plus the one-pole damping
+// filter (1-d) / |1 - d e^{-jw}| at the band centre; T60 = 60 dB over the mean
+// of the eight lines' per-sample loss rates (v0.35.0 fdn-reverb-core.ts lineGain
+// and absorb), rounded to three significant figures.
 
-import type { EffectSpec } from './types';
+import type { EffectParams, EffectSpec } from './types';
 
 /** `PER_EFFECT_PRESETS[type][name]` → intent params merged under `effect.params`. */
 export const PER_EFFECT_PRESETS: Readonly<
-  Record<string, Record<string, Record<string, number | string>>>
+  Record<string, Record<string, EffectParams>>
 > = {
   reverb: {
-    room: { decayTime: 0.8, damping: 0.3, diffusion: 0.5, mix: 0.25 },
-    hall: { decayTime: 1.8, damping: 0.25, diffusion: 0.6, mix: 0.35 },
-    plate: { decayTime: 1.2, damping: 0.2, diffusion: 0.8, mix: 0.4 },
-    cave: { decayTime: 2.8, damping: 0.4, diffusion: 0.7, mix: 0.45 },
-    chamber: { decayTime: 1.4, damping: 0.35, diffusion: 0.65, mix: 0.3 },
-    cathedral: { decayTime: 5.0, damping: 0.3, diffusion: 0.75, mix: 0.5 },
-    arena: { decayTime: 3.6, damping: 0.2, diffusion: 0.7, mix: 0.45 },
-    dream: { decayTime: 8.0, damping: 0.5, diffusion: 0.9, mix: 0.6 },
+    room: { decayTimes: [0.823, 0.821, 0.817, 0.801, 0.743, 0.587, 0.363, 0.219], diffusion: 0.5, mix: 0.25 },
+    hall: { decayTimes: [1.85, 1.85, 1.83, 1.77, 1.57, 1.11, 0.58, 0.306], diffusion: 0.6, mix: 0.35 },
+    plate: { decayTimes: [1.23, 1.23, 1.23, 1.21, 1.14, 0.936, 0.593, 0.34], diffusion: 0.8, mix: 0.4 },
+    cave: { decayTimes: [2.87, 2.85, 2.76, 2.45, 1.72, 0.843, 0.363, 0.197], diffusion: 0.7, mix: 0.45 },
+    chamber: { decayTimes: [1.44, 1.43, 1.42, 1.35, 1.15, 0.747, 0.379, 0.212], diffusion: 0.65, mix: 0.3 },
+    cathedral: { decayTimes: [5.13, 5.09, 4.93, 4.39, 3.07, 1.46, 0.578, 0.282], diffusion: 0.75, mix: 0.5 },
+    arena: { decayTimes: [3.7, 3.69, 3.65, 3.48, 2.96, 1.89, 0.873, 0.417], diffusion: 0.7, mix: 0.45 },
+    dream: { decayTimes: [8.11, 7.79, 6.71, 4.35, 1.88, 0.666, 0.273, 0.157], diffusion: 0.9, mix: 0.6 },
   },
   distortion: {
     warm: { drive: 2, curve: 'soft', mix: 0.4 },
@@ -80,7 +89,7 @@ export const CHAIN_PRESETS: Readonly<Record<string, EffectSpec[]>> = {
     {
       type: 'reverb',
       algorithm: 'fdn',
-      params: { decayTime: 3.5, damping: 0.75, diffusion: 0.8, mix: 0.5 },
+      params: { decayTimes: [3.47, 3.14, 2.28, 1.14, 0.454, 0.204, 0.117, 0.084], diffusion: 0.8, mix: 0.5 },
     },
   ],
   // AM-radio band + saturation.
@@ -99,7 +108,7 @@ export const CHAIN_PRESETS: Readonly<Record<string, EffectSpec[]>> = {
     {
       type: 'reverb',
       algorithm: 'fdn',
-      params: { decayTime: 6, damping: 0.35, diffusion: 0.8, mix: 0.5 },
+      params: { decayTimes: [6.14, 6.07, 5.77, 4.82, 2.95, 1.24, 0.475, 0.239], diffusion: 0.8, mix: 0.5 },
     },
   ],
   // Intimate small room.
@@ -107,7 +116,7 @@ export const CHAIN_PRESETS: Readonly<Record<string, EffectSpec[]>> = {
     {
       type: 'reverb',
       algorithm: 'fdn',
-      params: { decayTime: 0.7, damping: 0.4, diffusion: 0.5, mix: 0.22 },
+      params: { decayTimes: [0.72, 0.718, 0.712, 0.69, 0.616, 0.449, 0.264, 0.164], diffusion: 0.5, mix: 0.22 },
     },
   ],
   // Huge open arena with a slapback tail.
@@ -116,7 +125,7 @@ export const CHAIN_PRESETS: Readonly<Record<string, EffectSpec[]>> = {
     {
       type: 'reverb',
       algorithm: 'fdn',
-      params: { decayTime: 4.5, damping: 0.25, diffusion: 0.75, mix: 0.5 },
+      params: { decayTimes: [4.62, 4.6, 4.5, 4.16, 3.2, 1.73, 0.715, 0.34], diffusion: 0.75, mix: 0.5 },
     },
   ],
   // Lo-fi old recording: band-limited, gently distorted, wobbly.
@@ -138,7 +147,7 @@ export const CHAIN_PRESETS: Readonly<Record<string, EffectSpec[]>> = {
     {
       type: 'reverb',
       algorithm: 'fdn',
-      params: { decayTime: 5, damping: 0.5, diffusion: 0.9, mix: 0.6 },
+      params: { decayTimes: [5.1, 4.97, 4.51, 3.3, 1.65, 0.635, 0.268, 0.155], diffusion: 0.9, mix: 0.6 },
     },
   ],
   // Dizzy / intoxicated: slow pitch wobble + smear.
@@ -147,7 +156,7 @@ export const CHAIN_PRESETS: Readonly<Record<string, EffectSpec[]>> = {
     {
       type: 'reverb',
       algorithm: 'fdn',
-      params: { decayTime: 2, damping: 0.6, diffusion: 0.85, mix: 0.4 },
+      params: { decayTimes: [2.04, 2, 1.86, 1.46, 0.821, 0.367, 0.182, 0.117], diffusion: 0.85, mix: 0.4 },
     },
   ],
 };

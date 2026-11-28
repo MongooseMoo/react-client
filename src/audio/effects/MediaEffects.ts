@@ -7,7 +7,7 @@
 
 import { type Cacophony, Playback } from 'cacophony';
 
-import { hasOcclusion } from '../occlusion';
+import { hasBandGains } from '../bandGains';
 import type { EffectChain } from './EffectChain';
 import { CHAIN_PRESETS } from './presets';
 import { ADVERTISED_EFFECT_TYPES, type ChainSpec, type EffectSpec } from './types';
@@ -21,8 +21,8 @@ export interface EffectsSupport {
   chains: boolean;
   maxChains: number;
   maxEffectsPerChain: number;
-  /** The client applies the `occlusion` field of Play/Update (0..1, per voice). */
-  occlusion: boolean;
+  /** The client applies the `bandGains` field of Play/Update (eight band gains per voice). */
+  bandGains: boolean;
 }
 
 /** The latest queued build for one chain id; it never rejects. */
@@ -40,8 +40,8 @@ const MAX_CHAINS = 16;
 const MAX_EFFECTS_PER_CHAIN = 8;
 
 /**
- * `voice` is what the engine plays sounds with; occlusion is advertised only
- * when it really has `setOcclusion` (the installed Cacophony's Playback does).
+ * `voice` is what the engine plays sounds with; band gains are advertised only
+ * when it really has `setBandGains` (the installed Cacophony's Playback does).
  */
 export function buildEffectsSupport(voice: unknown = Playback.prototype): EffectsSupport {
   return {
@@ -52,7 +52,7 @@ export function buildEffectsSupport(voice: unknown = Playback.prototype): Effect
     chains: true,
     maxChains: MAX_CHAINS,
     maxEffectsPerChain: MAX_EFFECTS_PER_CHAIN,
-    occlusion: hasOcclusion(voice),
+    bandGains: hasBandGains(voice),
   };
 }
 

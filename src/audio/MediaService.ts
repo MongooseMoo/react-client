@@ -32,14 +32,15 @@ import {
   type VoicePosition,
 } from './MediaVoices';
 import { clearNamedRoute, type NamedRouteState, routeNamedChain } from './namedRoute';
-import { hasOcclusion, OCCLUSION_GLIDE_MS } from './occlusion';
+import { BAND_GAIN_GLIDE_MS, hasBandGains, sameBandGains, UNITY_BAND_GAINS } from './bandGains';
+import { reflectionImages, type RoomAcoustics } from './earlyReflections';
 import { turnAboutUp } from './headYaw';
 import { SPATIAL_PARAM_TAU_S } from './audioParamSmoothing';
 import { VectorTweener } from './vectorTween';
 import type { EffectChain } from './effects/EffectChain';
 import { MediaEffects } from './effects/MediaEffects';
 import { MidiAudioRoute, type MidiRoute } from './MidiAudioRoute';
-import type { EffectSpec } from './effects/types';
+import type { EffectParams, EffectSpec } from './effects/types';
 import { MediaSessionController } from './MediaSessionController';
 import { readAudioPerformance } from './audioPerformance';
 
@@ -48,6 +49,13 @@ type CacophonySoundKind = NonNullable<Parameters<Cacophony['createSound']>[1]>;
 const CACOPHONY_BUFFER = 'buffer' satisfies CacophonySoundKind;
 const CACOPHONY_HTML = 'html' satisfies CacophonySoundKind;
 const MAX_PRELOADED_SOUNDS = 32;
+
+/** How long a live voice takes to reach a new pitch (a Doppler shift as a source passes). */
+const PITCH_GLIDE_MS = 150;
+/** How many of the nearest positioned voices get early reflections (Cacophony's CPU measurement: real time to about 8). */
+export const REFLECTING_VOICES = 8;
+/** Glide for reflection updates as the listener or a voice moves. */
+const REFLECTION_GLIDE_MS = 50;
 
 /**
  * How far (ms) a kept voice's playhead may be from a Play's `start` cursor
@@ -103,8 +111,8 @@ export interface ClientMediaPlayPayload {
   readonly channels?: number;
   readonly chain?: string;
   readonly send?: number;
-  /** How obstructed this voice's direct path is, 0 (clear) to 1; absent on a Play means 0. */
-  readonly occlusion?: number;
+  /** Eight linear band gains (125 Hz to 16 kHz) for this voice's path; absent on a Play means all ones. */
+  readonly bandGains?: readonly number[];
   readonly effects?: EffectSpec[];
   /** Catalog gain in dB (-60..12); multiplies with volume. */
   readonly gainDb?: number;
@@ -153,8 +161,8 @@ export interface ClientMediaUpdatePayload {
   readonly channels?: number;
   readonly chain?: string;
   readonly send?: number;
-  /** New occlusion amount, 0..1; absent on an Update keeps the current one. */
-  readonly occlusion?: number;
+  /** New band gains; absent on an Update keeps the current ones. */
+  readonly bandGains?: readonly number[];
   readonly effects?: EffectSpec[];
   readonly gainDb?: number;
   readonly pitchSemitones?: number;
@@ -196,7 +204,7 @@ export interface ClientMediaAutomatePayload {
   readonly chain?: string;
   readonly key?: string;
   readonly target: string | number;
-  readonly params?: Record<string, number | string>;
+  readonly params?: EffectParams;
   readonly ramp?: number;
   readonly curve?: 'linear' | 'exponential';
   readonly bypass?: boolean;
@@ -237,8 +245,10 @@ export interface ExtendedSound extends Sound, NamedRouteState {
   mediaVolume?: number;
   /** Catalog gain in dB; multiplies with volume. */
   gainDb?: number;
-  /** Requested occlusion amount (0..1); absent = 0. Rendered per Playback, never in the gain. */
-  occlusion?: number;
+  /** Requested band gains; absent = all ones. Rendered per Playback, never in the gain. */
+  bandGains?: readonly number[];
+  /** Playback rate from the catalog/Doppler pitch (2^(st/12)); absent = 1. Applied per Playback so it can glide. */
+  pitchRate?: number;
   /** Distance/cone profile; absent = {@link DEFAULT_SPATIAL_PROFILE}. */
   spatialProfile?: SpatialProfile;
   /** Cone facing, in Web Audio axes. */
@@ -250,6 +260,9 @@ export interface ExtendedSound extends Sound, NamedRouteState {
   /** The key claim generation that created this sound (diagnostics). */
   generation?: number;
 }
+
+/** A sound with a position, as early reflections need. */
+type PlacedSound = ExtendedSound & { mediaPosition: Position };
 
 /** A pending load's claim on a media key; a newer claim, Stop, or reset makes it stale. */
 interface KeyClaim {
@@ -291,6 +304,10 @@ export class MediaService {
   readonly readPerformance = () => readAudioPerformance(this.cacophony.context, this.allSounds);
 
   private readonly cleanedSounds = new WeakSet<ExtendedSound>();
+  /** The current room's acoustics from the last Client.Spatial.Scene; none = no early reflections. */
+  private roomAcoustics?: RoomAcoustics;
+  /** The voices that have early reflections now ({@link refreshReflections}). */
+  private reflectingSounds = new Set<ExtendedSound>();
   /** Glides server-sent sound positions (keyed by sound) instead of snapping. */
   private readonly motion: VectorTweener;
   private readonly effects: MediaEffects;
@@ -380,6 +397,7 @@ export class MediaService {
         this.updatePositionalSpatial(sound);
         this.applyLevels(sound);
       }
+      this.refreshReflections();
       this.voices.listenerMoved();
     }
   }
@@ -391,10 +409,13 @@ export class MediaService {
    * once (the last position the server gave, never somewhere part-way), and
    * the next position each sound receives is placed directly: its previous one
    * was in another room's coordinates, so there is nothing to glide from.
+   * `acoustics` is the new room's (absent: no early reflections there).
    */
-  sceneChanged(): void {
+  sceneChanged(acoustics?: RoomAcoustics): void {
     this.scene += 1;
     this.motion.finishAll();
+    this.roomAcoustics = acoustics;
+    this.refreshReflections(0);
   }
 
   /** The sound's distance gain under its spatial profile, for the current listener. */
@@ -451,7 +472,7 @@ export class MediaService {
    * does. A room's reverberant field is roughly even, and the direct-to-reverb
    * ratio is how a listener hears distance: so the distance gain is divided
    * back out of the send ({@link distanceCompensatedSend}) and the chain gets
-   * volume × send wherever the source is. Occlusion sits before the tap and
+   * volume × send wherever the source is. Band gains sit before the tap and
    * still dims direct and reverb alike.
    */
   private sendGain(sound: ExtendedSound, send: number | undefined): number | undefined {
@@ -815,7 +836,7 @@ export class MediaService {
         retiring = old;
         if (continuing && old.playPayload) {
           // Updates that arrived while it loaded are part of the state to carry.
-          data = { ...old.playPayload, start: data.start, occlusion: old.occlusion, key: soundKey };
+          data = { ...old.playPayload, start: data.start, bandGains: old.bandGains, key: soundKey };
         }
       } else if (continuing) {
         // It ended while the replacement loaded: nothing is left to continue.
@@ -862,7 +883,7 @@ export class MediaService {
     to.gainDb = from.gainDb;
     to.spatialProfile = from.spatialProfile;
     to.mediaOrientation = from.mediaOrientation;
-    to.playbackRate = from.playbackRate;
+    to.pitchRate = from.pitchRate;
     to.priority = from.priority;
     to.tag = from.tag;
     to.mediaType = from.mediaType;
@@ -888,16 +909,17 @@ export class MediaService {
     this.assignSoundMetadata(sound, data);
     this.sounds[soundKey] = sound;
     this.applySoundState(sound, data);
-    // A Play is full state: without the field the voice is clear, so a listener
+    // A Play is full state: without the field the voice is unfiltered, so a listener
     // who walks through the door and is re-Played the sound direct hears it open up.
-    const occlusion = data.occlusion ?? 0;
-    const occlusionChanged = occlusion !== (sound.occlusion ?? 0);
-    sound.occlusion = occlusion;
-    if (occlusionChanged && sound.isPlaying) {
+    const bandGains = data.bandGains ?? UNITY_BAND_GAINS;
+    const bandGainsChanged = !sameBandGains(bandGains, sound.bandGains ?? UNITY_BAND_GAINS);
+    sound.bandGains = bandGains;
+    if (bandGainsChanged && sound.isPlaying) {
       // Same key and source: the voice is kept, so it glides (a door moving mid-sound).
-      this.renderOcclusion(sound, sound.playbacks, OCCLUSION_GLIDE_MS);
+      this.renderBandGains(sound, sound.playbacks, BAND_GAIN_GLIDE_MS);
+      this.refreshReflections();
     }
-    // A voice that is not playing yet gets the amount in startVoice, before its first sample.
+    // A voice that is not playing yet gets its gains in startVoice, before its first sample.
 
     // Route before the voice starts, so it is never heard dry: wait for a
     // Chain definition that is still building, and for inline effects.
@@ -1041,11 +1063,17 @@ export class MediaService {
     if (!playback) {
       return undefined;
     }
-    if (sound.occlusion) {
-      // A fresh Playback is clear (0). Occlude it while it is still stopped, so
+    if (sound.bandGains && !sameBandGains(sound.bandGains, UNITY_BAND_GAINS)) {
+      // A fresh Playback is unfiltered. Set its gains while it is still stopped, so
       // a sound that starts behind a closed door never leaks an unfiltered attack.
-      this.renderOcclusion(sound, voices, 0);
+      this.renderBandGains(sound, voices, 0);
     }
+    if (sound.pitchRate !== undefined) {
+      // Cacophony prepares a voice at the Sound's rate (1, which this service never changes).
+      for (const voice of voices) voice.setPlaybackRate(sound.pitchRate, 0);
+    }
+    // Early reflections from the first sample, if this voice is among the nearest.
+    this.refreshReflections(0);
     const cursor = resumeAtMs ?? data.start;
     const offset = cursor === undefined ? 0 : this.soundOffsetSeconds(sound, cursor);
     if (offset > 0) {
@@ -1091,40 +1119,88 @@ export class MediaService {
   }
 
   /**
-   * Move `voices` to the sound's occlusion amount over `durationMs`. Cacophony
-   * renders occlusion per Playback (a Sound does not forward it), in a stage
-   * of its own between the voice's effects and its panner. Everything this
+   * Move `voices` to the sound's band gains over `durationMs`. Cacophony
+   * renders them per Playback (a Sound does not forward them), in a stage of
+   * its own between the voice's effects and its panner. Everything this
    * service re-routes (named chains, inline effect buses, the FOA renderers)
    * hangs off the Playback's output, downstream of that stage, and a seek or
-   * loop restart keeps the stage with its Playback, so the amount only needs
-   * applying when a voice is prepared and when the amount changes. It is
+   * loop restart keeps the stage with its Playback, so the gains only need
+   * applying when a voice is prepared and when they change. They are
    * independent of {@link applyLevels}: volume, fades and distance never fold in.
    */
-  private renderOcclusion(
+  private renderBandGains(
     sound: ExtendedSound,
     voices: readonly Playback[],
     durationMs: number,
   ): void {
-    const amount = sound.occlusion ?? 0;
+    const gains = sound.bandGains ?? UNITY_BAND_GAINS;
     for (const voice of voices) {
-      let failure: string | undefined;
-      if (hasOcclusion(voice)) {
-        try {
-          voice.setOcclusion(amount, durationMs);
-        } catch (error) {
-          failure = errorMessage(error);
-        }
+      if (hasBandGains(voice)) {
+        voice.setBandGains(gains, durationMs);
       } else {
-        failure = 'the audio engine has no per-voice occlusion';
-      }
-      if (failure !== undefined) {
-        console.warn(`Client.Media: occlusion unavailable for '${sound.key}'; playing unoccluded`);
+        console.warn(`Client.Media: band gains unavailable for '${sound.key}'; playing unfiltered`);
         this.traceSound('routed', sound, sound.key, {
           code: 'CAPABILITY_UNAVAILABLE',
-          message: `occlusion ${amount} unavailable; playing unoccluded: ${failure}`,
+          message: `band gains [${gains.join(', ')}] unavailable; playing unfiltered: the audio engine has no per-voice band gains`,
         });
       }
     }
+  }
+
+  /**
+   * Give the positioned voices nearest the listener their first-order early
+   * reflections in the current room ({@link reflectionImages}), and take them
+   * from voices that are no longer among the nearest. The number is limited to
+   * {@link REFLECTING_VOICES}: Cacophony's measurement found six images per
+   * voice real time only up to about eight voices. Recomputed from positions
+   * already here (the listener or a voice moved, a scene arrived, a voice
+   * started, stopped or changed its band gains), never from packets of its own.
+   */
+  private refreshReflections(durationMs: number = REFLECTION_GLIDE_MS): void {
+    const room = this.roomAcoustics;
+    const listener = this.cacophony.listenerPosition;
+    const chosen = room
+      ? this.allSounds
+          .filter((sound): sound is PlacedSound => this.reflects(sound))
+          .map((sound) => ({ sound, distance: distanceBetween(listener, sound.mediaPosition) }))
+          .sort((a, b) => a.distance - b.distance)
+          .slice(0, REFLECTING_VOICES)
+          .map(({ sound }) => sound)
+      : [];
+    const next = new Set<ExtendedSound>(chosen);
+    for (const sound of this.reflectingSounds) {
+      if (!next.has(sound) && !this.cleanedSounds.has(sound)) {
+        for (const voice of sound.playbacks) {
+          if (voice.reflections.length > 0) voice.setReflections([], durationMs);
+        }
+      }
+    }
+    if (room) {
+      for (const sound of chosen) {
+        const profile = sound.spatialProfile ?? DEFAULT_SPATIAL_PROFILE;
+        const images = reflectionImages(
+          room,
+          sound.mediaPosition,
+          listener,
+          sound.bandGains ?? UNITY_BAND_GAINS,
+          (distance) => profileDistanceGain(distance, profile),
+        );
+        for (const voice of sound.playbacks) voice.setReflections(images, durationMs);
+      }
+    }
+    this.reflectingSounds = next;
+  }
+
+  /** A positioned (HRTF point-source) voice that is placed and has a Playback. */
+  private reflects(sound: ExtendedSound): sound is PlacedSound {
+    return (
+      !this.cleanedSounds.has(sound) &&
+      sound.pointSource === true &&
+      sound.panType === 'HRTF' &&
+      sound.upmix !== 'ambisonic' &&
+      sound.mediaPosition !== undefined &&
+      sound.playbacks.length > 0
+    );
   }
 
   update(data: ClientMediaUpdatePayload): void {
@@ -1147,9 +1223,10 @@ export class MediaService {
         channels: data.channels ?? sound.inputChannels,
       });
       this.applySoundState(sound, data);
-      if (data.occlusion !== undefined) {
-        sound.occlusion = data.occlusion;
-        this.renderOcclusion(sound, sound.playbacks, OCCLUSION_GLIDE_MS);
+      if (data.bandGains !== undefined) {
+        sound.bandGains = data.bandGains;
+        this.renderBandGains(sound, sound.playbacks, BAND_GAIN_GLIDE_MS);
+        this.refreshReflections();
       }
       // Only an explicit start moves the playhead; no other Update field seeks or restarts.
       if (data.start !== undefined) {
@@ -1626,6 +1703,10 @@ export class MediaService {
     this.cleanedSounds.add(sound);
     this.cleanupUpmix(sound);
     sound.cleanup();
+    if (this.reflectingSounds.has(sound)) {
+      // Its reflections went with it; the next-nearest voice may take its place.
+      this.refreshReflections();
+    }
   }
 
   private destroyInlineChain(sound: ExtendedSound): void {
@@ -1838,8 +1919,15 @@ export class MediaService {
       sound.gainDb = data.gainDb;
     }
     if (data.pitchSemitones !== undefined) {
-      // Set on the Sound before its voice is prepared, so the voice starts at this rate.
-      sound.playbackRate = 2 ** (data.pitchSemitones / 12);
+      // Kept on the sound: startVoice sets a prepared voice to it, and a live
+      // voice glides to it (a Doppler shift moves smoothly, never in steps).
+      const rate = 2 ** (data.pitchSemitones / 12);
+      if (rate !== (sound.pitchRate ?? 1)) {
+        sound.pitchRate = rate;
+        // A voice that is not sounding yet (or held by a pause) takes it at once.
+        const glide = sound.isPlaying ? PITCH_GLIDE_MS : 0;
+        for (const voice of sound.playbacks) voice.setPlaybackRate(rate, glide);
+      }
     }
     if (data.spatial !== undefined) {
       sound.spatialProfile = data.spatial;
@@ -1881,6 +1969,9 @@ export class MediaService {
         this.updateAmbisonicDistance(sound);
         this.updatePositionalSpatial(sound);
         this.applyLevels(sound);
+        if (hrtf) {
+          this.refreshReflections();
+        }
       });
     }
 
@@ -2109,14 +2200,14 @@ export class MediaService {
     ) as Partial<ClientMediaPlayPayload>;
     const finish = data.finish ?? data.end ?? original.finish;
     // This replay is internal, not a full-state Play from the server: name the
-    // amount in effect now, or play() would read its absence as clear. A later
-    // Update may also have moved it away from the original Play's.
-    const occlusion = data.occlusion ?? sound.occlusion;
+    // gains in effect now, or play() would read their absence as unfiltered. A
+    // later Update may also have moved them away from the original Play's.
+    const bandGains = data.bandGains ?? sound.bandGains;
     void this.play({
       ...original,
       ...overrides,
       finish,
-      occlusion,
+      bandGains,
       key: sound.key ?? original.key,
     }).catch(
       (error) => console.error('Client.Media.Update: resegment failed', error),
@@ -2160,7 +2251,7 @@ export class MediaService {
         ...current,
         // Only an explicit start moves the playhead; the Play's join cursor is long past.
         start: data.start,
-        occlusion: data.occlusion ?? sound.occlusion,
+        bandGains: data.bandGains ?? sound.bandGains,
         key: sound.key ?? current.key,
       },
       true,

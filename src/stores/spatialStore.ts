@@ -5,6 +5,7 @@ import type {
   SpatialListenerOrientation,
   SpatialVector,
 } from "../gmcp/Client/Spatial";
+import type { RoomAcoustics } from "../audio/earlyReflections";
 
 /**
  * Spatial-audio scene state: the entities and emitters in the scene and the
@@ -29,12 +30,15 @@ interface SpatialState {
   listenerEntityId: string;
   listenerPosition: SpatialVector | null;
   listenerOrientation: SpatialListenerOrientation;
+  /** The room's acoustics from the last Scene, in the MOO frame; undefined when the Scene had none. */
+  acoustics: RoomAcoustics | undefined;
   setScene: (scene: {
     listenerEntityId: string;
     listenerPosition: SpatialVector | null;
     listenerOrientation: SpatialListenerOrientation;
     spatialEntities: Record<string, SpatialEntity>;
     spatialEmitters: Record<string, SpatialEmitter>;
+    acoustics: RoomAcoustics | undefined;
   }) => void;
   enterEntity: (entity: SpatialEntity) => void;
   leaveEntity: (entityId: string) => void;
@@ -56,6 +60,7 @@ const emptyScene = {
   listenerEntityId: "",
   listenerPosition: null as SpatialVector | null,
   listenerOrientation: { forward: null, up: null } as SpatialListenerOrientation,
+  acoustics: undefined as RoomAcoustics | undefined,
 };
 
 export const useSpatialStore = create<SpatialState>((set) => ({

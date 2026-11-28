@@ -5,9 +5,11 @@
 // malformed frame throws MediaPayloadError; the GMCP session catches and logs
 // it, so a bad packet never reaches Cacophony.
 
+import { OCTAVE_BAND_COUNT } from 'cacophony';
+
 import type { AudioCatalogIds } from './audioDiagnostics';
 import { SPATIAL_MODELS, type SpatialModel, type SpatialProfile } from './distanceModel';
-import type { EffectSpec } from './effects/types';
+import type { EffectParams, EffectSpec } from './effects/types';
 import type {
   ClientMediaAutomatePayload,
   ClientMediaChainPayload,
@@ -108,6 +110,18 @@ function optVector(r: Fields, key: string, what: string): number[] | undefined {
   return value.map((component, i) => checkNumber(component, `${what}.${key}[${i}]`, {}));
 }
 
+/** Eight linear band gains (125 Hz to 16 kHz), each 0..1. */
+function optBandGains(r: Fields, what: string): number[] | undefined {
+  const value = r.bandGains;
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!Array.isArray(value) || value.length !== OCTAVE_BAND_COUNT) {
+    fail(`${what}.bandGains must be ${OCTAVE_BAND_COUNT} band gains`);
+  }
+  return value.map((gain, i) => checkNumber(gain, `${what}.bandGains[${i}]`, { min: 0, max: 1 }));
+}
+
 function optMediaType(r: Fields, what: string): MediaType | undefined {
   const value = optString(r, 'type', what);
   if (value === undefined) {
@@ -120,11 +134,18 @@ function optMediaType(r: Fields, what: string): MediaType | undefined {
   return type;
 }
 
-function params(value: unknown, label: string): Record<string, number | string> {
+/** Effect params: numbers, mode words, or lists of numbers (reverb `decayTimes`). */
+function params(value: unknown, label: string): EffectParams {
   const r = fields(value, label);
-  const out: Record<string, number | string> = {};
+  const out: EffectParams = {};
   for (const [name, param] of Object.entries(r)) {
-    out[name] = typeof param === 'string' ? param : checkNumber(param, `${label}.${name}`, {});
+    if (typeof param === 'string') {
+      out[name] = param;
+    } else if (Array.isArray(param)) {
+      out[name] = param.map((item, i) => checkNumber(item, `${label}.${name}[${i}]`, {}));
+    } else {
+      out[name] = checkNumber(param, `${label}.${name}`, {});
+    }
   }
   return out;
 }
@@ -292,8 +313,8 @@ function mediaFields(r: Fields, what: string) {
     upmix: optString(r, 'upmix', what),
     channels: optNumber(r, 'channels', what, { min: 1, integer: true }),
     chain: optString(r, 'chain', what),
-    send: optNumber(r, 'send', what, { min: 0, max: 1 }),
-    occlusion: optNumber(r, 'occlusion', what, { min: 0, max: 1 }),
+    send: optNumber(r, 'send', what, { min: 0 }),
+    bandGains: optBandGains(r, what),
     effects: optEffects(r, what),
     gainDb: optNumber(r, 'gainDb', what, { min: -60, max: 12 }),
     pitchSemitones: optNumber(r, 'pitchSemitones', what, { min: -24, max: 24 }),

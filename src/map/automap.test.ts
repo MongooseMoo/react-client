@@ -7,6 +7,8 @@ vi.mock("cacophony", () => ({
     muted = false;
     setGlobalVolume = vi.fn();
   },
+  // The band count MediaService's modules read when they load.
+  OCTAVE_BAND_COUNT: 8,
 }));
 
 import type MudClient from "../client";

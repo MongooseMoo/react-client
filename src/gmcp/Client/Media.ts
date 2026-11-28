@@ -31,7 +31,7 @@ import {
   mongooseToWebAudioVector,
   mongooseToWebAudioOrientation,
 } from '../../audio/mongooseCoordinates';
-import type { EffectSpec } from '../../audio/effects/types';
+import type { EffectParams, EffectSpec } from '../../audio/effects/types';
 import { inbound, outbound } from '../../protocol/messages';
 import { useSpatialStore } from '../../stores/spatialStore';
 import { gmcpJsonMessage } from '../messages';
@@ -131,7 +131,7 @@ export class GMCPMessageClientMediaAutomate
   public readonly chain?: string;
   public readonly key?: string;
   public readonly target!: string | number;
-  public readonly params?: Record<string, number | string>;
+  public readonly params?: EffectParams;
   public readonly ramp?: number;
   public readonly curve?: 'linear' | 'exponential';
   public readonly bypass?: boolean;

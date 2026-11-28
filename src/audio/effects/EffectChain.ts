@@ -20,7 +20,7 @@ import type { Bus, Cacophony, FadeType } from 'cacophony';
 
 import { buildEffect } from './buildEffect';
 import { resolveEffect } from './resolveEffect';
-import type { EffectSpec } from './types';
+import type { EffectParams, EffectSpec } from './types';
 
 /** The live node type `Bus.addFilter` returns / the bus methods accept. */
 type FilterNode = Awaited<ReturnType<Bus['addFilter']>>;
@@ -161,7 +161,7 @@ export class EffectChain {
    */
   automate(
     target: string | number,
-    params: Record<string, number | string>,
+    params: EffectParams,
     options: AutomateOptions = {},
   ): void {
     if (this.bus.destroyed) {
