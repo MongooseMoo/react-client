@@ -29,12 +29,16 @@ const post = roomPost(renderer, scene, camera);
 post.setSize(WIDTH, HEIGHT);
 let room: RoomScene | undefined;
 let light: RoomLight | undefined;
+let roomDepth = 0;
 
 declare global {
   interface Window {
     preview?: {
       load: (input: unknown) => Promise<{ things: Array<{ id: string; name: string; parts: number; problem?: string; worn: string[] }>; bounce: BakeStats }>;
       view: (name: string) => void;
+      close: (target: string) => void;
+      time: (frames: number) => number;
+      plain: () => number;
     };
   }
 }
@@ -53,6 +57,7 @@ window.preview = {
       scene.remove(room.root);
       disposeRoomScene(room);
     }
+    roomDepth = layout.size[1];
     room = buildRoomScene({ layout, placed: placeThings(layout), youId: "" });
     // Lit as the 3D views light it: by the input's `light`, else the neutral fill (docs/room-layout.md, "Light"),
     // pre-exposed for that light. The preview has never drawn night vision; the contact shadow reaches as far as it
@@ -93,5 +98,72 @@ window.preview = {
     camera.updateProjectionMatrix();
     camera.lookAt(sphere.center);
     post.render();
+  },
+  /**
+   * A close look, to see surface detail: `floor:x:y` looks down at the floor point (x, y) from 0.9 m up, 0.65 m south
+   * of it (`floor` alone: a metre in from the south wall's middle); `camera:x:y:z:tx:ty:tz` from (x, y, z) towards
+   * (tx, ty, tz); a thing's id looks at that thing from about twice
+   * its size away (at least 0.45 m), from the south-east and above.
+   */
+  close(target) {
+    if (!room) throw new Error("Nothing loaded.");
+    if (target.startsWith("camera:")) {
+      const [x, y, z, tx, ty, tz] = target.split(":").slice(1).map(Number);
+      camera.position.set(x, y, z);
+      camera.up.set(0, 0, 1);
+      camera.near = 0.01;
+      camera.far = 30;
+      camera.updateProjectionMatrix();
+      camera.lookAt(tx, ty, tz);
+    } else if (target === "floor" || target.startsWith("floor:")) {
+      const [x, y] = target === "floor" ? [0, -roomDepth / 2 + 1] : target.split(":").slice(1).map(Number);
+      camera.position.set(x, y - 0.65, 0.9);
+      camera.up.set(0, 0, 1);
+      camera.near = 0.01;
+      camera.far = 30;
+      camera.updateProjectionMatrix();
+      camera.lookAt(x, y, 0);
+    } else {
+      const group = room.things.get(target);
+      if (!group) throw new Error(`No thing ${target}.`);
+      const sphere = new THREE.Box3().setFromObject(group).getBoundingSphere(new THREE.Sphere());
+      const distance = Math.max(0.45, sphere.radius * 2);
+      camera.position.copy(sphere.center).addScaledVector(new THREE.Vector3(0.5, -1, 0.45).normalize(), distance);
+      camera.up.set(0, 0, 1);
+      camera.near = 0.005;
+      camera.far = 30;
+      camera.updateProjectionMatrix();
+      camera.lookAt(sphere.center);
+    }
+    post.render();
+  },
+  /** Draws the current view `frames` times and returns the mean milliseconds per frame, waiting for the GPU each time. */
+  time(frames) {
+    const gl = renderer.getContext();
+    post.render();
+    gl.finish();
+    const start = performance.now();
+    for (let i = 0; i < frames; i++) {
+      post.render();
+      gl.finish();
+    }
+    return (performance.now() - start) / frames;
+  },
+  /** Takes the surface detail off every material that has it, for a timing without it; returns how many. */
+  plain() {
+    if (!room) throw new Error("Nothing loaded.");
+    const plain = new Set<THREE.Material>();
+    room.root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || Array.isArray(o.material) || !o.material.userData.surface) return;
+      plain.add(o.material);
+    });
+    for (const m of plain) {
+      m.onBeforeCompile = () => {};
+      m.customProgramCacheKey = () => "plain";
+      // Only the detail's own defines: a physical material's STANDARD and PHYSICAL stay.
+      m.defines = Object.fromEntries(Object.entries(m.defines ?? {}).filter(([name]) => !name.startsWith("SURFACE_")));
+      m.needsUpdate = true;
+    }
+    return plain.size;
   },
 };

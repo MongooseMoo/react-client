@@ -59,6 +59,7 @@ by it, and by the exit's own name when it is absent.
 | `things[].capabilities` | Optional. The capability names the thing declares (`furniture_seating`, `support_surface`). |
 | `things[].material` | Optional. What it is made of: `[{"species": "pine", "fraction": 1.0, "colour": "#D9B380", "response": "matte", "reflectance": 0.4849}, …]`, each component with its species' measured look (see "Measured look" under form parts). The client draws a thing in its largest fraction's look. |
 | `things[].colours` | Optional. Its authored visible colours, first the main one: `[{"name": "navy", "hex": "#1f2a44"}, …]`; absent when it has none. An entry without a non-empty `name` and a `#rrggbb` `hex` is dropped. A thing drawn without form parts takes its first colour over its material's measured colour, keeping the material's surface; a thing with form parts is coloured by its parts, whose `colour` already carries the colour where it covers them. |
+| `surface` | Optional, on each `finishes` slot, each `things[].material` component and each form part's `material`: how that material's surface is built at the millimetre scale (below, "Surface detail"). |
 | `things[].appearance` | Optional, `player` and `person` only; absent when the character has no appearance record. How the person looks to this recipient (below). The person's height is their box's height in `shapes`, not repeated here. |
 
 ### Light
@@ -160,6 +161,45 @@ lux), mostly from brass lamp." The level is dark, dim, well lit or bright by the
 middle-grey surface (below 0.01, 4 and 1000 cd/m^2); the source is what gives the most light at the
 room's centre: daylight, twilight (sky light with the sun sent below the horizon), skylight (sky light
 with no sun sent), moonlight, or the thing by name.
+
+### Surface detail
+
+Every material record (`things[i].material[j]`, `things[i].form_parts[k].material`) and every room finish
+(`finishes.floor|wall|ceiling`) may carry `surface`, from `$material_engine.profiles[species].surface` in the MOO
+(sources in the hub's `lighting-todo/materials/microstructure.csv`):
+
+```json
+"surface": {"kind": "wood_grain", "feature_m": 0.00201, "relief_m": 3e-05, "roughness": 0.489,
+            "roughness_spread": 0.207, "colour_spread": 0.25}
+```
+
+| Field | Meaning |
+|---|---|
+| `kind` | `smooth`, `wood_grain`, `brushed`, `cast`, `woven`, `knit`, `leather_grain`, `granular`, `veined`, `fibrous`, `crystalline`, `liquid` or `cellular`. |
+| `feature_m` | Spacing of the pattern, metres, 0 to 1: growth-ring spacing, brush-line spacing, weave or stitch pitch, grain, crystal or cell size, and for `veined` the vein or band spacing (never the grain). 0 for `smooth` and `liquid`. |
+| `relief_m` | Height of that relief, metres, 0 to 0.1. |
+| `roughness` | three.js perceptual roughness (GGX alpha = roughness squared), as measured from afar. |
+| `roughness_spread`, `colour_spread` | Fractional variation of roughness and of the measured colour across the surface, 0 to 1. |
+| `anisotropy` | Optional, 1 to 100, on `brushed` only: the ratio of the GGX alphas across and along the lines (brushed aluminium, Ngan 2005: 3.4). |
+
+Grain and brush lines run along the part's longest axis: a form part's longest `size` (through its basis), a box's
+longest side, a finish's longest side. Gases, smoke and energy fields send none. A `surface` whose kind is unknown or
+whose numbers are out of range is treated as not sent (`materialSurface` in `src/gmcp/Room.ts`); an `anisotropy`
+out of range is left out and the rest kept.
+
+The client (`src/map/roomSurface.ts`) never guesses a surface: a material without one is drawn plain. With one, the
+material's roughness is the sent one, and each kind's pattern is generated in code once (a 256 x 256 texture of
+slope, colour and roughness departures; no downloaded art) and drawn triplanar in the part's own frame in metres, the
+pattern running along the grain. Colour departures average to zero, so the measured colour stays the surface's
+mean; mipmaps average a pattern finer than a pixel away, leaving the measured roughness. Where the pattern is
+resolved its slopes are drawn as normals and their variance (at most half) taken out of the roughness, so a surface
+looks the same in total from near and far. Wood also draws growth rings as a solid: rings `feature_m` apart round a
+pith along the grain, lying off the board's thickness, so flat-sawn figure (the arches) comes out at the true scale;
+since no tree is metres wide, a wide wood surface is drawn as boards at most 0.14 m across and 2.1 m long, each
+with its own pith, and rings finer than a pixel average to their mean. Brushed metal is drawn anisotropic
+(MeshPhysicalMaterial `anisotropy`, with three's tangent frame replaced by the grain): roughness along the lines is
+alpha / sqrt(ratio) and across alpha x sqrt(ratio), so the highlight stretches across the lines, and the sent
+roughness stays their geometric mean.
 
 ### `things[].appearance`
 
@@ -649,6 +689,14 @@ held thing it leaves out:
 ```
 #1 Ada: appearance garment 3 (an open-faced steel helm): parts not drawn, coloured by area: part 0: "frame" "tail" is not a body frame (head, neck, …)
 ```
+
+Options, after the two paths: `--close floor,<thing id>,...` also writes a close look at each target, the floor
+from 0.9 m (`floor:x:y` at the floor point (x, y)), a thing from about twice its size, or
+`camera:x:y:z:tx:ty:tz` from one point towards another (`close-<target>.png`), to see surface detail; `--time`
+prints the mean milliseconds per frame of the three-quarter view and the close floor, with the surface detail and
+without it; `--gpu` draws on the machine's graphics card (ANGLE on Direct3D 11), still headless, instead of the
+software renderer, whose timings mean nothing; `--plain` draws every picture without surface detail, to compare.
+Quote a thing id in the shell: `--close '#29293'` (an unquoted `#` starts a comment).
 
 It exits 0 when everything is drawn; 1 when a part list is not drawn, the file is not JSON or not one of the two
 forms above (each said in a line), a worn or held thing is not drawn, or the page reports an error; 2 when the command line is wrong. The page it
