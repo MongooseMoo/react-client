@@ -232,6 +232,20 @@ const kelvin = (value: unknown): value is number => finite(value) && value > 0;
 const skyBody = (value: unknown): value is LayoutSkyBody =>
   record(value) && unit(value.dir) && nonNegative(value.lux) && kelvin(value.cct);
 
+/** One named colour: its palette name and its sRGB `#rrggbb`. */
+export interface LayoutColour {
+  name: string;
+  hex: string;
+}
+
+/** A thing's `colours`, each entry kept only when it has a non-empty `name` and a `#rrggbb` `hex`; [] when none. */
+export function thingColours(thing: LayoutThing): LayoutColour[] {
+  const sent = thing.colours;
+  if (!Array.isArray(sent)) return [];
+  return sent.filter((c): c is LayoutColour => record(c) && typeof c.name === "string" && c.name.trim() !== "" && hexColour(c.hex))
+    .map((c) => ({ name: c.name, hex: c.hex }));
+}
+
 /** A thing's `light` when it is well formed, else undefined: the thing then gives no light. */
 export function thingLight(thing: LayoutThing): LayoutLightSource | undefined {
   const l = thing.light;
@@ -347,6 +361,11 @@ export interface LayoutThing {
   capabilities?: string[];
   /** What it is made of: species with their fractions of the whole; `[]` when it declares none. */
   material?: LayoutMaterial[];
+  /**
+   * Its authored visible colours, `[{name, hex}, …]`, first the main one; absent when it has none. Read through
+   * `thingColours`; a malformed entry is dropped.
+   */
+  colours?: unknown;
   /**
    * People only (`player`, `person`): how they look to this recipient. Absent when the character has
    * no appearance record. Nothing here is checked by the decoder, so every field may be missing or wrong.

@@ -201,11 +201,12 @@ describe("buildRoomScene", () => {
       return mesh;
     };
     const surface = (mesh: THREE.Mesh) => mesh.material as THREE.MeshPhysicalMaterial;
-    // Wood (#AB8561 satin), oak legs (#B5956E satin) and wool (#939495 matte), as measured.
+    // Wood (#AB8561 satin) and the sofa's uncoloured oak legs (#B5956E satin), as measured; its wool base is sent
+    // navy as its part colour, which wins, the wool's matte surface kept.
     expect(hex(colour(part("#29281", "top")))).toBe("#ab8561");
     expect(surface(part("#29281", "top")).roughness).toBe(RESPONSE_SURFACES.satin.roughness);
     expect(hex(colour(part("#29293", "leg-fl")))).toBe("#b5956e");
-    expect(hex(colour(part("#29293", "base")))).toBe("#939495");
+    expect(hex(colour(part("#29293", "base")))).toBe("#1f2a44");
     expect(surface(part("#29293", "base")).roughness).toBe(RESPONSE_SURFACES.matte.roughness);
     // Steel is a metal, its colour lifted from its rough-surface reflectance (0.4262) to its f0 (0.6425).
     const steel = part("#287686", "leaf/slab");
@@ -221,6 +222,14 @@ describe("buildRoomScene", () => {
     expect(glass.color.getHex()).toBe(0xffffff);
     expect(part("#25860", "glass").castShadow).toBe(false);
     expect(surface(part("#25860", "picture")).ior).toBeCloseTo(1, 3);
+    // The charger has no form parts: its authored colour (black #1a1a1a) wins over plastic's #C4C5C2, plastic's satin
+    // surface kept.
+    const charger = meshes(scene.things.get("#29327"));
+    expect(charger.length).toBeGreaterThan(0);
+    for (const mesh of charger) {
+      expect(hex(colour(mesh))).toBe("#1a1a1a");
+      expect(surface(mesh).roughness).toBe(RESPONSE_SURFACES.satin.roughness);
+    }
     // The light switch plate's parts send no material: they draw as the plate, plastic (#C4C5C2 satin).
     for (const role of ["plate", "left-paddle", "right-paddle"]) {
       expect(hex(colour(part("#29316", role)))).toBe("#c4c5c2");

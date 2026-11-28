@@ -1654,6 +1654,12 @@
         "gpo",
         "root_class"
       ],
+      "colours": [
+        {
+          "hex": "#1a1a1a",
+          "name": "black"
+        }
+      ],
       "fixed": false,
       "id": "#29327",
       "kind": "object",
@@ -2217,6 +2223,12 @@
         "gpo",
         "root_class"
       ],
+      "colours": [
+        {
+          "hex": "#1f2a44",
+          "name": "navy"
+        }
+      ],
       "fixed": true,
       "form_parts": [
         {
@@ -2398,6 +2410,10 @@
             0.0,
             -0.235
           ],
+          "colour": {
+            "hex": "#1f2a44",
+            "name": "navy"
+          },
           "label": "base",
           "material": {
             "colour": "#939495",
@@ -2438,6 +2454,10 @@
             -0.06,
             0.025
           ],
+          "colour": {
+            "hex": "#1f2a44",
+            "name": "navy"
+          },
           "label": "left arm",
           "material": {
             "colour": "#939495",
@@ -2478,6 +2498,10 @@
             -0.06,
             0.025
           ],
+          "colour": {
+            "hex": "#1f2a44",
+            "name": "navy"
+          },
           "label": "right arm",
           "material": {
             "colour": "#939495",
@@ -2518,6 +2542,10 @@
             0.37,
             0.15
           ],
+          "colour": {
+            "hex": "#1f2a44",
+            "name": "navy"
+          },
           "label": "back",
           "material": {
             "colour": "#939495",
@@ -2558,6 +2586,10 @@
             -0.055,
             -0.045
           ],
+          "colour": {
+            "hex": "#1f2a44",
+            "name": "navy"
+          },
           "label": "seat cushion",
           "material": {
             "colour": "#939495",
@@ -2598,6 +2630,10 @@
             0.24,
             0.215
           ],
+          "colour": {
+            "hex": "#1f2a44",
+            "name": "navy"
+          },
           "label": "back cushion",
           "material": {
             "colour": "#CECBCE",
@@ -2638,6 +2674,10 @@
             -0.055,
             -0.045
           ],
+          "colour": {
+            "hex": "#1f2a44",
+            "name": "navy"
+          },
           "label": "seat cushion",
           "material": {
             "colour": "#939495",
@@ -2678,6 +2718,10 @@
             0.24,
             0.215
           ],
+          "colour": {
+            "hex": "#1f2a44",
+            "name": "navy"
+          },
           "label": "back cushion",
           "material": {
             "colour": "#CECBCE",
@@ -2718,6 +2762,10 @@
             -0.055,
             -0.045
           ],
+          "colour": {
+            "hex": "#1f2a44",
+            "name": "navy"
+          },
           "label": "seat cushion",
           "material": {
             "colour": "#939495",
@@ -2758,6 +2806,10 @@
             0.24,
             0.215
           ],
+          "colour": {
+            "hex": "#1f2a44",
+            "name": "navy"
+          },
           "label": "back cushion",
           "material": {
             "colour": "#CECBCE",
@@ -7751,9 +7803,9 @@
       "lifetime": "C3972134-B932-443D-B9D5-E0EA767E3EB9",
       "material": [
         {
-          "colour": "#413E3E",
+          "colour": "#B1836A",
           "fraction": 1.0,
-          "reflectance": 0.0489,
+          "reflectance": 0.2656,
           "response": "satin",
           "species": "flesh"
         }
@@ -12410,9 +12462,9 @@
       "lifetime": "9F09FF80-63DD-41C8-aB00-F48E0A7A8557",
       "material": [
         {
-          "colour": "#413E3E",
+          "colour": "#B1836A",
           "fraction": 1.0,
-          "reflectance": 0.0489,
+          "reflectance": 0.2656,
           "response": "satin",
           "species": "flesh"
         }
@@ -12530,9 +12582,9 @@
       "lifetime": "D072DC1E-6D09-45E7-8D96-A424CCB6A6BF",
       "material": [
         {
-          "colour": "#413E3E",
+          "colour": "#B1836A",
           "fraction": 1.0,
-          "reflectance": 0.0489,
+          "reflectance": 0.2656,
           "response": "satin",
           "species": "flesh"
         }
@@ -12727,9 +12779,9 @@
       "lifetime": "5237d25e-1c7d-4aad-af00-1600c07cbe6b",
       "material": [
         {
-          "colour": "#413E3E",
+          "colour": "#B1836A",
           "fraction": 1.0,
-          "reflectance": 0.0489,
+          "reflectance": 0.2656,
           "response": "satin",
           "species": "flesh"
         }
@@ -13330,9 +13382,9 @@
       "lifetime": "42D7F7AE-D9E6-4536-93DF-2FF22CEF3B7A",
       "material": [
         {
-          "colour": "#413E3E",
+          "colour": "#B1836A",
           "fraction": 1.0,
-          "reflectance": 0.0489,
+          "reflectance": 0.2656,
           "response": "satin",
           "species": "flesh"
         }
@@ -13889,9 +13941,9 @@
       "lifetime": "97C58028-CC5F-4BFF-bF37-671146ACA51C",
       "material": [
         {
-          "colour": "#413E3E",
+          "colour": "#B1836A",
           "fraction": 1.0,
-          "reflectance": 0.0489,
+          "reflectance": 0.2656,
           "response": "satin",
           "species": "flesh"
         }
@@ -14289,31 +14341,31 @@
           "vapor_fraction": 0.0
         },
         {
-          "colour": "#413E3E",
+          "colour": "#B1836A",
           "fraction": 0.7,
           "frozen_fraction": 1.0,
           "phase": "solid",
-          "reflectance": 0.0489,
+          "reflectance": 0.2656,
           "response": "satin",
           "species": "flesh",
           "vapor_fraction": 0.0
         },
         {
-          "colour": "#413E3E",
+          "colour": "#B1836A",
           "fraction": 0.08,
           "frozen_fraction": 1.0,
           "phase": "solid",
-          "reflectance": 0.0489,
+          "reflectance": 0.2656,
           "response": "satin",
           "species": "hide",
           "vapor_fraction": 0.0
         },
         {
-          "colour": "#413E3E",
+          "colour": "#4D341E",
           "fraction": 0.07,
           "frozen_fraction": 1.0,
           "phase": "solid",
-          "reflectance": 0.0489,
+          "reflectance": 0.0414,
           "response": "satin",
           "species": "keratin",
           "vapor_fraction": 0.0
@@ -16278,9 +16330,9 @@
       "lifetime": "A23BA020-AF5D-4730-a4C2-8D31F53966C8",
       "material": [
         {
-          "colour": "#C6BDAC",
+          "colour": "#474745",
           "fraction": 1.0,
-          "reflectance": 0.5152,
+          "reflectance": 0.0623,
           "response": "matte",
           "species": "rubber"
         }
@@ -16369,9 +16421,9 @@
       "lifetime": "8328EF1A-FDAE-4002-90AF-60849C9A24DD",
       "material": [
         {
-          "colour": "#C6BDAC",
+          "colour": "#474745",
           "fraction": 1.0,
-          "reflectance": 0.5152,
+          "reflectance": 0.0623,
           "response": "matte",
           "species": "rubber"
         }

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { colourHex, hexToNumber } from "../avatar/colour";
 import { type FigureParams, type Footprint, figureParams, UNCOLOURED_GARMENT, wornParts } from "../avatar/figure";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutThing, type LayoutVector, materialLook, type MaterialLook, partMaterial, type RoomLayout, roomFinish, thingLight } from "../gmcp/Room";
+import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutThing, type LayoutVector, materialLook, type MaterialLook, partMaterial, type RoomLayout, roomFinish, thingColours, thingLight } from "../gmcp/Room";
 import { type BodyFrame, figureFrames, frameMatrix } from "./bodyFrames";
 import { FigureCache, figureMesh, headOutline, standParts } from "./figureMesh";
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
@@ -316,6 +316,16 @@ export function thingLook(thing: LayoutThing): Look {
   const component = mainComponent(thing);
   const look = component ? materialLook(component) : undefined;
   return look ? measuredLook(look) : NEUTRAL_LOOK;
+}
+
+/**
+ * The look of a thing drawn without form parts: its first authored colour (`thingColours`) over its material's
+ * measured colour, the material's surface kept; else `thingLook`. A thing with form parts is coloured by its parts.
+ */
+export function wholeThingLook(thing: LayoutThing): Look {
+  const look = thingLook(thing);
+  const [first] = thingColours(thing);
+  return first ? { colour: hexToNumber(first.hex), surface: look.surface } : look;
 }
 
 /**
@@ -785,7 +795,7 @@ function thingGlow(thing: LayoutThing): Glow | undefined {
 /** The parts of one thing that is not a person, by its form. `screenGlow` is a running screen's luminance, cd/m^2. */
 function thingMeshes(builder: Builder, placed: PlacedThing, screenGlow: number): THREE.Mesh[] {
   const { thing, bounds: b } = placed;
-  const { colour, surface: look } = thingLook(thing);
+  const { colour, surface: look } = wholeThingLook(thing);
   const glow = thingGlow(thing);
   const surface = builder.material(colour, { surface: look, glow, thickness: boundsThickness(b) });
   const w = b.x1 - b.x0;
@@ -866,7 +876,7 @@ function thingMeshes(builder: Builder, placed: PlacedThing, screenGlow: number):
 
 /** Custom native world shapes stay in their supplied frame. */
 function collisionMeshes(builder: Builder, placed: PlacedThing): THREE.Mesh[] {
-  const look = thingLook(placed.thing);
+  const look = wholeThingLook(placed.thing);
   const material = builder.material(look.colour, { surface: look.surface, glow: thingGlow(placed.thing), thickness: boundsThickness(placed.bounds) });
   return placed.footprints.map((f) => f.type === "circle"
     ? builder.sphere([f.cx, f.cy, (f.bounds.z0 + f.bounds.z1) / 2], f.r, material, "sphere")
@@ -1065,7 +1075,7 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
             group.add(mesh);
           }
         } else if (thingForm(p.thing) === "box") {
-          const look = thingLook(p.thing);
+          const look = wholeThingLook(p.thing);
           group.add(builder.box(local.bounds, builder.material(look.colour, { surface: look.surface, glow: thingGlow(p.thing), thickness: boundsThickness(local.bounds) }), "box"));
         }
         else for (const mesh of thingMeshes(builder, local, screenGlow)) group.add(mesh);

@@ -8,7 +8,7 @@ import trestle from "../map/roomLayout.trestle.sample.json";
 import measuredLivingRoom from "../map/roomLayout.measured-25828.sample.json";
 import { useRoomStore } from "../stores/roomStore";
 import { GMCPClientSpatial } from "./Client/Spatial";
-import { FRAME_NAMES, GMCPRoom, type GMCPMessageRoomInfo, materialLook, partMaterial, type RoomLayout, roomFinish, wornProblems } from "./Room";
+import { FRAME_NAMES, GMCPRoom, type GMCPMessageRoomInfo, materialLook, partMaterial, type RoomLayout, roomFinish, thingColours, wornProblems } from "./Room";
 
 const info = (num: number) => ({ num, name: `Room ${num}`, area: "Area" }) as GMCPMessageRoomInfo;
 
@@ -168,6 +168,25 @@ describe("Room.Layout", () => {
     ]) expect(materialLook(bad)).toBeUndefined();
     // An f0 outside 0..1 is left out; the rest is kept.
     expect(materialLook({ ...steel, f0: 2 })).toEqual({ colour: "#B2AEA7", response: "metal", reflectance: 0.4262 });
+  });
+
+  it("reads a thing's authored colours as the live Living Room sends them, dropping malformed entries", () => {
+    const layout = measuredLivingRoom as RoomLayout;
+    const thing = (id: string) => {
+      const found = layout.things.find((t) => t.id === id);
+      if (!found) throw new Error(`no ${id} in the sample`);
+      return found;
+    };
+    expect(thingColours(thing("#29327"))).toEqual([{ name: "black", hex: "#1a1a1a" }]);
+    expect(thingColours(thing("#29293"))).toEqual([{ name: "navy", hex: "#1f2a44" }]);
+    // A thing with no authored colours sends none.
+    expect(thingColours(thing("#29617"))).toEqual([]);
+    const charger = thing("#29327");
+    expect(thingColours({ ...charger, colours: [
+      { name: "black", hex: "#1a1a1a" }, { name: "", hex: "#ffffff" }, { name: "red", hex: "red" }, { hex: "#00ff00" }, "navy", null,
+      { name: "white", hex: "#FFFFFF" },
+    ] })).toEqual([{ name: "black", hex: "#1a1a1a" }, { name: "white", hex: "#FFFFFF" }]);
+    expect(thingColours({ ...charger, colours: "black" })).toEqual([]);
   });
 
   it("reads a clear material's attenuation, and leaves out a malformed one while keeping the rest of the look", () => {

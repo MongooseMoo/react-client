@@ -58,6 +58,7 @@ by it, and by the exit's own name when it is absent.
 | `things[].classes` | Optional. The registered `$` names of the thing's ancestors, nearest first, without the `$` (`["table", "furniture", "thing"]`). The client draws a thing by the first name it knows. |
 | `things[].capabilities` | Optional. The capability names the thing declares (`furniture_seating`, `support_surface`). |
 | `things[].material` | Optional. What it is made of: `[{"species": "pine", "fraction": 1.0, "colour": "#D9B380", "response": "matte", "reflectance": 0.4849}, …]`, each component with its species' measured look (see "Measured look" under form parts). The client draws a thing in its largest fraction's look. |
+| `things[].colours` | Optional. Its authored visible colours, first the main one: `[{"name": "navy", "hex": "#1f2a44"}, …]`; absent when it has none. An entry without a non-empty `name` and a `#rrggbb` `hex` is dropped. A thing drawn without form parts takes its first colour over its material's measured colour, keeping the material's surface; a thing with form parts is coloured by its parts, whose `colour` already carries the colour where it covers them. |
 | `things[].appearance` | Optional, `player` and `person` only; absent when the character has no appearance record. How the person looks to this recipient (below). The person's height is their box's height in `shapes`, not repeated here. |
 
 ### Light
@@ -739,7 +740,8 @@ native front is supplied, a bookshelf or cabinet as a tall box with shelves, a m
 picture, a TV as a dark screen, a door leaf as a door, a book or note as a flat block; anything
 else as its boxes and spheres. In 3D they are drawn in their largest material's measured look (see
 "Measured look" under form parts); a thing whose material has none, or that sends no material, is a
-neutral stone, plain. The floor, walls and ceiling are drawn in
+neutral stone, plain. A thing without form parts that sends `colours` is drawn in its first colour
+with its material's surface. The floor, walls and ceiling are drawn in
 their finish's `colour` and `response` (matte, satin, gloss, metal, glass), else in plain fixed tones.
 The room is lit only as "Light" above says; things and people cast shadows and take them, floor,
 walls and ceiling take them. The shadows are redrawn only when the room or something in it changes,
