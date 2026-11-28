@@ -159,6 +159,7 @@ uniform vec3 sunRadiance;
 uniform vec3 moonDir;
 uniform vec3 moonRadiance;
 uniform float discCos;
+uniform float exposure;
 varying vec3 vWorld;
 
 float channel(int c, float theta, float gamma) {
@@ -187,13 +188,16 @@ void main() {
     radiance = uniformSky;
   }
   if (dir.z >= 0.0 && dot(dir, moonDir) > discCos) radiance += moonRadiance;
-  gl_FragColor = vec4(radiance, 1.0);
+  gl_FragColor = vec4(radiance * exposure, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
-/** The sky dome, a sphere of `radius` round the room drawn behind everything, in cd/m^2 (tone mapped with the rest). */
-export function skyDome(look: SkyLook, radius: number): THREE.Mesh {
+/**
+ * The sky dome, a sphere of `radius` round the room drawn behind everything, in cd/m^2 times the room's `exposure`
+ * (pre-exposure, `buildRoomScene`), tone mapped with the rest.
+ */
+export function skyDome(look: SkyLook, radius: number, exposure = 1): THREE.Mesh {
   const config = look.channels.length ? look.channels.flatMap((c) => c.config) : new Array<number>(27).fill(0);
   const scale = look.channels.length ? look.channels.map((c, i) => c.radiance * look.scale[i]) : [0, 0, 0];
   const v = (c: readonly number[] | undefined) => new THREE.Vector3(...(c ?? [0, 0, 0]));
@@ -214,6 +218,7 @@ export function skyDome(look: SkyLook, radius: number): THREE.Mesh {
       moonDir: { value: look.moon?.dir ?? new THREE.Vector3(0, 0, -1) },
       moonRadiance: { value: v(look.moon?.radiance) },
       discCos: { value: 1 - DISC_SOLID_ANGLE / (2 * Math.PI) },
+      exposure: { value: exposure },
     },
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 64, 32), material);

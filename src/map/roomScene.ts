@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { colourHex, hexToNumber } from "../avatar/colour";
 import { type FigureParams, type Footprint, figureParams, UNCOLOURED_GARMENT, wornParts } from "../avatar/figure";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutThing, type LayoutVector, materialLook, type MaterialLook, partEmits, partMaterial, type RoomLayout, roomFinish, thingColours, thingLight } from "../gmcp/Room";
+import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutThing, type LayoutVector, materialLook, type MaterialLook, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, thingColours, thingLight } from "../gmcp/Room";
 import { type BodyFrame, figureFrames, frameMatrix } from "./bodyFrames";
 import { FigureCache, figureMesh, headOutline, standParts } from "./figureMesh";
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
@@ -401,7 +401,7 @@ export interface RoomScene {
   labelPoints: Map<string, THREE.Vector3[]>;
   /** The room's lights from the wire (`roomLights`), and the sky dome when daylight reaches it. */
   lights: RoomLights;
-  /** The renderer's exposure for this room's light (`roomExposure`). */
+  /** This room's exposure (`roomExposure`), already applied to its lights and glows (pre-exposure). */
   exposure: number;
   /** Each person's head as drawn (everything above the chin: hair, hat, antlers), as its box's eight corners. */
   heads: Map<string, THREE.Vector3[]>;
@@ -435,20 +435,12 @@ const boxCorners = (b: THREE.Box3): THREE.Vector3[] =>
 /** How rough a crystal body's surface is (a figure's is 0.8): low enough for a sheen on its faces. */
 export const CRYSTAL_ROUGHNESS = 0.35;
 
-/**
- * The brightest a surface is drawn glowing, in cd/m^2 per channel. The room is drawn into a half-float target
- * (`roomPost`), whose largest value is 65504: a brighter value overflows to infinity and the post steps turn it black
- * (a bare 600 lm bulb is about 150,000 cd/m^2). Half the range is the glow's and half the light the surface also
- * reflects from its own lamp (the Living Room's ceiling fitting overflowed at 60,000). It is far past white at indoor
- * exposures (36 lux: exposure 0.05, 1,500 times display white); in full sunlight (exposure 1.8e-5) about half white.
- */
-export const MAX_GLOW = 30000;
-
 /** Builds meshes, sharing one material per colour within a scene. */
 class Builder {
   private materials = new Map<string, THREE.Material>();
 
-  constructor(private figures?: FigureCache) {}
+  /** `exposure` is the room's (`roomExposure`): glows are stored pre-exposed, as every light is (`roomLights`). */
+  constructor(private figures?: FigureCache, private exposure = 1) {}
 
   /**
    * A surface in `colour` that takes the light as `surface` (PLAIN_SURFACE when none is given). `opacity`
@@ -474,7 +466,7 @@ class Builder {
         transparent: opacity !== undefined,
         opacity: opacity ?? 1,
         emissive: glow ? new THREE.Color().setRGB(...glow.colour, THREE.LinearSRGBColorSpace) : 0x000000,
-        emissiveIntensity: glow ? Math.min(glow.luminance, MAX_GLOW / Math.max(...glow.colour)) : 1,
+        emissiveIntensity: glow ? glow.luminance * this.exposure : 1,
         depthWrite: opacity === undefined,
       };
       material = surface.clearcoat || surface.sheen || surface.transmission
@@ -961,14 +953,17 @@ const SCREEN_GLOW: [number, number, number] = (() => {
 })();
 
 export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInput): RoomScene {
-  const builder = new Builder(figures);
+  // Pre-exposure (Frostbite, Lagarde and de Rousiers 2014, section 5.1): every light and glow is stored multiplied by
+  // the room's exposure, so what the scene writes into its half-float target (`roomPost`) sits near display range
+  // instead of in cd/m^2, which a bare bulb (about 150,000 cd/m^2) overflows. The renderer's own exposure stays 1.
+  const exposure = roomExposure(roomLight(layout));
+  const builder = new Builder(figures, exposure);
   const [w, d] = layout.size;
   const root = new THREE.Group();
   const exits: THREE.Object3D[] = [];
 
-  const lights = roomLights(layout, placed);
+  const lights = roomLights(layout, placed, exposure);
   for (const object of lights.objects) root.add(object);
-  const exposure = roomExposure(lights.light);
   // Frostbite p.87: L = 2^(EV100 - 3), the luminance a meter reads at this exposure.
   const screenGlow = 2 ** (ev100(meteredLuminance(lights.light?.lux ?? FILL_LUX)) - 3);
 
@@ -1135,22 +1130,6 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
   }
   root.updateMatrixWorld(true);
   return { root, walls, ceiling, exits, things, labelPoints, heads, markers, lights, exposure };
-}
-
-/**
- * Keeps the view's own marks (the floor grid, tiny-figure rings, the selection outline: unlit materials) looking the
- * same in every room: their colour is divided by the room's exposure, so after exposure they are their own colour
- * whether the room is sunlit or dark. Run again when a mark's colour is changed.
- */
-export function exposeOverlays(object: THREE.Object3D, exposure: number): void {
-  object.traverse((o) => {
-    if (!(o instanceof THREE.Mesh || o instanceof THREE.LineSegments)) return;
-    const m = o.material as THREE.MeshBasicMaterial | THREE.LineBasicMaterial;
-    if (!(m instanceof THREE.MeshBasicMaterial || m instanceof THREE.LineBasicMaterial)) return;
-    const base = (m.userData.overlayColour as THREE.Color | undefined) ?? m.color.clone();
-    m.userData.overlayColour = base;
-    m.color.copy(base).multiplyScalar(1 / exposure);
-  });
 }
 
 /** A figure shorter than this on screen, CSS pixels, gets its floor ring; from MARKER_FULL_PX down the ring is at full strength. */

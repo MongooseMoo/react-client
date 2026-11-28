@@ -2,8 +2,8 @@ import * as THREE from "three";
 
 /**
  * The renderer every 3D room picture draws with (Dollhouse and Your eyes, and the layout preview). Light is in
- * physical units (`lightUnits.ts`): a pixel is luminance in cd/m^2 before the room's exposure, which the caller sets
- * from the scene (`RoomScene.exposure`). Free it with `dispose`.
+ * physical units (`lightUnits.ts`) times the room's exposure: the scene's lights and glows are pre-exposed
+ * (`buildRoomScene`), so the renderer's own `toneMappingExposure` stays 1. Free it with `dispose`.
  */
 export function roomRenderer(): { renderer: THREE.WebGLRenderer; dispose: () => void } {
   const renderer = new THREE.WebGLRenderer({ antialias: true });

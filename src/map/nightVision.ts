@@ -1,6 +1,7 @@
 /**
  * How a dim room looks to a dark-adapted eye, after Jensen et al. 2000, "Night Rendering" (hub
- * `papers/Jensen_2000_NightRendering/notes.md`), as a post step on the scene's luminance (cd/m^2, before exposure):
+ * `papers/Jensen_2000_NightRendering/notes.md`), as a post step on the scene's luminance (cd/m^2: the stored picture divided by the room's pre-exposure, `exposure`,
+ * and multiplied back by it after):
  *
  * - Rod saturation s from each pixel's photopic luminance (p.6, `rodSaturation`).
  * - Blue shift: chromaticity moved toward (x_b, y_b) = (0.25, 0.25) by 1 - s, and luminance blended between the
@@ -43,6 +44,7 @@ export const NightVisionShader = {
     tDiffuse: { value: null as THREE.Texture | null },
     texel: { value: new THREE.Vector2(1, 1) },
     sigma0: { value: 0 },
+    exposure: { value: 1 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -54,13 +56,14 @@ export const NightVisionShader = {
     uniform sampler2D tDiffuse;
     uniform vec2 texel;
     uniform float sigma0;
+    uniform float exposure;
     varying vec2 vUv;
     const vec3 LUM = vec3(0.212639, 0.7151687, 0.0721923);
     const vec3 SCOT = vec3(${SCOTOPIC_FROM_LINEAR_SRGB.map((c) => c.toFixed(5)).join(", ")});
     const mat3 TO_XYZ = mat3(${glslMat3(TO_XYZ)});
     const mat3 FROM_XYZ = mat3(${glslMat3(TO_XYZ.clone().invert())});
 
-    vec3 at(vec2 uv) { return min(texture2D(tDiffuse, uv).rgb, vec3(65504.0)); }
+    vec3 at(vec2 uv) { return min(texture2D(tDiffuse, uv).rgb, vec3(65504.0)) / exposure; }
     float logLum(vec2 uv) { return log(max(dot(at(uv), LUM), 1e-6)) / log(10.0); }
     float rodSaturation(float y) {
       float l = log(max(y, 1e-12)) / log(10.0);
@@ -101,7 +104,7 @@ export const NightVisionShader = {
         float z = (1.0 - shifted.x - shifted.y) * y / shifted.y;
         c = max(FROM_XYZ * vec3(x, y, z), vec3(0.0));
       }
-      gl_FragColor = vec4(c, 1.0);
+      gl_FragColor = vec4(c * exposure, 1.0);
     }`,
 };
 

@@ -112,10 +112,7 @@ and spot lights candela, a pixel luminance in cd/m^2):
   (area, spot) of its radius, lumens / (area x pi) (1 cm when no radius is sent), and that thing casts no
   shadow, since its light is inside it. When any of its form parts carries `emits: true` (the part the
   light comes from: a lamp's bulb, a screen's picture), only those parts glow and the rest are ordinary lit
-  surfaces; with none, the whole thing glows. A glow is drawn at most 30,000 cd/m^2 per colour channel,
-  because the 3D view draws into a half-float buffer whose largest value is 65504 (a bare bulb's 150,000
-  cd/m^2, plus the light its surface reflects from its own lamp, would overflow and draw black); that is far
-  past white at indoor exposures and about half white in full sunlight. Nothing else glows of itself: doorways, crystal bodies and
+  surfaces; with none, the whole thing glows. Nothing else glows of itself: doorways, crystal bodies and
   energy fields do not; a running screen without its own `light` glows at the room's metered luminance,
   enough to read as on.
 - With `sky`: the sun and Moon as directional lights of their `lux` toward `dir`; the sky as light from
@@ -143,7 +140,9 @@ and spot lights candela, a pixel luminance in cd/m^2):
   panels do not shade. Drawn in every 3D view and the layout preview (`src/map/roomPost.ts`).
 - Exposure from `lux` like a camera's: EV100 = log2(L x 100 / 12.5) for the luminance L = lux x 0.18 / pi
   of a middle-grey surface, exposure 1 / (1.2 x 2^EV100) (Frostbite p.27, p.85-86), then AgX tone
-  mapping and sRGB output. The view adapts no lower than 0.01 cd/m^2 (where colour vision ends,
+  mapping and sRGB output. The exposure is applied first, to every light, glow and the sky dome
+  (pre-exposure, Frostbite section 5.1), so the picture is stored near display range: a bare 600 lm bulb is
+  about 150,000 cd/m^2, past the 65504 a half-float picture holds, but exposed for its room it is not. The view adapts no lower than 0.01 cd/m^2 (where colour vision ends,
   Jensen et al. 2000), so a darker room shows darker and a room with no light is black.
 - Below 4 cd/m^2 the picture is seen as a dark-adapted eye sees it (Jensen et al. 2000, "Night
   Rendering"): colour fades and shifts blue as the rods take over, and fine texture blurs while edges

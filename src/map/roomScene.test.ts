@@ -39,7 +39,6 @@ import {
   measuredLook,
   NEUTRAL_LOOK,
   partThickness,
-  MAX_GLOW,
   PERSON_COLOUR,
   panTo,
   PICK_TOLERANCE,
@@ -224,12 +223,14 @@ describe("buildRoomScene", () => {
       expect(surface(part("#25860", role)).userData.emitter).toBeUndefined();
     }
     expect(surface(part("#25860", "glass")).clearcoat).toBe(1);
-    // The ceiling fitting (600 lm, no `emits` part) glows all over, as before; its bare-bulb luminance (about
-    // 150,000 cd/m^2) is held under the half-float target's 65504 so it is drawn white, not overflowed to black.
+    // The ceiling fitting (600 lm, no `emits` part, radius 0: the 1 cm punctual ball) glows all over, as before, at
+    // its real luminance, about 152,000 cd/m^2, stored pre-exposed: times the room's exposure, inside half-float range.
+    const bulb = 600 / (4 * Math.PI * 0.01 * 0.01 * Math.PI);
     for (const mesh of meshes(scene.things.get("#47253"))) {
       const glowing = surface(mesh);
       expect(glowing.userData.emitter).toBe(true);
-      expect(glowing.emissiveIntensity * Math.max(glowing.emissive.r, glowing.emissive.g, glowing.emissive.b)).toBeCloseTo(MAX_GLOW, 0);
+      expect(glowing.emissiveIntensity).toBeCloseTo(bulb * scene.exposure, 6);
+      expect(glowing.emissiveIntensity * Math.max(glowing.emissive.r, glowing.emissive.g, glowing.emissive.b)).toBeLessThan(65504);
     }
     // The charger has no form parts: its authored colour (black #1a1a1a) wins over plastic's #C4C5C2, plastic's satin
     // surface kept.
@@ -259,7 +260,8 @@ describe("buildRoomScene", () => {
     const lights = scene.root.children.filter((child): child is THREE.Light => child instanceof THREE.Light);
     expect(lights.map((l) => l.constructor.name)).toEqual(["HemisphereLight"]);
     const fill = lights[0] as THREE.HemisphereLight;
-    expect(fill.intensity).toBe(FILL_LUX);
+    // Pre-exposed: FILL_LUX times the room's exposure.
+    expect(fill.intensity).toBeCloseTo(FILL_LUX * scene.exposure, 12);
     expect(fill.color.getHex()).toBe(0xffffff);
     // Nothing from below: what the floor sends back up is in the bounce light (`roomBounce.ts`), not counted again.
     expect(fill.groundColor.getHex()).toBe(0x000000);
@@ -286,17 +288,18 @@ describe("buildRoomScene", () => {
     const point = scene.root.children.find((c): c is THREE.PointLight => c instanceof THREE.PointLight);
     const cone = scene.root.children.find((c): c is THREE.SpotLight => c instanceof THREE.SpotLight);
     expect(scene.root.children.some((c) => c instanceof THREE.AmbientLight || c instanceof THREE.HemisphereLight)).toBe(false);
-    expect(point?.intensity).toBeCloseTo(800 / (4 * Math.PI), 9);
+    // Candela, pre-exposed (times the room's exposure, `buildRoomScene`).
+    expect(point?.intensity).toBeCloseTo((800 / (4 * Math.PI)) * scene.exposure, 9);
     expect(point?.decay).toBe(2);
     expect(point?.position.toArray()).toEqual([1, 0.5, 1.2]);
-    expect(cone?.intensity).toBeCloseTo(600 / (2 * Math.PI * (1 - Math.cos((20 * Math.PI) / 180))), 9);
+    expect(cone?.intensity).toBeCloseTo((600 / (2 * Math.PI * (1 - Math.cos((20 * Math.PI) / 180)))) * scene.exposure, 9);
     expect(cone?.angle).toBeCloseTo((20 * Math.PI) / 180, 12);
     expect(cone?.target.position.toArray()).toEqual([-1, 0, 1]);
     const glowOf = (id: string) => meshes(scene.things.get(id)).map((m) => (m.material as THREE.MeshStandardMaterial).emissiveIntensity *
       (m.material as THREE.MeshStandardMaterial).emissive.getHex());
     // A 5 cm ball of 800 lm: L = 800 / (4 pi 0.05^2 pi).
     const lampMaterial = meshes(scene.things.get("#lamp"))[0].material as THREE.MeshStandardMaterial;
-    expect(lampMaterial.emissiveIntensity).toBeCloseTo(800 / (4 * Math.PI * 0.05 * 0.05 * Math.PI), 6);
+    expect(lampMaterial.emissiveIntensity).toBeCloseTo((800 / (4 * Math.PI * 0.05 * 0.05 * Math.PI)) * scene.exposure, 6);
     expect(lampMaterial.userData.emitter).toBe(true);
     expect(glowOf("#off").every((g) => g === 0)).toBe(true);
     // A lit thing casts no shadow (its light is inside it); the unlit one does.
@@ -318,13 +321,16 @@ describe("buildRoomScene", () => {
     const sun = scene.root.children.find((c): c is THREE.DirectionalLight => c instanceof THREE.DirectionalLight);
     const sky = scene.root.children.find((c): c is THREE.HemisphereLight => c instanceof THREE.HemisphereLight);
     expect(sun?.name).toBe("sun");
-    expect(sun?.intensity).toBe(90000);
+    // Lux, pre-exposed.
+    expect(sun?.intensity).toBeCloseTo(90000 * scene.exposure, 9);
     expect(sun?.castShadow).toBe(true);
     const toward = sun ? sun.position.clone().sub(sun.target.position).normalize() : new THREE.Vector3();
     expect(toward.x).toBeCloseTo(across, 9);
     expect(toward.z).toBeCloseTo(up, 9);
     // The sky light on a level surface is diffuse_lux (its colour has luminance 1).
-    expect(sky ? luminance([sky.color.r, sky.color.g, sky.color.b]) * sky.intensity : 0).toBeCloseTo(15000, 3);
+    expect(sky ? luminance([sky.color.r, sky.color.g, sky.color.b]) * sky.intensity : 0).toBeCloseTo(15000 * scene.exposure, 3);
+    // The dome is pre-exposed by the same factor.
+    expect((scene.lights.sky?.material as THREE.ShaderMaterial).uniforms.exposure.value).toBe(scene.exposure);
     expect(scene.lights.sky?.name).toBe("sky");
     disposeRoomScene(scene);
   });

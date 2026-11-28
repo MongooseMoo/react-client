@@ -93,15 +93,18 @@ export interface RoomLights {
 
 type Albedo = [number, number, number];
 
-/** The room's lights from the wire. Without a sent `light`, the neutral fill (FILL_LUX from above) and nothing else. */
-export function roomLights(layout: RoomLayout, placed: PlacedThing[]): RoomLights {
+/**
+ * The room's lights from the wire. Without a sent `light`, the neutral fill (FILL_LUX from above) and nothing else.
+ * Each light's intensity, and the sky dome, is multiplied by `exposure` (pre-exposure, `buildRoomScene`).
+ */
+export function roomLights(layout: RoomLayout, placed: PlacedThing[], exposure = 1): RoomLights {
   const light = roomLight(layout);
   const objects: THREE.Object3D[] = [];
   const candidates: Array<{ light: THREE.Light; lux: number }> = [];
   if (!light) {
     // Neutral and casting no shadow: FILL_LUX on an upward face from the sky half, nothing from below, so shapes read by
     // how they face without any source being invented. Light the floor sends back up is in the bounce light.
-    const fill = new THREE.HemisphereLight(0xffffff, 0x000000, FILL_LUX);
+    const fill = new THREE.HemisphereLight(0xffffff, 0x000000, FILL_LUX * exposure);
     fill.position.set(0, 0, 1);
     fill.name = "fill (no light sent)";
     objects.push(fill);
@@ -109,6 +112,7 @@ export function roomLights(layout: RoomLayout, placed: PlacedThing[]): RoomLight
   for (const source of placedLights(placed)) {
     if (!source.light.on || source.light.lumens <= 0) continue;
     const three = sourceLight(source, layout.size);
+    three.intensity *= exposure;
     objects.push(three);
     if (three instanceof THREE.SpotLight) objects.push(three.target);
     candidates.push({ light: three, lux: illuminanceAtCentre(source.light, source.at) || source.light.lumens * 1e-6 });
@@ -117,11 +121,11 @@ export function roomLights(layout: RoomLayout, placed: PlacedThing[]): RoomLight
   const daylight = light?.sky;
   if (daylight) {
     const look = skyLook(daylight);
-    sky = skyDome(look, 150);
+    sky = skyDome(look, 150, exposure);
     objects.push(sky);
     const body = (b: LayoutSkyBody | undefined, name: string) => {
       if (!b || b.lux <= 0 || b.dir[2] <= 0) return;
-      const three = directionalLight(layout.size, b.dir, b.lux, b.cct);
+      const three = directionalLight(layout.size, b.dir, b.lux * exposure, b.cct);
       three.name = name;
       objects.push(three, three.target);
       candidates.push({ light: three, lux: b.lux * b.dir[2] });
@@ -133,7 +137,7 @@ export function roomLights(layout: RoomLayout, placed: PlacedThing[]): RoomLight
     const hemisphere = new THREE.HemisphereLight(
       linear(kelvinColour(daylight.cct).map((c) => c * daylight.diffuse_lux) as Albedo),
       0x000000,
-      1,
+      exposure,
     );
     hemisphere.position.set(0, 0, 1);
     hemisphere.name = "sky light";
@@ -159,7 +163,7 @@ export const BOUNCES = 2;
 
 /**
  * Light bouncing off the room's own surfaces: the room as seen from its middle (lit by its real lights, the sky through
- * its doorways) captured into a prefiltered environment every surface is mirrored by (radiance in cd/m^2,
+ * its doorways) captured into a prefiltered environment every surface is mirrored by (pre-exposed radiance,
  * `envMapIntensity` 1), and lit by where the probe grid does not reach (`roomBounce.ts`). Repeated `passes` times so
  * light reaches a second surface, the first pass lit by `start` (none: direct light only). The caller sets the room as a
  * capture sees it first (`stageForCapture`). Returns the new environment; the caller owns it, and still owns `start`.

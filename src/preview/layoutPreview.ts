@@ -54,10 +54,10 @@ window.preview = {
       disposeRoomScene(room);
     }
     room = buildRoomScene({ layout, placed: placeThings(layout), youId: "" });
-    // Lit as the 3D views light it: by the input's `light`, else the neutral fill (docs/room-layout.md, "Light").
-    renderer.toneMappingExposure = room.exposure;
-    // The preview has never drawn night vision; the contact shadow reaches as far as it would in this room.
-    post.setRoom(layout.size, false);
+    // Lit as the 3D views light it: by the input's `light`, else the neutral fill (docs/room-layout.md, "Light"),
+    // pre-exposed for that light. The preview has never drawn night vision; the contact shadow reaches as far as it
+    // would in this room.
+    post.setRoom(layout.size, false, room.exposure);
     // The things, not the room: its walls and ceiling would stand between the camera and them.
     for (const wall of Object.values(room.walls)) wall.visible = false;
     room.ceiling.visible = false;
