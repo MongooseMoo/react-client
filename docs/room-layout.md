@@ -123,6 +123,12 @@ and spot lights candela, a pixel luminance in cd/m^2):
 - Light bouncing off the room: the room seen from its middle, lit as above, is captured twice into the
   surroundings every surface is lit by and reflects, so a lamp lights the ceiling above its shade and
   metal shows the room it is in.
+- Contact shadow: corners, the floor round a thing's foot, under what stands on a table and under feet
+  are darkened by ground-truth ambient occlusion (GTAO, three's `GTAOPass`, after Jimenez et al., "Practical Realtime Strategies for
+  Accurate Indirect Occlusion"),
+  multiplied into the light before tone mapping. It looks for occluders up to 0.15 of the room's
+  smallest side away (0.1 to 0.5 m; 0.375 m in a 2.5 m storey). See-through things and doorway
+  panels do not shade. Drawn in every 3D view and the layout preview (`src/map/roomPost.ts`).
 - Exposure from `lux` like a camera's: EV100 = log2(L x 100 / 12.5) for the luminance L = lux x 0.18 / pi
   of a middle-grey surface, exposure 1 / (1.2 x 2^EV100) (Frostbite p.27, p.85-86), then AgX tone
   mapping and sRGB output. The view adapts no lower than 0.01 cd/m^2 (where colour vision ends,
