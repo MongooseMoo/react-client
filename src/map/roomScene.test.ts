@@ -202,12 +202,13 @@ describe("buildRoomScene", () => {
     };
     const surface = (mesh: THREE.Mesh) => mesh.material as THREE.MeshPhysicalMaterial;
     // Wood (#AB8561 satin) and the sofa's uncoloured oak legs (#B5956E satin), as measured; its wool base is sent
-    // navy as its part colour, which wins, the wool's matte surface kept.
+    // navy as its part colour, which wins, the wool's matte surface kept. Each material's sent `surface` sets its
+    // roughness (wood 0.469, wool 0.862) over its response's (roomSurface.ts).
     expect(hex(colour(part("#29281", "top")))).toBe("#ab8561");
-    expect(surface(part("#29281", "top")).roughness).toBe(RESPONSE_SURFACES.satin.roughness);
+    expect(surface(part("#29281", "top")).roughness).toBe(0.469);
     expect(hex(colour(part("#29293", "leg-fl")))).toBe("#b5956e");
     expect(hex(colour(part("#29293", "base")))).toBe("#1f2a44");
-    expect(surface(part("#29293", "base")).roughness).toBe(RESPONSE_SURFACES.matte.roughness);
+    expect(surface(part("#29293", "base")).roughness).toBe(0.862);
     // Steel is a metal, its colour lifted from its rough-surface reflectance (0.4262) to its f0 (0.6425).
     const steel = part("#287686", "leaf/slab");
     expect(surface(steel).metalness).toBe(1);
@@ -232,13 +233,13 @@ describe("buildRoomScene", () => {
       expect(glowing.emissiveIntensity).toBeCloseTo(bulb * scene.exposure, 6);
       expect(glowing.emissiveIntensity * Math.max(glowing.emissive.r, glowing.emissive.g, glowing.emissive.b)).toBeLessThan(65504);
     }
-    // The charger has no form parts: its authored colour (black #1a1a1a) wins over plastic's #C4C5C2, plastic's satin
-    // surface kept.
+    // The charger has no form parts: its authored colour (black #1a1a1a) wins over plastic's #C4C5C2, plastic's
+    // surface kept (its sent smooth surface's roughness, 0.128).
     const charger = meshes(scene.things.get("#29327"));
     expect(charger.length).toBeGreaterThan(0);
     for (const mesh of charger) {
       expect(hex(colour(mesh))).toBe("#1a1a1a");
-      expect(surface(mesh).roughness).toBe(RESPONSE_SURFACES.satin.roughness);
+      expect(surface(mesh).roughness).toBe(0.128);
     }
     // The light switch plate's parts send no material: they draw as the plate, plastic (#C4C5C2 satin).
     for (const role of ["plate", "left-paddle", "right-paddle"]) {

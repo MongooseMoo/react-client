@@ -213,8 +213,9 @@ describe("the room scene", () => {
     const scene = buildRoomScene({ layout: live, placed: placeThings(live), youId: "" });
     const oak = new Set(meshes(scene.root).filter((m) => (m.material as THREE.Material).userData.surface?.kind === "wood_grain"
       && (m.material as THREE.MeshStandardMaterial).userData.surface.feature_m === 0.00201).map((m) => m.material));
-    // The floor, and the sofa's four oak legs (one look of their own).
-    expect(oak.size).toBe(2);
+    // The floor (oak finish, #B5956E satin) and the sofa's four oak legs (oak's measured look, #B5956E satin) are
+    // one look with one surface, so one material.
+    expect(oak.size).toBe(1);
     disposeRoomScene(scene);
   });
 
