@@ -162,7 +162,11 @@ export function moveThingLights(root: THREE.Object3D, thingId: string, delta: TH
   }
 }
 
-/** How many times the room's light is bounced off its own surfaces: captures of the environment, and passes of the probe grid's bake (`roomBounce.ts`). */
+/**
+ * How many times the captured environment is bounced off the room's own surfaces before the probe grid is baked. It
+ * lights the room only until the bake (`roomBounce.ts`, BAKE_PASSES) finishes, and each capture is a full cube render
+ * taken at once on entering the room, so it stays at two.
+ */
 export const BOUNCES = 2;
 
 /**

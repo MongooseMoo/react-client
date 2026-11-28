@@ -125,8 +125,9 @@ and spot lights candela, a pixel luminance in cd/m^2):
   walls and ceiling do not shut the sun and sky out of a room the server says they reach.
 - Up to four lights cast shadows: those giving most light at the room's centre.
 - Light bouncing off the room, varying across it: a grid of irradiance probes about 0.5 m apart (at most
-  800, spaced wider in a large room) over the room's inside, each seeing the room lit as above, baked in two
-  passes (direct light, then a second bounce), so a red sofa tints the wall beside it, the floor under a table
+  800, spaced wider in a large room) over the room's inside, each seeing the room lit as above, baked in six
+  passes (direct light, then each pass one more bounce, until under 2% of the light that keeps bouncing is
+  left out; in the Living Room it comes within 5% of the game's own interreflected lux), so a red sofa tints the wall beside it, the floor under a table
   is dimmer than the open floor, and a person in a dark corner is dark. People are left out of the bake and
   lit by it; a probe that falls inside a solid thing captures from just outside its nearest open face. Baked
   when the room is built (a light, finish, exit or fixed thing changed), never when someone moves, over the
