@@ -5,16 +5,20 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import type { LayoutVector } from "../gmcp/Room";
+import { ChromaticAdaptationShader, isIdentity } from "./chromaticAdaptation";
 import { blurSigmaPx, NightVisionShader } from "./nightVision";
 
 /**
  * How every 3D room picture is drawn after its scene (Dollhouse, Your eyes and the layout preview): the scene in linear
  * light into a 4-sample half-float target (edges keep their anti-aliasing), contact shadow (`ContactShadowPass`), the
+ * eye's adaptation to the colour of the room's light (`chromaticAdaptation.ts`, skipped when it changes nothing), the
  * night-vision step when the room is below photopic, then `OutputPass`, which applies the renderer's tone mapping
  * (AgX) and the sRGB transfer once, at the end. The scene is stored pre-exposed (its lights and glows already carry the
  * room's exposure, `buildRoomScene`), so the renderer's exposure stays 1 and no value overflows the half-float target. Drawn straight to the screen, three would apply
  * the same AgX and sRGB inside each material's shader; into a target it skips both, so the picture is the same apart
- * from the contact shadow. A frame is drawn only when the caller calls `render` (the views draw on change).
+ * from the contact shadow and the adaptation. Adaptation comes before night vision: it is the cones' adjustment to the
+ * light's colour, and the rods' blue shift in a dim room (`nightVision.ts`) then acts on what the adapted cones see,
+ * as Jensen et al. apply it to the photopic colour. A frame is drawn only when the caller calls `render` (the views draw on change).
  */
 
 /** Share of the room's smallest side that the contact shadow reaches (`contactShadowRadius`). */
@@ -103,12 +107,14 @@ export function hideNonOccluders(scene: THREE.Object3D): THREE.Object3D[] {
 export interface RoomPost {
   composer: EffectComposer;
   contactShadow: ContactShadowPass;
+  adaptation: ShaderPass;
   night: ShaderPass;
   /**
-   * Sets the contact shadow's reach for a room of `size` (metres), whether it is drawn through night vision, and the
-   * room's pre-exposure (`RoomScene.exposure`), which night vision divides out to judge luminance.
+   * Sets the contact shadow's reach for a room of `size` (metres), the eye's adaptation to its light (linear sRGB
+   * matrix, `roomAdaptation`), whether it is drawn through night vision, and the room's pre-exposure
+   * (`RoomScene.exposure`), which night vision divides out to judge luminance.
    */
-  setRoom: (size: LayoutVector, nightVision: boolean, exposure: number) => void;
+  setRoom: (size: LayoutVector, adaptation: THREE.Matrix3, nightVision: boolean, exposure: number) => void;
   /** Drawing size in CSS pixels; the composer multiplies by the renderer's pixel ratio. */
   setSize: (width: number, height: number) => void;
   /** Draws one frame of `scene` through `camera` to the canvas. */
@@ -125,6 +131,9 @@ export function roomPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, came
   const contactShadow = new ContactShadowPass(scene, camera, size.x, size.y, renderer.getPixelRatio());
   contactShadow.output = GTAOPass.OUTPUT.Default;
   composer.addPass(contactShadow);
+  const adaptation = new ShaderPass(ChromaticAdaptationShader);
+  adaptation.enabled = false;
+  composer.addPass(adaptation);
   const night = new ShaderPass(NightVisionShader);
   night.enabled = false;
   composer.addPass(night);
@@ -132,9 +141,12 @@ export function roomPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, came
   return {
     composer,
     contactShadow,
+    adaptation,
     night,
-    setRoom(roomSize, nightVision, exposure) {
+    setRoom(roomSize, matrix, nightVision, exposure) {
       contactShadow.updateGtaoMaterial(contactShadowSettings(roomSize));
+      adaptation.uniforms.adaptation.value.copy(matrix);
+      adaptation.enabled = !isIdentity(matrix);
       night.enabled = nightVision;
       night.uniforms.exposure.value = exposure;
     },

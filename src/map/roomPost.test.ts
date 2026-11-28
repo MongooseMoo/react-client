@@ -58,14 +58,15 @@ describe("the contact shadow's reach", () => {
 });
 
 describe("the post steps every 3D room picture is drawn through", () => {
-  it("draws the scene into a multisampled half-float target, then contact shadow, night vision, tone mapping", () => {
+  it("draws the scene into a multisampled half-float target, then contact shadow, adaptation, night vision, tone mapping", () => {
     const { p } = post();
-    const [scene, ao, night, output] = p.composer.passes;
-    expect(p.composer.passes).toHaveLength(4);
+    const [scene, ao, adaptation, night, output] = p.composer.passes;
+    expect(p.composer.passes).toHaveLength(5);
     expect(scene).toBeInstanceOf(RenderPass);
     expect(ao).toBeInstanceOf(ContactShadowPass);
     expect(ao).toBe(p.contactShadow);
     expect((ao as GTAOPass).output).toBe(GTAOPass.OUTPUT.Default);
+    expect(adaptation).toBe(p.adaptation);
     expect(night).toBeInstanceOf(ShaderPass);
     expect(night).toBe(p.night);
     // Tone mapping and the sRGB transfer happen once, here, from the renderer's settings.
@@ -80,13 +81,25 @@ describe("the post steps every 3D room picture is drawn through", () => {
   it("sets the reach for the room's size and turns night vision on only for a room that needs it", () => {
     const { p } = post();
     expect(p.night.enabled).toBe(false);
-    p.setRoom([6, 5, 3], false);
+    p.setRoom([6, 5, 3], new THREE.Matrix3(), false, 1);
     expect(p.contactShadow.gtaoMaterial.uniforms.radius.value).toBeCloseTo(0.45, 6);
     expect(p.contactShadow.gtaoMaterial.uniforms.thickness.value).toBeCloseTo(0.45, 6);
     expect(p.contactShadow.gtaoMaterial.defines.SAMPLES).toBe(16);
-    p.setRoom([3, 3, 2.4], true);
+    p.setRoom([3, 3, 2.4], new THREE.Matrix3(), true, 1);
     expect(p.contactShadow.gtaoMaterial.uniforms.radius.value).toBeCloseTo(0.36, 6);
     expect(p.night.enabled).toBe(true);
+    p.dispose();
+  });
+
+  it("applies the room's adaptation only when it changes the colours", () => {
+    const { p } = post();
+    expect(p.adaptation.enabled).toBe(false);
+    const warm = new THREE.Matrix3().set(0.9, 0, 0, 0, 1, 0, 0, 0, 1.4);
+    p.setRoom([4, 4, 2.5], warm, false, 1);
+    expect(p.adaptation.enabled).toBe(true);
+    expect(p.adaptation.uniforms.adaptation.value.equals(warm)).toBe(true);
+    p.setRoom([4, 4, 2.5], new THREE.Matrix3(), false, 1);
+    expect(p.adaptation.enabled).toBe(false);
     p.dispose();
   });
 
@@ -107,7 +120,7 @@ describe("the post steps every 3D room picture is drawn through", () => {
     const draw = vi.spyOn(p.composer, "render").mockImplementation(() => {});
     p.render();
     expect(p.night.uniforms.sigma0.value).toBe(0);
-    p.setRoom([4, 4, 2.5], true);
+    p.setRoom([4, 4, 2.5], new THREE.Matrix3(), true, 1);
     p.render();
     expect(p.night.uniforms.sigma0.value).toBeCloseTo(blurSigmaPx(camera.fov, renderer.domElement.height), 9);
     expect(p.night.uniforms.texel.value.toArray()).toEqual([1 / 800, 1 / 600]);
