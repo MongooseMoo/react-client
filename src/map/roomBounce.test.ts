@@ -11,8 +11,8 @@ vi.mock("./roomLighting", async (original) => ({
   captureRoomLight: vi.fn(() => new THREE.Texture()),
 }));
 
-const { BAKE_FRAME_MS, lightRoom, MAX_PROBES, PROBE_CLEARANCE, probeCounts, relocateProbe, RoomProbeGrid, solidBoxes, stageForCapture } = await import("./roomBounce");
-const { BOUNCES, captureRoomLight } = await import("./roomLighting");
+const { BAKE_FRAME_MS, BAKE_PASSES, lightRoom, MAX_PROBES, PROBE_CLEARANCE, probeCounts, relocateProbe, RoomProbeGrid, solidBoxes, stageForCapture } = await import("./roomBounce");
+const { captureRoomLight } = await import("./roomLighting");
 
 const litRoom = () => {
   const layout = livingRoomLayout();
@@ -164,7 +164,7 @@ describe("baking over frames", () => {
     while (steps[0]()) frames++;
     const stats = await light.baked;
     const total = light.grid.resolution.x * light.grid.resolution.y * light.grid.resolution.z;
-    for (let pass = 0; pass < BOUNCES; pass++) {
+    for (let pass = 0; pass < BAKE_PASSES; pass++) {
       const ranges = calls.filter((c) => c.pass === pass);
       expect(ranges[0].start).toBe(0);
       ranges.forEach((r, i) => { if (i > 0) expect(r.start).toBe(ranges[i - 1].start + ranges[i - 1].count); });
@@ -179,7 +179,7 @@ describe("baking over frames", () => {
     expect(captureRoomLight).toHaveBeenCalledTimes(2);
     // The recapture starts from the first environment, one pass.
     expect(vi.mocked(captureRoomLight).mock.calls[1].slice(4, 5)).toEqual([1]);
-    expect(stats).toMatchObject({ probes: total, passes: BOUNCES, frames: frames + 1 });
+    expect(stats).toMatchObject({ probes: total, passes: BAKE_PASSES, frames: frames + 1 });
     expect(bake).toHaveBeenCalledTimes(calls.length);
     light.dispose();
     expect(light.grid.parent).toBeNull();
