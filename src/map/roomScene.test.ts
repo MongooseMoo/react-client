@@ -243,6 +243,8 @@ describe("buildRoomScene", () => {
     const fill = lights[0] as THREE.HemisphereLight;
     expect(fill.intensity).toBe(FILL_LUX);
     expect(fill.color.getHex()).toBe(0xffffff);
+    // Nothing from below: what the floor sends back up is in the bounce light (`roomBounce.ts`), not counted again.
+    expect(fill.groundColor.getHex()).toBe(0x000000);
     expect(fill.castShadow).toBe(false);
     // Nothing mirrors an environment until the room's own light is captured (`captureRoomLight`).
     const materials = new Set<THREE.Material>();

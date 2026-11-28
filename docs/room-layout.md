@@ -95,8 +95,8 @@ All light is in physical units. Lengths are metres in the room's frame; directio
 A malformed `light` is treated as not sent; a malformed `sky` is dropped and `lux` kept.
 
 **When the server sends no `light`** (as before these fields existed) the 3D views draw the room with
-a neutral fill from no direction, 100 lux on an upward face and 30 lux on a downward one, casting no
-shadow, and nothing else: no sun, sky or lamp is invented, and the Room tab
+a neutral fill from above, 100 lux on an upward face and none from below (what the floor sends back up is in
+the bounce light), casting no shadow, and nothing else: no sun, sky or lamp is invented, and the Room tab
 says nothing about light. Things that send a `light` are still drawn as lights.
 
 How the 3D views draw it (three.js r187, whose lights take these units: directional lights lux, point
@@ -120,9 +120,15 @@ and spot lights candela, a pixel luminance in cd/m^2):
   sun below it is drawn at elevation 0, as dark as `diffuse_lux` says. The wire gives no windows, so
   walls and ceiling do not shut the sun and sky out of a room the server says they reach.
 - Up to four lights cast shadows: those giving most light at the room's centre.
-- Light bouncing off the room: the room seen from its middle, lit as above, is captured twice into the
-  surroundings every surface is lit by and reflects, so a lamp lights the ceiling above its shade and
-  metal shows the room it is in.
+- Light bouncing off the room, varying across it: a grid of irradiance probes about 0.5 m apart (at most
+  800, spaced wider in a large room) over the room's inside, each seeing the room lit as above, baked in two
+  passes (direct light, then a second bounce), so a red sofa tints the wall beside it, the floor under a table
+  is dimmer than the open floor, and a person in a dark corner is dark. People are left out of the bake and
+  lit by it; a probe that falls inside a solid thing captures from just outside its nearest open face. Baked
+  when the room is built (a light, finish, exit or fixed thing changed), never when someone moves, over the
+  following frames a few milliseconds each; until it finishes, and on any surface outside the grid, the
+  surroundings below give the diffuse bounce instead. The room seen from its middle is also captured into
+  surroundings every surface reflects, so metal and gloss show the room they are in.
 - Contact shadow: corners, the floor round a thing's foot, under what stands on a table and under feet
   are darkened by ground-truth ambient occlusion (GTAO, three's `GTAOPass`, after Jimenez et al., "Practical Realtime Strategies for
   Accurate Indirect Occlusion"),
@@ -591,7 +597,8 @@ is taken the same way. The thing stands on the floor in the middle of an empty r
 The script writes `front.png`, `three-quarter.png`, `side.png`, `back.png` and `top.png` (960 by 720) into
 `<outdir>`: front from the south, side from the east, back from the north, top straight down with north up, each
 framing everything drawn, with the room's walls and ceiling left out and its floor, lights, materials and shadows
-kept. It is lit as "Light" above says: by the input's `light` and its things' `light`, else by the neutral fill,
+kept. It is lit as "Light" above says, bounce light included (baked with the walls and ceiling in place, and the
+line `bounce light: N probes ..., baked in ... ms` printed): by the input's `light` and its things' `light`, else by the neutral fill,
 which casts no shadow (give the input a `light`, and a thing with a `light`, to see one lit and shadowed). It prints a line per thing: `#1 sword: 4 parts, drawn`, or, when the client would not draw its parts (one part
 it cannot draw drops the whole list; see above), the decoder's reason, naming the first part it rejects by number and
 role:

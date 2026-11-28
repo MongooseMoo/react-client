@@ -2,7 +2,7 @@
  * The lights of a room in the 3D view, all from Room.Layout in physical units (`lightUnits.ts`): each thing's sent
  * light, the sun and Moon and the sky when daylight reaches the room, and the light bouncing off the room's own
  * surfaces (`captureRoomLight`). Nothing is invented: a room with no `light` on the wire gets only a neutral fill of
- * FILL_LUX from above (FILL_GROUND of it from below) so it stays readable.
+ * FILL_LUX from above so it stays readable (what the floor bounces back up is in the bounce light, `roomBounce.ts`).
  */
 import * as THREE from "three";
 import type { LayoutRoomLight, LayoutSkyBody, LayoutVector, RoomLayout } from "../gmcp/Room";
@@ -11,9 +11,6 @@ import type { PlacedThing } from "./roomLayout";
 import { kelvinColour } from "./lightColour";
 import { FILL_LUX, illuminanceAtCentre, type PlacedLight, placedLights, pointCandela, spotCandela } from "./lightUnits";
 import { skyDome, skyLook } from "./sky";
-
-/** The neutral fill's light on a downward face as a share of an upward face's: about what a floor bounces (the client's choice). */
-export const FILL_GROUND = 0.3;
 
 /** How many lights draw shadows: the strongest at the room's centre. Each point light's shadow is six renders. */
 export const MAX_SHADOW_LIGHTS = 4;
@@ -102,9 +99,9 @@ export function roomLights(layout: RoomLayout, placed: PlacedThing[]): RoomLight
   const objects: THREE.Object3D[] = [];
   const candidates: Array<{ light: THREE.Light; lux: number }> = [];
   if (!light) {
-    // Neutral, from no direction and casting no shadow: FILL_LUX on an upward face, FILL_GROUND of it on a downward
-    // one, so shapes read by how they face without any source being invented.
-    const fill = new THREE.HemisphereLight(0xffffff, new THREE.Color(FILL_GROUND, FILL_GROUND, FILL_GROUND), FILL_LUX);
+    // Neutral and casting no shadow: FILL_LUX on an upward face from the sky half, nothing from below, so shapes read by
+    // how they face without any source being invented. Light the floor sends back up is in the bounce light.
+    const fill = new THREE.HemisphereLight(0xffffff, 0x000000, FILL_LUX);
     fill.position.set(0, 0, 1);
     fill.name = "fill (no light sent)";
     objects.push(fill);
@@ -132,7 +129,7 @@ export function roomLights(layout: RoomLayout, placed: PlacedThing[]): RoomLight
     body(daylight.sun, "sun");
     body(daylight.moon, "moon");
     // The sky's light: `diffuse_lux` on a level surface in its colour, as three's hemisphere light gives an upward
-    // face. Nothing from below: light bounced off the floor is in the room's captured light (`captureRoomLight`).
+    // face. Nothing from below: light bounced off the floor is in the bounce light (`roomBounce.ts`).
     const hemisphere = new THREE.HemisphereLight(
       linear(kelvinColour(daylight.cct).map((c) => c * daylight.diffuse_lux) as Albedo),
       0x000000,
@@ -157,54 +154,40 @@ export function moveThingLights(root: THREE.Object3D, thingId: string, delta: TH
   }
 }
 
-/** Material marked by the scene as a sent light's glow (`userData.emitter`); dark while the room is captured. */
-const emitters = (root: THREE.Object3D) => {
-  const out = new Set<THREE.MeshStandardMaterial>();
-  root.traverse((o) => {
-    if (o instanceof THREE.Mesh && (o.material as THREE.Material).userData?.emitter) out.add(o.material as THREE.MeshStandardMaterial);
-  });
-  return out;
-};
-
-/** How many times the room's light is bounced off its own surfaces (each a capture with the last one applied). */
+/** How many times the room's light is bounced off its own surfaces: captures of the environment, and passes of the probe grid's bake (`roomBounce.ts`). */
 export const BOUNCES = 2;
 
 /**
  * Light bouncing off the room's own surfaces: the room as seen from its middle (lit by its real lights, the sky through
- * its doorways) captured into a prefiltered environment every surface is lit and mirrored by (radiance in cd/m^2,
- * `envMapIntensity` 1). Repeated BOUNCES times so light reaches a second surface. While capturing, what is not the room
- * is hidden (`hide`), as are the sun and Moon discs and each sent light's glow (both are already the lights themselves;
- * Frostbite p.73 notes captured emissives double-count). Returns the environment; the caller owns it.
+ * its doorways) captured into a prefiltered environment every surface is mirrored by (radiance in cd/m^2,
+ * `envMapIntensity` 1), and lit by where the probe grid does not reach (`roomBounce.ts`). Repeated `passes` times so
+ * light reaches a second surface, the first pass lit by `start` (none: direct light only). The caller sets the room as a
+ * capture sees it first (`stageForCapture`). Returns the new environment; the caller owns it, and still owns `start`.
  */
-export function captureRoomLight(renderer: THREE.WebGLRenderer, scene: THREE.Scene, root: THREE.Object3D, size: LayoutVector, hide: THREE.Object3D[]): THREE.Texture {
-  const was = hide.map((o) => o.visible);
-  for (const o of hide) o.visible = false;
-  const glows = [...emitters(root)];
-  const intensities = glows.map((m) => m.emissiveIntensity);
-  for (const m of glows) m.emissiveIntensity = 0;
-  const sky = root.getObjectByName("sky") as THREE.Mesh | undefined;
-  const skyMaterial = sky?.material as THREE.ShaderMaterial | undefined;
-  const discs = skyMaterial ? [skyMaterial.uniforms.sunRadiance.value.clone(), skyMaterial.uniforms.moonRadiance.value.clone()] : [];
-  if (skyMaterial) { skyMaterial.uniforms.sunRadiance.value.set(0, 0, 0); skyMaterial.uniforms.moonRadiance.value.set(0, 0, 0); }
+export function captureRoomLight(
+  renderer: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  root: THREE.Object3D,
+  size: LayoutVector,
+  passes = BOUNCES,
+  start: THREE.Texture | null = null,
+): THREE.Texture {
   const materials = new Set<THREE.MeshStandardMaterial>();
   root.traverse((o) => {
     if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) materials.add(o.material);
   });
   const pmrem = new THREE.PMREMGenerator(renderer);
   const at = new THREE.Vector3(0, 0, Math.min(size[2] / 2, 1.2));
-  let environment: THREE.Texture | null = null;
-  for (let i = 0; i < BOUNCES; i++) {
+  let environment: THREE.Texture | null = start;
+  for (let i = 0; i < passes; i++) {
     for (const m of materials) { m.envMap = environment; m.envMapIntensity = 1; m.needsUpdate = true; }
     renderer.shadowMap.needsUpdate = true;
     const next = pmrem.fromScene(scene, 0, 0.02, 400, { position: at, size: 256 }).texture;
-    environment?.dispose();
+    if (environment !== start) environment?.dispose();
     environment = next;
   }
   pmrem.dispose();
   for (const m of materials) { m.envMap = environment; m.envMapIntensity = 1; m.needsUpdate = true; }
-  glows.forEach((m, i) => { m.emissiveIntensity = intensities[i]; });
-  if (skyMaterial) { skyMaterial.uniforms.sunRadiance.value.copy(discs[0]); skyMaterial.uniforms.moonRadiance.value.copy(discs[1]); }
-  hide.forEach((o, i) => { o.visible = was[i]; });
   renderer.shadowMap.needsUpdate = true;
   return environment as THREE.Texture;
 }

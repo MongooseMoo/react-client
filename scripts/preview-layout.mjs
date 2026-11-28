@@ -7,7 +7,7 @@
 // box in metres and any other keys of a Room.Layout thing (name, material, a person's kind and appearance). Writes
 // <outdir>/<view>.png and prints, per thing, how many parts were sent and, when the client would not draw them, which
 // part the decoder rejects and why (one such part drops the thing's whole list), and why any worn or held thing on a
-// person or stand is not drawn. Exits 1 then, or on any error; 2 on
+// person or stand is not drawn, and how long the room's bounce light took to bake. Exits 1 then, or on any error; 2 on
 // a wrong command line. See docs/room-layout.md, "Previewing forms".
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -42,7 +42,7 @@ try {
   page.on('console', (message) => { if (message.type() === 'error') problems.push(`console: ${message.text()}`); });
   await page.goto(`${server.resolvedUrls.local[0]}src/preview/layoutPreview.html`);
   await page.waitForFunction(() => window.preview !== undefined, undefined, { timeout: 60000 });
-  const { things } = await page.evaluate((data) => window.preview.load(data), layout);
+  const { things, bounce } = await page.evaluate((data) => window.preview.load(data), layout);
   for (const thing of things) {
     if (thing.problem) {
       console.log(`${thing.id} ${thing.name}: ${thing.parts} parts, NOT DRAWN: ${thing.problem}`);
@@ -53,6 +53,7 @@ try {
       problems.push(`${thing.id} ${thing.name}: ${worn}`);
     }
   }
+  console.log(`bounce light: ${bounce.probes} probes (${bounce.counts.join(' x ')}), ${bounce.passes} passes, baked in ${Math.round(bounce.elapsedMs)} ms over ${bounce.frames} frames (busy ${Math.round(bounce.busyMs)} ms, longest frame ${Math.round(bounce.longestMs)} ms)`);
   const canvas = page.locator('canvas');
   for (const view of VIEWS) {
     await page.evaluate((name) => window.preview.view(name), view);
