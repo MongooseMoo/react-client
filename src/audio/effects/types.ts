@@ -7,6 +7,15 @@
 // cacophony lives entirely in `resolveEffect.ts`, so the same wire format could
 // drive a different audio engine. See `plans/mcmp-effects-design.md` §1, §4.
 
+/**
+ * One wire effect param: a number in real units, a mode word, or a list of
+ * numbers (reverb `decayTimes`: one T60 per octave band, 125 Hz to 16 kHz).
+ */
+export type EffectParamValue = number | string | readonly number[];
+
+/** An effect's wire params (and a per-effect preset's). */
+export type EffectParams = Record<string, EffectParamValue>;
+
 /** Reverb algorithm discriminator (protocol-level, NOT a `params` key). */
 export type ReverbAlgorithm = 'fdn' | 'plate';
 
@@ -73,8 +82,8 @@ export interface EffectSpec {
   algorithm?: string;
   /** Optional. Per-effect preset name; explicit `params` override preset values. */
   preset?: string;
-  /** Optional. Intent params (numbers) + mode strings (`waveform`, `curve`). */
-  params?: Record<string, number | string>;
+  /** Optional. Intent params (numbers, number lists) + mode strings (`waveform`, `curve`). */
+  params?: EffectParams;
   /** Optional. Mute without removing (P2 — keeps the automation target alive). */
   bypass?: boolean;
 }
@@ -125,6 +134,6 @@ export type ResolvedEffect =
   | {
       kind: 'worklet';
       factory: WorkletFactory;
-      /** cacophony factory options (string values allowed for mode params). */
-      options: Record<string, number | string>;
+      /** cacophony factory options (string values for mode params, lists for per-band values). */
+      options: EffectParams;
     };

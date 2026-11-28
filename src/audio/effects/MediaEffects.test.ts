@@ -255,11 +255,12 @@ describe('buildEffectsSupport', () => {
     expect(s.automation).toBe(true);
   });
 
-  it('advertises per-voice occlusion, which the installed Cacophony provides', () => {
-    expect(buildEffectsSupport()).toMatchObject({ occlusion: true });
+  it('advertises per-voice band gains, which the installed Cacophony provides', () => {
+    expect(buildEffectsSupport()).toMatchObject({ bandGains: true });
+    expect('occlusion' in buildEffectsSupport()).toBe(false);
   });
 
-  it('does not advertise occlusion for an engine whose voices lack setOcclusion', () => {
-    expect(buildEffectsSupport({ play: () => [] }).occlusion).toBe(false);
+  it('does not advertise band gains for an engine whose voices lack setBandGains', () => {
+    expect(buildEffectsSupport({ play: () => [] }).bandGains).toBe(false);
   });
 });

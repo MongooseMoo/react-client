@@ -16,6 +16,7 @@ import {
   BIQUAD_TYPES,
   type BiquadType,
   type DistortionCurve,
+  type EffectParams,
   type EffectSpec,
   type ResolvedEffect,
   type Waveform,
@@ -38,13 +39,13 @@ const BIQUAD_TYPE_SET: ReadonlySet<string> = new Set(BIQUAD_TYPES);
 const clamp = (value: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, value));
 
 /** Read a finite number from the merged params, or `undefined`. */
-function num(params: Record<string, number | string>, key: string): number | undefined {
+function num(params: EffectParams, key: string): number | undefined {
   const v = params[key];
   return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
 }
 
 /** Read a string from the merged params, or `undefined`. */
-function str(params: Record<string, number | string>, key: string): string | undefined {
+function str(params: EffectParams, key: string): string | undefined {
   const v = params[key];
   return typeof v === 'string' ? v : undefined;
 }
@@ -55,9 +56,9 @@ function str(params: Record<string, number | string>, key: string): string | und
  * is exactly the "unknown param ignored" degradation rule.
  */
 function mapNum(
-  params: Record<string, number | string>,
+  params: EffectParams,
   wireKey: string,
-  out: Record<string, number | string>,
+  out: EffectParams,
   outKey: string,
   lo: number,
   hi: number,
@@ -69,21 +70,34 @@ function mapNum(
 }
 
 /** Merge a per-effect preset (if any) under the explicit params (params win). */
-function mergedParams(spec: EffectSpec): Record<string, number | string> {
+function mergedParams(spec: EffectSpec): EffectParams {
   const preset =
     spec.preset !== undefined ? PER_EFFECT_PRESETS[spec.type]?.[spec.preset] : undefined;
   return { ...(preset ?? {}), ...(spec.params ?? {}) };
 }
 
-/** FDN reverb: the neutral vocabulary maps almost 1:1. */
-function resolveFdnReverb(p: Record<string, number | string>): Record<string, number> {
-  const o: Record<string, number | string> = {};
-  mapNum(p, 'decayTime', o, 'decayTime', 0.001, 20);
+/** Octave bands of an FDN reverb's `decayTimes` (125 Hz to 16 kHz), as Cacophony's FDN takes them. */
+const FDN_DECAY_BANDS = 8;
+
+/**
+ * FDN reverb: the neutral vocabulary maps 1:1. `decayTimes` is one T60 (s) per
+ * octave band, 125 Hz to 16 kHz, each clamped to the engine's 0.001..20 s; a
+ * list of any other length, or with a non-number, is ignored like any bad param.
+ */
+function resolveFdnReverb(p: EffectParams): EffectParams {
+  const o: EffectParams = {};
+  const decayTimes = p.decayTimes;
+  if (
+    Array.isArray(decayTimes) &&
+    decayTimes.length === FDN_DECAY_BANDS &&
+    decayTimes.every((t) => typeof t === 'number' && Number.isFinite(t))
+  ) {
+    o.decayTimes = decayTimes.map((t: number) => clamp(t, 0.001, 20));
+  }
   mapNum(p, 'preDelay', o, 'preDelay', 0, 1);
-  mapNum(p, 'damping', o, 'damping', 0, 1);
   mapNum(p, 'diffusion', o, 'diffusion', 0, 1);
   mapNum(p, 'mix', o, 'mix', 0, 1);
-  return o as Record<string, number>;
+  return o;
 }
 
 /**
@@ -93,7 +107,7 @@ function resolveFdnReverb(p: Record<string, number | string>): Record<string, nu
  *   decayTime(s) → normalized `decay`;  diffusion → inputDiffusion1/2.
  */
 function resolvePlateReverb(
-  p: Record<string, number | string>,
+  p: EffectParams,
   sampleRate: number,
 ): Record<string, number> {
   const o: Record<string, number> = {};
@@ -107,7 +121,14 @@ function resolvePlateReverb(
     o.wet = wet;
     o.dry = 1 - wet;
   }
-  const decayTime = num(p, 'decayTime');
+  // The plate has one decay time. Without its own, it takes the 1 kHz band of
+  // an FDN-style `decayTimes` (as the per-effect reverb presets carry).
+  const decayTimes = p.decayTimes;
+  const decayTime =
+    num(p, 'decayTime') ??
+    (Array.isArray(decayTimes) && decayTimes.length === 8 && Number.isFinite(decayTimes[3])
+      ? decayTimes[3]
+      : undefined);
   if (decayTime !== undefined) {
     // Monotonic T60(s) → 0..1 decay coefficient. Documented approximation: a
     // longer tail maps toward (but never reaches) full regeneration.
@@ -127,7 +148,7 @@ function resolvePlateReverb(
 }
 
 /** Shared modulated-delay family mapping (delay/chorus/flanger/vibrato/doubling). */
-function resolveModulatedDelay(p: Record<string, number | string>): Record<string, number> {
+function resolveModulatedDelay(p: EffectParams): Record<string, number> {
   const o: Record<string, number> = {};
   mapNum(p, 'delayTime', o, 'delayTime', 0, 1000);
   mapNum(p, 'depth', o, 'depth', 0, 50);
@@ -142,7 +163,7 @@ function resolveModulatedDelay(p: Record<string, number | string>): Record<strin
   return o;
 }
 
-function resolvePhaser(p: Record<string, number | string>): Record<string, number> {
+function resolvePhaser(p: EffectParams): Record<string, number> {
   const o: Record<string, number> = {};
   mapNum(p, 'frequency', o, 'frequency', 20, 10000);
   mapNum(p, 'rate', o, 'rate', 0, 20);
@@ -153,7 +174,7 @@ function resolvePhaser(p: Record<string, number | string>): Record<string, numbe
   return o;
 }
 
-function resolveTremolo(p: Record<string, number | string>): Record<string, number | string> {
+function resolveTremolo(p: EffectParams): Record<string, number | string> {
   const o: Record<string, number | string> = {};
   mapNum(p, 'rate', o, 'rate', 0, 20);
   mapNum(p, 'depth', o, 'depth', 0, 1);
@@ -165,14 +186,14 @@ function resolveTremolo(p: Record<string, number | string>): Record<string, numb
   return o;
 }
 
-function resolveAutoPan(p: Record<string, number | string>): Record<string, number> {
+function resolveAutoPan(p: EffectParams): Record<string, number> {
   const o: Record<string, number> = {};
   mapNum(p, 'rate', o, 'rate', 0, 20);
   mapNum(p, 'depth', o, 'depth', 0, 1);
   return o;
 }
 
-function resolveDistortion(p: Record<string, number | string>): Record<string, number | string> {
+function resolveDistortion(p: EffectParams): Record<string, number | string> {
   const o: Record<string, number | string> = {};
   mapNum(p, 'drive', o, 'drive', 0, 100);
   mapNum(p, 'mix', o, 'mix', 0, 1);
@@ -185,7 +206,7 @@ function resolveDistortion(p: Record<string, number | string>): Record<string, n
 }
 
 function resolveDynamics(
-  p: Record<string, number | string>,
+  p: EffectParams,
   factory: 'createCompressor' | 'createLimiter' | 'createGate',
 ): Record<string, number> {
   const o: Record<string, number> = {};
@@ -203,7 +224,7 @@ function resolveDynamics(
   return o;
 }
 
-function resolveBiquad(type: BiquadType, p: Record<string, number | string>): ResolvedEffect {
+function resolveBiquad(type: BiquadType, p: EffectParams): ResolvedEffect {
   const options: { type: BiquadType; frequency?: number; Q?: number; gain?: number } = { type };
   const frequency = num(p, 'frequency');
   if (frequency !== undefined) {

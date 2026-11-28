@@ -43,18 +43,25 @@ import { GMCPClientSpatial } from './Spatial';
 
 type MockCacophony = ConstructorParameters<typeof MediaService>[0];
 
+/** Band gains of a door letting through 1 - x of every band (x = 0 is unity, x = 1 silence). */
+const door = (x: number) => Array<number>(8).fill(1 - x);
+
 type MockPlayback = {
   connect: ReturnType<typeof vi.fn>;
   /** Playhead in seconds into the sound (its region, if it has one); unset = not reported. */
   currentTime?: number;
   disconnect: ReturnType<typeof vi.fn>;
   duration: number;
-  /** The last requested amount, as Cacophony's `Playback.occlusion` reports it. */
-  occlusion: number;
+  /** The last requested gains, as Cacophony's `Playback.bandGains` reports them. */
+  bandGains: readonly number[];
   play: ReturnType<typeof vi.fn>;
   seek: ReturnType<typeof vi.fn>;
-  /** Optional so a test can remove it to model an engine without the occlusion stage. */
-  setOcclusion?: ReturnType<typeof vi.fn>;
+  /** Optional so a test can remove it to model an engine without the band-gain stage. */
+  setBandGains?: ReturnType<typeof vi.fn>;
+  setPlaybackRate: ReturnType<typeof vi.fn>;
+  /** The last requested early-reflection images, as Cacophony's `Playback.reflections` reports them. */
+  reflections: readonly unknown[];
+  setReflections: ReturnType<typeof vi.fn>;
   stereoPan: number;
 };
 
@@ -95,14 +102,19 @@ function createMockSound(url: string): MockSound {
     connect: vi.fn(),
     disconnect: vi.fn(),
     duration: 5,
-    occlusion: 0,
+    bandGains: [1, 1, 1, 1, 1, 1, 1, 1],
     play: vi.fn(() => {
       sound.isPlaying = true;
       return [playback];
     }),
     seek: vi.fn(),
-    setOcclusion: vi.fn((amount: number) => {
-      playback.occlusion = amount;
+    setBandGains: vi.fn((gains: readonly number[]) => {
+      playback.bandGains = gains;
+    }),
+    setPlaybackRate: vi.fn(),
+    reflections: [],
+    setReflections: vi.fn((images: readonly unknown[]) => {
+      playback.reflections = images;
     }),
     stereoPan: 0,
   };
@@ -2027,15 +2039,9 @@ describe('GMCPClientMedia', () => {
       expect(sound.seek).not.toHaveBeenCalled();
     });
 
-    it('applies gainDb as a gain multiplier and pitchSemitones as rate before the voice starts', async () => {
+    it('applies gainDb as a gain multiplier and pitchSemitones as rate before the voice starts, then glides it', async () => {
       const sound = createMockSound('https://media.example/bell.ogg');
       mockCreateSound.mockResolvedValue(sound);
-      let rateAtStart = 0;
-      sound.voice.play.mockImplementationOnce(() => {
-        rateAtStart = sound.playbackRate;
-        sound.isPlaying = true;
-        return [sound.voice];
-      });
 
       await handler.handlePlay({
         key: 'bell',
@@ -2046,11 +2052,24 @@ describe('GMCPClientMedia', () => {
         pitchSemitones: 12,
       } as GMCPMessageClientMediaPlay);
 
-      expect(rateAtStart).toBe(2);
+      // Set at once (no glide) on the voice before its first sample. (The mock
+      // Sound lists its voice before preplay, so the state pass sets it too.)
+      expect(sound.voice.setPlaybackRate.mock.calls).toEqual([
+        [2, 0],
+        [2, 0],
+      ]);
+      expect(sound.voice.setPlaybackRate.mock.invocationCallOrder[1]).toBeLessThan(
+        sound.voice.play.mock.invocationCallOrder[0],
+      );
       expect(sound.volume).toBeCloseTo(0.5 * 1.9952623149688795, 9);
 
+      // A live voice glides (a Doppler shift), and the Sound's own rate is left alone.
       handler.handleUpdate({ key: 'bell', pitchSemitones: -12 } as GMCPMessageClientMediaUpdate);
-      expect(sound.playbackRate).toBe(0.5);
+      expect(sound.voice.setPlaybackRate.mock.calls.at(-1)).toEqual([0.5, 150]);
+      // The same pitch again makes no engine call.
+      handler.handleUpdate({ key: 'bell', pitchSemitones: -12 } as GMCPMessageClientMediaUpdate);
+      expect(sound.voice.setPlaybackRate).toHaveBeenCalledTimes(3);
+      expect(sound.playbackRate).toBe(1);
       expect(sound.voice.play).toHaveBeenCalledOnce();
     });
 
@@ -2353,7 +2372,7 @@ describe('GMCPClientMedia', () => {
     });
   });
 
-  describe('per-voice occlusion', () => {
+  describe('per-voice band gains', () => {
     const tone = {
       key: 's4894767',
       name: 'fixture/tone.m4a',
@@ -2378,12 +2397,12 @@ describe('GMCPClientMedia', () => {
       return sound;
     }
 
-    function occlusionCalls(sound: MockSound): unknown[][] {
-      return sound.voice.setOcclusion?.mock.calls ?? [];
+    function bandGainCalls(sound: MockSound): unknown[][] {
+      return sound.voice.setBandGains?.mock.calls ?? [];
     }
 
-    function expectOccludedBeforeStart(sound: MockSound): void {
-      expect(sound.voice.setOcclusion?.mock.invocationCallOrder[0]).toBeLessThan(
+    function expectFilteredBeforeStart(sound: MockSound): void {
+      expect(sound.voice.setBandGains?.mock.invocationCallOrder[0]).toBeLessThan(
         sound.voice.play.mock.invocationCallOrder[0],
       );
     }
@@ -2392,87 +2411,87 @@ describe('GMCPClientMedia', () => {
       ['stereo', {}],
       ['HRTF', { is3d: true, position: [2, 2, 1] }],
     ])('with %s panning', (panType, spatial) => {
-      it('occludes a new voice from its first sample', async () => {
-        const sound = await playTone({ ...spatial, occlusion: 0.8 });
+      it('filters a new voice from its first sample', async () => {
+        const sound = await playTone({ ...spatial, bandGains: door(0.8) });
 
         expect(sound.panType).toBe(panType);
-        expect(occlusionCalls(sound)).toEqual([[0.8, 0]]);
-        expect(sound.voice.occlusion).toBe(0.8);
-        expectOccludedBeforeStart(sound);
+        expect(bandGainCalls(sound)).toEqual([[door(0.8), 0]]);
+        expect(sound.voice.bandGains).toEqual(door(0.8));
+        expectFilteredBeforeStart(sound);
       });
 
-      it('glides to the amount an Update carries', async () => {
-        const sound = await playTone({ ...spatial, occlusion: 0.8 });
+      it('glides to the gains an Update carries', async () => {
+        const sound = await playTone({ ...spatial, bandGains: door(0.8) });
 
-        handler.receiveRegisteredMessage('Update', { key: tone.key, occlusion: 0.2 });
+        handler.receiveRegisteredMessage('Update', { key: tone.key, bandGains: door(0.2) });
 
-        expect(occlusionCalls(sound)).toEqual([
-          [0.8, 0],
-          [0.2, 150],
+        expect(bandGainCalls(sound)).toEqual([
+          [door(0.8), 0],
+          [door(0.2), 150],
         ]);
         expect(sound.voice.play).toHaveBeenCalledOnce();
       });
 
-      it('leaves the amount alone on an Update without the field', async () => {
-        const sound = await playTone({ ...spatial, occlusion: 0.8 });
+      it('leaves the gains alone on an Update without the field', async () => {
+        const sound = await playTone({ ...spatial, bandGains: door(0.8) });
 
         handler.receiveRegisteredMessage('Update', { key: tone.key, volume: 25 });
 
-        expect(occlusionCalls(sound)).toEqual([[0.8, 0]]);
-        expect(sound.voice.occlusion).toBe(0.8);
+        expect(bandGainCalls(sound)).toEqual([[door(0.8), 0]]);
+        expect(sound.voice.bandGains).toEqual(door(0.8));
       });
 
       it('glides, without restarting, on a Play that keeps the voice', async () => {
-        const sound = await playTone({ ...spatial, occlusion: 0.8 });
+        const sound = await playTone({ ...spatial, bandGains: door(0.8) });
 
-        handler.receiveRegisteredMessage('Play', { ...tone, ...spatial, occlusion: 0.3 });
-        await vi.waitFor(() => expect(occlusionCalls(sound)).toHaveLength(2));
-        // A further Play naming the amount the voice already has makes no engine call.
+        handler.receiveRegisteredMessage('Play', { ...tone, ...spatial, bandGains: door(0.3) });
+        await vi.waitFor(() => expect(bandGainCalls(sound)).toHaveLength(2));
+        // A further Play naming the gains the voice already has makes no engine call.
         await client.media.play({
           ...tone,
           ...spatial,
-          occlusion: 0.3,
+          bandGains: door(0.3),
         } as GMCPMessageClientMediaPlay);
 
-        expect(occlusionCalls(sound)).toEqual([
-          [0.8, 0],
-          [0.3, 150],
+        expect(bandGainCalls(sound)).toEqual([
+          [door(0.8), 0],
+          [door(0.3), 150],
         ]);
-        expect(sound.voice.occlusion).toBe(0.3);
+        expect(sound.voice.bandGains).toEqual(door(0.3));
         expect(sound.voice.play).toHaveBeenCalledOnce();
         expect(sound.voice.seek).not.toHaveBeenCalled();
         expect(mockCreateSound).toHaveBeenCalledOnce();
         expect(handler.sounds[tone.key]).toBe(sound);
       });
 
-      it('glides a kept voice to clear on a Play without the field (a Play is full state)', async () => {
-        const sound = await playTone({ ...spatial, occlusion: 0.8 });
+      it('glides a kept voice to unity on a Play without the field (a Play is full state)', async () => {
+        const sound = await playTone({ ...spatial, bandGains: door(0.8) });
 
         // The listener walked through the door: the same key, re-Played direct.
         await client.media.play({ ...tone, ...spatial } as GMCPMessageClientMediaPlay);
 
-        expect(occlusionCalls(sound)).toEqual([
-          [0.8, 0],
-          [0, 150],
+        expect(bandGainCalls(sound)).toEqual([
+          [door(0.8), 0],
+          [door(0), 150],
         ]);
-        expect(sound.voice.occlusion).toBe(0);
+        expect(sound.voice.bandGains).toEqual(door(0));
         expect(sound.voice.play).toHaveBeenCalledOnce();
         expect(sound.voice.seek).not.toHaveBeenCalled();
         expect(mockCreateSound).toHaveBeenCalledOnce();
       });
 
-      it('makes no engine call when a clear kept voice is re-Played without the field', async () => {
+      it('makes no engine call when an unfiltered kept voice is re-Played without the field', async () => {
         const sound = await playTone(spatial);
 
         await client.media.play({ ...tone, ...spatial } as GMCPMessageClientMediaPlay);
 
-        expect(occlusionCalls(sound)).toEqual([]);
+        expect(bandGainCalls(sound)).toEqual([]);
         expect(sound.voice.play).toHaveBeenCalledOnce();
         expect(mockCreateSound).toHaveBeenCalledOnce();
       });
     });
 
-    it('starts clear when a Play without the field supersedes an occluded Play still waiting to start', async () => {
+    it('starts unfiltered when a Play without the field supersedes a filtered Play still waiting to start', async () => {
       let release: () => void = () => undefined;
       const gate = new Promise<void>((resolve) => {
         release = resolve;
@@ -2495,7 +2514,7 @@ describe('GMCPClientMedia', () => {
       const first = client.media.play({
         ...tone,
         chain: 'workshop',
-        occlusion: 0.8,
+        bandGains: door(0.8),
       } as GMCPMessageClientMediaPlay);
       await vi.waitFor(() => expect(handler.sounds[tone.key]).toBe(sound));
       await client.media.play({ ...tone } as GMCPMessageClientMediaPlay);
@@ -2504,30 +2523,30 @@ describe('GMCPClientMedia', () => {
 
       expect(mockCreateSound).toHaveBeenCalledOnce();
       expect(sound.voice.play).toHaveBeenCalledOnce();
-      expect(occlusionCalls(sound)).toEqual([]);
+      expect(bandGainCalls(sound)).toEqual([]);
     });
 
-    it('starts a new voice clear when the Play carries no amount', async () => {
+    it('starts a new voice unfiltered when the Play carries no gains', async () => {
       const sound = await playTone();
 
-      expect(occlusionCalls(sound)).toEqual([]);
-      expect(sound.voice.occlusion).toBe(0);
+      expect(bandGainCalls(sound)).toEqual([]);
+      expect(sound.voice.bandGains).toEqual(door(0));
     });
 
-    it('occludes a clear voice when an Update first names an amount, and clears it at 0', async () => {
+    it('filters an unfiltered voice when an Update first names gains, and returns it to unity', async () => {
       const sound = await playTone();
 
-      handler.receiveRegisteredMessage('Update', { key: tone.key, occlusion: 1 });
-      handler.receiveRegisteredMessage('Update', { key: tone.key, occlusion: 0 });
+      handler.receiveRegisteredMessage('Update', { key: tone.key, bandGains: door(1) });
+      handler.receiveRegisteredMessage('Update', { key: tone.key, bandGains: door(0) });
 
-      expect(occlusionCalls(sound)).toEqual([
-        [1, 150],
-        [0, 150],
+      expect(bandGainCalls(sound)).toEqual([
+        [door(1), 150],
+        [door(0), 150],
       ]);
     });
 
-    it('starts a replacement voice for the same key clear unless its Play says otherwise', async () => {
-      const first = await playTone({ occlusion: 0.8 });
+    it('starts a replacement voice for the same key unfiltered unless its Play says otherwise', async () => {
+      const first = await playTone({ bandGains: door(0.8) });
       const second = createMockSound('https://mongoose.world/sounds/fixture/other.m4a');
       mockCreateSound.mockResolvedValue(second);
 
@@ -2535,17 +2554,17 @@ describe('GMCPClientMedia', () => {
       await vi.waitFor(() => expect(second.voice.play).toHaveBeenCalledOnce());
 
       expect(first.cleanup).toHaveBeenCalledOnce();
-      expect(occlusionCalls(second)).toEqual([]);
+      expect(bandGainCalls(second)).toEqual([]);
     });
 
-    it('keeps its amount through named-chain routing and a replaced chain', async () => {
+    it('keeps its gains through named-chain routing and a replaced chain', async () => {
       await client.media.setChain({ id: 'workshop', effects: [lowpass('muffle', 400)] });
-      const sound = await playTone({ chain: 'workshop', occlusion: 0.6 });
+      const sound = await playTone({ chain: 'workshop', bandGains: door(0.6) });
       expect(sound.routeTo).toHaveBeenCalledWith('workshop');
-      expectOccludedBeforeStart(sound);
+      expectFilteredBeforeStart(sound);
 
       // The chain is redefined under the voice, then the voice is re-pointed
-      // and given inline effects: none of it carries or implies an amount.
+      // and given inline effects: none of it carries or implies band gains.
       await client.media.setChain({ id: 'workshop', effects: [lowpass('muffle', 2000)] });
       await client.media.setChain({ id: 'cave', effects: [lowpass('dark', 900)] });
       handler.receiveRegisteredMessage('Update', { key: tone.key, chain: 'cave', send: 0.3 });
@@ -2559,17 +2578,17 @@ describe('GMCPClientMedia', () => {
       );
       client.media.removeChain('cave');
 
-      expect(occlusionCalls(sound)).toEqual([[0.6, 0]]);
-      expect(sound.voice.occlusion).toBe(0.6);
+      expect(bandGainCalls(sound)).toEqual([[door(0.6), 0]]);
+      expect(sound.voice.bandGains).toEqual(door(0.6));
 
-      handler.receiveRegisteredMessage('Update', { key: tone.key, occlusion: 0.1 });
-      expect(occlusionCalls(sound)).toEqual([
-        [0.6, 0],
-        [0.1, 150],
+      handler.receiveRegisteredMessage('Update', { key: tone.key, bandGains: door(0.1) });
+      expect(bandGainCalls(sound)).toEqual([
+        [door(0.6), 0],
+        [door(0.1), 150],
       ]);
     });
 
-    it('carries the current amount onto the voice a moved segment rebuilds', async () => {
+    it('carries the current gains onto the voice a moved segment rebuilds', async () => {
       const segmentSound = (duration: number) => {
         const base = createMockSound('rain.ogg');
         base.buffer = { duration: 10 };
@@ -2589,13 +2608,13 @@ describe('GMCPClientMedia', () => {
         start: 2000,
         type: 'sound',
         volume: 50,
-        occlusion: 0.8,
+        bandGains: door(0.8),
       } as GMCPMessageClientMediaPlay);
-      // The door moved after the Play: 0.4 is the amount in effect now.
-      handler.handleUpdate({ key: 'rain', occlusion: 0.4 } as GMCPMessageClientMediaUpdate);
-      expect(occlusionCalls(first)).toEqual([
-        [0.8, 0],
-        [0.4, 150],
+      // The door moved after the Play: door(0.4) is in effect now.
+      handler.handleUpdate({ key: 'rain', bandGains: door(0.4) } as GMCPMessageClientMediaUpdate);
+      expect(bandGainCalls(first)).toEqual([
+        [door(0.8), 0],
+        [door(0.4), 150],
       ]);
 
       const second = segmentSound(4);
@@ -2603,11 +2622,11 @@ describe('GMCPClientMedia', () => {
       await vi.waitFor(() => expect(second.voice.play).toHaveBeenCalledOnce());
 
       expect(handler.sounds.rain).toBe(second);
-      expect(occlusionCalls(second)).toEqual([[0.4, 0]]);
-      expectOccludedBeforeStart(second);
+      expect(bandGainCalls(second)).toEqual([[door(0.4), 0]]);
+      expectFilteredBeforeStart(second);
     });
 
-    it('keeps its amount across timer-driven segment repeats', async () => {
+    it('keeps its gains across timer-driven segment repeats', async () => {
       vi.useFakeTimers();
       const sound = createMockSound('https://mongoose.world:9080/?url=theme');
       mockCreateSound.mockResolvedValue(sound);
@@ -2618,71 +2637,73 @@ describe('GMCPClientMedia', () => {
         name: 'theme.ogg',
         type: 'music',
         volume: 50,
-        occlusion: 0.5,
+        bandGains: door(0.5),
       } as GMCPMessageClientMediaPlay);
 
       vi.advanceTimersByTime(1000);
 
       expect(sound.seek).toHaveBeenCalled();
       expect(sound.preplay).toHaveBeenCalledOnce();
-      expect(occlusionCalls(sound)).toEqual([[0.5, 0]]);
-      expect(sound.voice.occlusion).toBe(0.5);
+      expect(bandGainCalls(sound)).toEqual([[door(0.5), 0]]);
+      expect(sound.voice.bandGains).toEqual(door(0.5));
     });
 
     it.each([
       ['a positional FOA', 2, mockPositionalFoaRendererCreate],
       ['a 4-channel ambisonic', 4, mockAmbisonicRendererCreate],
-    ])('occludes %s voice before it starts and glides it afterwards', async (_route, channels, create) => {
+    ])('filters %s voice before it starts and glides it afterwards', async (_route, channels, create) => {
       const sound = await playTone({
         upmix: 'ambisonic',
         channels,
         is3d: true,
         position: [2, 2, 1],
-        occlusion: 0.7,
+        bandGains: door(0.7),
       });
       await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
 
-      expect(occlusionCalls(sound)).toEqual([[0.7, 0]]);
-      expectOccludedBeforeStart(sound);
+      expect(bandGainCalls(sound)).toEqual([[door(0.7), 0]]);
+      expectFilteredBeforeStart(sound);
 
-      handler.receiveRegisteredMessage('Update', { key: tone.key, occlusion: 0.2 });
-      expect(occlusionCalls(sound)).toEqual([
-        [0.7, 0],
-        [0.2, 150],
+      handler.receiveRegisteredMessage('Update', { key: tone.key, bandGains: door(0.2) });
+      expect(bandGainCalls(sound)).toEqual([
+        [door(0.7), 0],
+        [door(0.2), 150],
       ]);
     });
 
     it.each([
-      ['Play', -0.1],
-      ['Play', 1.5],
-      ['Play', 'x'],
-      ['Update', -0.1],
-      ['Update', 1.5],
-      ['Update', 'x'],
-    ])('rejects %s occlusion %j and leaves the amount unchanged', async (wireName, occlusion) => {
-      const sound = await playTone({ occlusion: 0.8 });
+      ['Play', 'a negative band', door(1.1)],
+      ['Play', 'a band above 1', door(-0.5)],
+      ['Play', 'a string', 'x'],
+      ['Play', 'seven bands', [1, 1, 1, 1, 1, 1, 1]],
+      ['Update', 'a negative band', door(1.1)],
+      ['Update', 'a band above 1', door(-0.5)],
+      ['Update', 'a string', 'x'],
+      ['Update', 'a non-finite band', [1, 1, 1, 1, 1, 1, 1, Number.NaN]],
+    ])('rejects a %s with %s and leaves the gains unchanged', async (wireName, _what, bandGains) => {
+      const sound = await playTone({ bandGains: door(0.8) });
 
-      expect(() => handler.receiveRegisteredMessage(wireName, { ...tone, occlusion })).toThrow(
+      expect(() => handler.receiveRegisteredMessage(wireName, { ...tone, bandGains })).toThrow(
         MediaPayloadError,
       );
 
-      expect(occlusionCalls(sound)).toEqual([[0.8, 0]]);
-      expect(sound.voice.occlusion).toBe(0.8);
+      expect(bandGainCalls(sound)).toEqual([[door(0.8), 0]]);
+      expect(sound.voice.bandGains).toEqual(door(0.8));
       expect(mockCreateSound).toHaveBeenCalledOnce();
       expect(client.media.diagnostics.entries().at(-1)?.error).toMatchObject({
         code: 'INVALID_PAYLOAD',
       });
     });
 
-    it('reports an engine without the occlusion stage instead of faking it', async () => {
+    it('reports an engine without the band-gain stage instead of faking it', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       const sound = createMockSound(toneUrl);
-      sound.voice.setOcclusion = undefined;
+      sound.voice.setBandGains = undefined;
       mockCreateSound.mockResolvedValue(sound);
 
-      handler.receiveRegisteredMessage('Play', { ...tone, occlusion: 0.8 });
+      handler.receiveRegisteredMessage('Play', { ...tone, bandGains: door(0.8) });
       await vi.waitFor(() => expect(sound.voice.play).toHaveBeenCalledOnce());
-      handler.receiveRegisteredMessage('Update', { key: tone.key, occlusion: 0.2 });
+      handler.receiveRegisteredMessage('Update', { key: tone.key, bandGains: door(0.2) });
 
       const unavailable = client.media.diagnostics
         .entries()
@@ -2691,8 +2712,8 @@ describe('GMCPClientMedia', () => {
         ['routed', tone.key],
         ['routed', tone.key],
       ]);
-      expect(unavailable[0].error?.message).toContain('occlusion');
-      // Level and routing are untouched: the sound plays unoccluded, not approximated.
+      expect(unavailable[0].error?.message).toContain('band gains');
+      // Level and routing are untouched: the sound plays unfiltered, not approximated.
       expect(sound.volume).toBe(0.5);
       expect(sound.routeTo).not.toHaveBeenCalled();
       warn.mockRestore();
@@ -3144,9 +3165,9 @@ describe('GMCPClientMedia', () => {
         id: 'workshop',
         effects: [{ id: 'muffle', type: 'lowpass', params: { frequency: 400 } }],
       });
-      const first = await start({ ...play, fadein: 500, occlusion: 0.8, chain: 'workshop' });
+      const first = await start({ ...play, fadein: 500, bandGains: door(0.8), chain: 'workshop' });
       // Updates since the Play: these, not the Play's values, are the state in effect.
-      handler.handleUpdate({ key: 'fire', volume: 20, occlusion: 0.4 } as GMCPMessageClientMediaUpdate);
+      handler.handleUpdate({ key: 'fire', volume: 20, bandGains: door(0.4) } as GMCPMessageClientMediaUpdate);
       handler.handleUpdate({ key: 'fire', chain: 'workshop', send: 0.3 } as GMCPMessageClientMediaUpdate);
       first.voice.currentTime = 8;
       const second = nextSound();
@@ -3161,9 +3182,9 @@ describe('GMCPClientMedia', () => {
       // No restart from the beginning (or from the Play's start), and no second fade-in.
       expect(second.voice.seek).toHaveBeenCalledWith(8);
       expect(second.voice.play).toHaveBeenCalledWith({ fadeIn: undefined, fadeOut: undefined });
-      // Occlusion from the first sample, the level and the route of the voice it replaces.
-      expect(second.voice.setOcclusion?.mock.calls).toEqual([[0.4, 0]]);
-      expect(second.voice.setOcclusion?.mock.invocationCallOrder[0]).toBeLessThan(
+      // Band gains from the first sample, the level and the route of the voice it replaces.
+      expect(second.voice.setBandGains?.mock.calls).toEqual([[door(0.4), 0]]);
+      expect(second.voice.setBandGains?.mock.invocationCallOrder[0]).toBeLessThan(
         second.voice.play.mock.invocationCallOrder[0],
       );
       expect(handler.sounds.fire.mediaVolume).toBe(0.2);
@@ -3338,6 +3359,138 @@ describe('GMCPClientMedia', () => {
 
       expect(handler.sounds['radio-1']).toBe(sound);
       expect(sound.position).toEqual([0, 0, 2]);
+    });
+  });
+
+  describe('early reflections', () => {
+    const FLOOR = [0.9, 0.9, 0.85, 0.8, 0.75, 0.7, 0.7, 0.7];
+    const WALL = [0.95, 0.94, 0.93, 0.9, 0.88, 0.85, 0.85, 0.85];
+    const acoustics = {
+      box: [40, 40, 4],
+      outline: [],
+      speedOfSound: 343,
+      reflection: { floor: FLOOR, wall: WALL, ceiling: FLOOR },
+    };
+    let spatial: GMCPClientSpatial;
+
+    beforeEach(() => {
+      spatial = new GMCPClientSpatial(client as never);
+    });
+
+    afterEach(() => {
+      spatial.shutdown();
+    });
+
+    function scene(withAcoustics: boolean) {
+      spatial.handleScene({
+        roomId: 'hall',
+        listenerId: 'player-1',
+        listenerPosition: [0, 0, 1.5],
+        entities: [],
+        emitters: [],
+        ...(withAcoustics ? { acoustics } : {}),
+      });
+    }
+
+    /** Nine positioned voices, east of the listener at 1..9 m. */
+    async function playNine() {
+      const sounds: MockSound[] = [];
+      for (let i = 0; i < 9; i++) {
+        const sound = createMockSound(`https://media.example/v${i}.ogg`);
+        mockCreateSound.mockResolvedValueOnce(sound);
+        await handler.handlePlay({
+          key: `v${i}`,
+          name: `v${i}.ogg`,
+          type: 'sound',
+          volume: 50,
+          is3d: true,
+          position: [i + 1, 0, 1.5],
+        } as GMCPMessageClientMediaPlay);
+        sounds.push(sound);
+      }
+      return sounds;
+    }
+
+    const imagesOf = (sound: MockSound) => sound.voice.reflections;
+
+    it('gives the eight nearest positioned voices six images each, before their first sample', async () => {
+      scene(true);
+      const sounds = await playNine();
+
+      for (const sound of sounds.slice(0, 8)) {
+        expect(imagesOf(sound)).toHaveLength(6);
+        expect(sound.voice.setReflections.mock.invocationCallOrder[0]).toBeLessThan(
+          sound.voice.play.mock.invocationCallOrder[0],
+        );
+      }
+      expect(imagesOf(sounds[8])).toEqual([]);
+      expect(useSpatialStore.getState().acoustics).toEqual(acoustics);
+    });
+
+    it('hands the slot to the next-nearest voice when a reflecting voice stops', async () => {
+      scene(true);
+      const sounds = await playNine();
+
+      handler.handleStop({ key: 'v0' } as GMCPMessageClientMediaStop);
+
+      expect(imagesOf(sounds[8])).toHaveLength(6);
+    });
+
+    it('drops a voice that falls out of the nearest eight, and recomputes when the listener moves', async () => {
+      scene(true);
+      const sounds = await playNine();
+      const before = imagesOf(sounds[1]);
+
+      // Step east past them all: v0 (1 m east of the start) is now the farthest.
+      client.media.setListenerPosition([-12, 1.5, 0]);
+
+      expect(sounds[0].voice.setReflections).toHaveBeenLastCalledWith([], 50);
+      expect(imagesOf(sounds[0])).toEqual([]);
+      expect(imagesOf(sounds[8])).toHaveLength(6);
+      expect(imagesOf(sounds[1])).not.toEqual(before);
+    });
+
+    it("multiplies a voice's band gains into its images when they change", async () => {
+      scene(true);
+      const sounds = await playNine();
+
+      handler.receiveRegisteredMessage('Update', { key: 'v0', bandGains: door(0.5) });
+
+      const images = imagesOf(sounds[0]) as Array<{ bandGains: number[] }>;
+      expect(images[0].bandGains.every((g, i) => g <= 0.5 * WALL[i] || g <= 0.5 * FLOOR[i])).toBe(true);
+    });
+
+    it('takes every reflection away in a room without acoustics', async () => {
+      scene(true);
+      const sounds = await playNine();
+
+      scene(false);
+
+      for (const sound of sounds) expect(imagesOf(sound)).toEqual([]);
+      expect(useSpatialStore.getState().acoustics).toBeUndefined();
+    });
+
+    it('rejects a malformed room before changing anything', async () => {
+      scene(true);
+      expect(() =>
+        spatial.handleScene({
+          roomId: 'broken',
+          listenerId: 'player-1',
+          entities: [],
+          emitters: [],
+          acoustics: { ...acoustics, reflection: { wall: WALL } },
+        }),
+      ).toThrow('reflection.floor');
+      expect(useSpatialStore.getState().acoustics).toEqual(acoustics);
+    });
+
+    it('gives non-positional voices no reflections', async () => {
+      scene(true);
+      const sound = createMockSound('https://media.example/music.ogg');
+      mockCreateSound.mockResolvedValueOnce(sound);
+      await handler.handlePlay({ key: 'm', name: 'music.ogg', type: 'music', volume: 50 } as GMCPMessageClientMediaPlay);
+
+      expect(sound.voice.setReflections).not.toHaveBeenCalled();
     });
   });
 });

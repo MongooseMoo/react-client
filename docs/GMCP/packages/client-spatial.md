@@ -74,9 +74,41 @@ Replaces the complete spatial scene.
     "up": [0, 1, 0]
   },
   "entities": [],
-  "emitters": []
+  "emitters": [],
+  "acoustics": {
+    "box": [6, 5, 2.7],
+    "outline": [],
+    "speedOfSound": 343.2,
+    "reflection": {
+      "floor": [0.99, 0.99, 0.99, 0.98, 0.98, 0.98, 0.98, 0.98],
+      "wall": [0.99, 0.99, 0.98, 0.98, 0.97, 0.97, 0.97, 0.97],
+      "ceiling": [0.84, 0.71, 0.55, 0.55, 0.63, 0.71, 0.71, 0.71]
+    }
+  }
 }
 ```
+
+`acoustics` (optional) describes the room for early reflections. It is in the
+MOO frame: x east and y north from the room's middle (-w/2..w/2, -l/2..l/2),
+z up from the floor at 0; the client converts image positions to the Web Audio
+frame as it does every MOO vector.
+
+- `box`: `[w, l, h]` in metres, each positive.
+- `outline`: the floor outline as `[[x, y], ...]` (at least three points), or
+  `[]` to use the box's four walls. Each outline edge is a vertical reflecting
+  plane; an image is kept only if its reflection point lies on that edge and
+  the source and listener are both in front of it, so non-convex rooms work.
+  In an outlined room a floor or ceiling image is kept only if its reflection
+  point lies inside the outline.
+- `speedOfSound`: m/s in the room's air.
+- `reflection`: amplitude reflection per octave band (125 Hz .. 16 kHz, eight
+  numbers within 0..1, sqrt(1 - absorption)) for `floor` (required), and for
+  `wall` and `ceiling` when the room has them. An outdoor room sends only
+  `floor`, so its one reflection is the ground.
+
+A malformed `acoustics` rejects the Scene before any state changes. A Scene
+without it leaves the new room with no reflections. The client stores it with
+the scene (`spatialStore.acoustics`).
 
 ### `Client.Spatial.EntityEnter`
 

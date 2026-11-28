@@ -190,15 +190,21 @@ describe('EffectChain', () => {
     const bus = createdBuses.get('cave')!;
     const chain = await EffectChain.create(cacophony, 'cave2', [{ type: 'reverb', id: 'env' }]);
     const bus2 = createdBuses.get('cave2')!;
-    chain.automate('env', { mix: 0.8, decayTime: 4 }, { duration: 1500, curve: 'linear' });
+    chain.automate(
+      'env',
+      { mix: 0.8, preDelay: 0.04, decayTimes: [4, 4, 4, 4, 4, 4, 4, 4] },
+      { duration: 1500, curve: 'linear' },
+    );
     expect(bus2.rampFilterParam).toHaveBeenCalledWith(expect.anything(), 'mix', 0.8, {
       duration: 1500,
       type: 'linear',
     });
-    expect(bus2.rampFilterParam).toHaveBeenCalledWith(expect.anything(), 'decayTime', 4, {
+    expect(bus2.rampFilterParam).toHaveBeenCalledWith(expect.anything(), 'preDelay', 0.04, {
       duration: 1500,
       type: 'linear',
     });
+    // A per-band list is a construction option, not one AudioParam: it is not ramped.
+    expect(bus2.rampFilterParam).toHaveBeenCalledTimes(2);
     void bus;
   });
 

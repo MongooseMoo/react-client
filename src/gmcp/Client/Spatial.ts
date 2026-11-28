@@ -1,5 +1,6 @@
 import { useSessionStore } from '../../stores/sessionStore';
 import { useSpatialStore } from '../../stores/spatialStore';
+import { decodeRoomAcoustics } from '../../audio/earlyReflections';
 import { mongooseToWebAudioVector } from '../../audio/mongooseCoordinates';
 import { VectorTweener } from '../../audio/vectorTween';
 import { inbound } from '../../protocol/messages';
@@ -82,6 +83,13 @@ export class GMCPMessageClientSpatialScene extends GMCPMessage {
   listenerOrientation?: SpatialListenerOrientation;
   entities: SpatialEntity[] = [];
   emitters: SpatialEmitter[] = [];
+  /**
+   * The room's acoustics in the MOO frame (x east, y north from the room's middle,
+   * z up from the floor): `{box: [w, l, h], outline: [[x, y], ...] or [],
+   * speedOfSound, reflection: {floor, wall?, ceiling?}}`, each reflection eight
+   * amplitude gains at 125 Hz .. 16 kHz. Checked by `decodeRoomAcoustics`.
+   */
+  acoustics?: unknown;
 }
 
 export class GMCPMessageClientSpatialEntityEnter extends GMCPMessage {
@@ -231,8 +239,10 @@ export class GMCPClientSpatial extends GMCPClientSpatialBase {
   handleScene(data: GMCPMessageClientSpatialScene): void {
     // A scene snapshot is a hard cut (room change) — never glide across it.
     // Sound positions glide on the media service's own tweener, so tell it too.
+    // Checked first, so a malformed room fails the packet before any state changes.
+    const acoustics = decodeRoomAcoustics(data.acoustics);
     this.motion.cancelAll();
-    this.client.media.sceneChanged();
+    this.client.media.sceneChanged(acoustics);
     useSessionStore.getState().setRoomId(data.roomId);
     const listenerPosition = mongooseToWebAudioVector(data.listenerPosition);
     const listenerOrientation = {
@@ -245,6 +255,7 @@ export class GMCPClientSpatial extends GMCPClientSpatialBase {
       listenerOrientation,
       spatialEntities: indexById(data.entities.map(transformEntity)),
       spatialEmitters: indexById(data.emitters.map(transformEmitter)),
+      acoustics,
     });
     this.syncCacophonyListenerPosition(listenerPosition);
     this.syncCacophonyListenerOrientation(listenerOrientation);

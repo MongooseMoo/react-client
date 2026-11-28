@@ -68,29 +68,48 @@ describe('resolveEffect — type → factory mapping', () => {
 });
 
 describe('resolveEffect — FDN reverb', () => {
-  it('passes the neutral vocabulary through 1:1', () => {
+  it('passes the neutral vocabulary through 1:1, with one T60 per octave band', () => {
     const r = worklet(
       resolveEffect({
         type: 'reverb',
-        params: { decayTime: 2.5, preDelay: 0.05, damping: 0.4, diffusion: 0.7, mix: 0.45 },
+        algorithm: 'fdn',
+        params: { decayTimes: [2, 1.9, 1.7, 1.5, 1.2, 0.9, 0.5, 0.2], preDelay: 0.05, diffusion: 0.7, mix: 0.45 },
       }),
     );
+    expect(r.factory).toBe('createFdnReverb');
     expect(r.options).toEqual({
-      decayTime: 2.5,
+      decayTimes: [2, 1.9, 1.7, 1.5, 1.2, 0.9, 0.5, 0.2],
       preDelay: 0.05,
-      damping: 0.4,
       diffusion: 0.7,
       mix: 0.45,
     });
   });
 
-  it('clamps out-of-range values', () => {
+  it('clamps out-of-range values, each band to 0.001..20 s', () => {
     const r = worklet(
-      resolveEffect({ type: 'reverb', params: { decayTime: 999, damping: 5, mix: -1 } }),
+      resolveEffect({
+        type: 'reverb',
+        params: { decayTimes: [999, 0, 1, 1, 1, 1, 1, -3], mix: -1 },
+      }),
     );
-    expect(r.options.decayTime).toBe(20);
-    expect(r.options.damping).toBe(1);
+    expect(r.options.decayTimes).toEqual([20, 0.001, 1, 1, 1, 1, 1, 0.001]);
     expect(r.options.mix).toBe(0);
+  });
+
+  it.each([
+    ['seven bands', [1, 1, 1, 1, 1, 1, 1]],
+    ['a scalar', 2],
+    ['a string band', [1, 1, 1, 1, 1, 1, 1, 'x']],
+  ])('ignores decayTimes given as %s, like any bad param', (_what, decayTimes) => {
+    const r = worklet(
+      resolveEffect({ type: 'reverb', params: { decayTimes, mix: 0.3 } as never }),
+    );
+    expect(r.options).toEqual({ mix: 0.3 });
+  });
+
+  it('no longer reads the old scalar decayTime or damping', () => {
+    const r = worklet(resolveEffect({ type: 'reverb', params: { decayTime: 2, damping: 0.5 } }));
+    expect(r.options).toEqual({});
   });
 });
 
@@ -221,15 +240,31 @@ describe('resolveEffect — unknown params are ignored', () => {
 });
 
 describe('resolveEffect — presets', () => {
+  it('gives a plate reverb naming a preset the preset 1 kHz decay time, and its own damping default', () => {
+    const r = worklet(resolveEffect({ type: 'reverb', algorithm: 'plate', preset: 'cave' }));
+    expect(r.factory).toBe('createReverb');
+    // cave decayTimes[3] (1 kHz) is 2.45 s.
+    expect(r.options.decay).toBeCloseTo(1 - Math.exp(-2.45 / 3), 12);
+    expect(r.options.damping).toBeUndefined();
+    expect(r.options.decayTimes).toBeUndefined();
+  });
+
+  it("lets a plate reverb's own decayTime win over a preset's decayTimes", () => {
+    const r = worklet(
+      resolveEffect({ type: 'reverb', algorithm: 'plate', preset: 'cave', params: { decayTime: 1 } }),
+    );
+    expect(r.options.decay).toBeCloseTo(1 - Math.exp(-1 / 3), 12);
+  });
+
   it('fills params from a per-effect preset', () => {
     const r = worklet(resolveEffect({ type: 'reverb', preset: 'cave' }));
-    expect(r.options.decayTime).toBe(2.8);
+    expect(r.options.decayTimes).toEqual([2.87, 2.85, 2.76, 2.45, 1.72, 0.843, 0.363, 0.197]);
     expect(r.options.mix).toBe(0.45);
   });
 
   it('lets explicit params override the preset', () => {
     const r = worklet(resolveEffect({ type: 'reverb', preset: 'cave', params: { mix: 0.1 } }));
-    expect(r.options.decayTime).toBe(2.8); // from preset
+    expect(r.options.decayTimes).toHaveLength(8); // from preset
     expect(r.options.mix).toBe(0.1); // overridden
   });
 

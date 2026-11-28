@@ -130,26 +130,42 @@ describe('decodeMediaPlay', () => {
     ).toMatchObject({ gainDb: 6, pitchSemitones: 12, orientation: [0, 1, 0] });
   });
 
-  it.each([0, 0.8, 1])('accepts occlusion %s (0 is a real value)', (occlusion) => {
-    expect(decodeMediaPlay({ ...catalogPlay, occlusion }).occlusion).toBe(occlusion);
+  it.each([
+    ['air over a long path', [1, 1, 0.98, 0.95, 0.9, 0.8, 0.5, 0.1]],
+    ['a closed door', [0.06, 0.05, 0.04, 0.03, 0.02, 0.02, 0.02, 0.02]],
+    ['silence (0 is a real value)', [0, 0, 0, 0, 0, 0, 0, 0]],
+    ['unity', [1, 1, 1, 1, 1, 1, 1, 1]],
+  ])('accepts bandGains for %s', (_what, bandGains) => {
+    expect(decodeMediaPlay({ ...catalogPlay, bandGains }).bandGains).toEqual(bandGains);
   });
 
-  it('leaves occlusion absent when the MOO did not send it', () => {
-    expect('occlusion' in decodeMediaPlay(catalogPlay)).toBe(false);
+  it('leaves bandGains absent when the MOO did not send them', () => {
+    expect('bandGains' in decodeMediaPlay(catalogPlay)).toBe(false);
+  });
+
+  it('accepts a calibrated reverb send above 1', () => {
+    expect(decodeMediaPlay({ ...chainPlay, send: 7.14 }).send).toBe(7.14);
+  });
+
+  it('accepts a list param (an FDN reverb decayTimes)', () => {
+    const effects = [{ type: 'reverb', algorithm: 'fdn', params: { decayTimes: [1, 1, 0.98, 0.95, 0.9, 0.8, 0.5, 0.1], mix: 1 } }];
+    expect(decodeMediaPlay({ ...chainPlay, effects }).effects).toEqual(effects);
   });
 
   it.each([
-    ['occlusion below 0', { ...catalogPlay, occlusion: -0.1 }],
-    ['occlusion above 1', { ...catalogPlay, occlusion: 1.5 }],
-    ['a string occlusion', { ...catalogPlay, occlusion: 'x' }],
-    ['a non-finite occlusion', { ...catalogPlay, occlusion: Number.NaN }],
+    ['a band gain below 0', { ...catalogPlay, bandGains: [1, 1, 1, 1, 1, 1, 1, -0.1] }],
+    ['a band gain above 1', { ...catalogPlay, bandGains: [1.5, 1, 1, 1, 1, 1, 1, 1] }],
+    ['seven band gains', { ...catalogPlay, bandGains: [1, 1, 1, 1, 1, 1, 1] }],
+    ['scalar bandGains', { ...catalogPlay, bandGains: 0.5 }],
+    ['a non-finite band gain', { ...catalogPlay, bandGains: [1, 1, 1, Number.NaN, 1, 1, 1, 1] }],
+    ['a negative send', { ...chainPlay, send: -0.1 }],
+    ['a list param with a string', { ...chainPlay, effects: [{ type: 'reverb', params: { decayTimes: [1, 'x'] } }] }],
     ['a missing name', { ...chainPlay, name: undefined }],
     ['a non-object payload', 'fixture/tone.m4a'],
     ['fractional loops', { ...chainPlay, loops: 1.5 }],
     ['loops below -1', { ...chainPlay, loops: -2 }],
     ['non-finite volume', { ...chainPlay, volume: Number.NaN }],
     ['a string volume', { ...chainPlay, volume: '50' }],
-    ['send above 1', { ...chainPlay, send: 1.5 }],
     ['a list chain', { ...chainPlay, chain: ['world', 'sphere'] }],
     ['effects that are not a list', { ...chainPlay, effects: { type: 'lowpass' } }],
     ['an effect without a type', { ...chainPlay, effects: [{ params: { frequency: 400 } }] }],
@@ -215,14 +231,17 @@ describe('decodeMediaUpdate', () => {
     );
   });
 
-  it('carries occlusion alone, including 0', () => {
-    expect(decodeMediaUpdate({ key: 's1', occlusion: 0.2 })).toEqual({ key: 's1', occlusion: 0.2 });
-    expect(decodeMediaUpdate({ key: 's1', occlusion: 0 })).toEqual({ key: 's1', occlusion: 0 });
+  it('carries bandGains alone', () => {
+    const bandGains = [1, 1, 0.98, 0.95, 0.9, 0.8, 0.5, 0.1];
+    expect(decodeMediaUpdate({ key: 's1', bandGains })).toEqual({ key: 's1', bandGains });
   });
 
-  it.each([-0.1, 1.5, 'x'])('rejects occlusion %j rather than clamping it', (occlusion) => {
-    expect(() => decodeMediaUpdate({ key: 's1', occlusion })).toThrow(MediaPayloadError);
-  });
+  it.each([[[1, 1, 1, 1, 1, 1, 1, -0.1]], [[1.5, 1, 1, 1, 1, 1, 1, 1]], ['x']])(
+    'rejects bandGains %j rather than clamping them',
+    (bandGains) => {
+      expect(() => decodeMediaUpdate({ key: 's1', bandGains })).toThrow(MediaPayloadError);
+    },
+  );
 
   it('rejects an update with neither key nor name', () => {
     expect(() => decodeMediaUpdate({ volume: 25 })).toThrow(MediaPayloadError);

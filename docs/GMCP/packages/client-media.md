@@ -113,7 +113,8 @@ the new segment's `start`.
 - Spatial state: `is3d`, `pan`, `position`
 - Ambisonic state: `upmix`, `channels`
 - Effects: `chain`, `send`, `effects`
-- Occlusion: `occlusion`
+- Band gains: `bandGains`
+- Pitch: `pitchSemitones`
 
 ### `Client.Media.Chain`
 
@@ -131,13 +132,26 @@ that manager's rules.
     {
       "id": "verb",
       "type": "reverb",
+      "algorithm": "fdn",
       "params": {
+        "decayTimes": [1.8, 1.7, 1.6, 1.5, 1.4, 1.2, 0.8, 0.35],
+        "preDelay": 0.02,
         "mix": 0.45
       }
     }
   ]
 }
 ```
+
+An effect param is a number, a mode word, or a list of numbers. The FDN reverb
+(`algorithm: "fdn"`, the default) takes `decayTimes`: eight reverberation times
+(T60, seconds, each clamped to 0.001..20) at 125, 250, 500, 1k, 2k, 4k, 8k and
+16k Hz. A list of another length is ignored like any bad param. It also takes
+`preDelay` (s), `diffusion` and `mix` (0..1). The FDN no longer reads the
+scalar `decayTime` or `damping`. The plate reverb (`algorithm: "plate"`) still
+takes one `decayTime` and `damping`; without its own `decayTime` it uses the
+1 kHz value of `decayTimes`, so a plate naming a preset gets that band. The
+per-effect `reverb` presets carry `decayTimes` (see `src/audio/effects/presets.ts` for how they were derived).
 
 ### `Client.Media.ChainStop`
 
@@ -198,29 +212,58 @@ Named effect chains are not supported for ambisonic sounds. Use inline
 ### Effects
 
 - `chain`: route the sound through a named chain.
-- `send`: aux-send level into the named chain while keeping dry output.
+- `send`: aux-send level into the named chain while keeping dry output, 0 or
+  more. It may exceed 1: the MOO sends a calibrated room send, 1/(r_c sqrt(K))
+  for the room's critical distance r_c and the FDN's output energy K. The client
+  divides the sound's distance gain back out of it, so the reverb stays even
+  across the room.
 - `effects`: inline per-sound effect chain torn down with the sound.
 
-### Occlusion
+### Band gains
 
-- `occlusion`: how obstructed this voice's direct path is, a number from 0
-  (clear) to 1 (fully occluded: about -18 dB and an 800 Hz low-pass). A value
-  outside 0..1, or not a number, rejects the whole message.
+- `bandGains`: eight linear amplitude gains for this voice's path, at 125, 250,
+  500, 1k, 2k, 4k, 8k and 16k Hz: air absorption over the distance times
+  door/wall transmission, as the MOO computes them. Each must be a finite
+  number within 0..1; any other value, or a list of another length, rejects the
+  whole message.
 
-Cacophony renders it per voice (`Playback.setOcclusion`), ahead of the panner
+Cacophony renders them per voice (`Playback.setBandGains`), ahead of the panner
 and independently of `volume`, fades, distance gain, `send` and effect routing,
 on the stereo, HRTF and ambisonic routes alike.
 
-- A `Play` is full state: without the field the amount is 0 (clear), whether
-  the voice is new or kept.
-- A `Play` that starts a new voice applies the amount before the first sample.
+- A `Play` is full state: without the field the gains are all 1, whether the
+  voice is new or kept.
+- A `Play` that starts a new voice applies the gains before the first sample.
 - A `Play` that keeps the playing voice (same key and source) glides to its
-  amount over 150 ms. So a voice heard at 0.3 and re-`Play`ed without the field
-  glides to clear.
-- An `Update` with the field glides to the new amount over 150 ms. Without the
-  field the amount is unchanged.
+  gains over 150 ms. So a filtered voice re-`Play`ed without the field glides
+  to unity.
+- An `Update` with the field glides to the new gains over 150 ms. Without the
+  field the gains are unchanged.
 
-Send the field only to a client whose `EffectsSupport` has `occlusion: true`.
+Send the field only to a client whose `EffectsSupport` has `bandGains: true`.
+The MOO then sends no fallback (no `band-tilt` shelf, no volume scaling for
+the path). The older `occlusion` field is gone; the client ignores it.
+
+### Pitch
+
+- `pitchSemitones`: catalog pitch plus Doppler shift, -24..24 semitones; the
+  playback rate is 2^(st/12). A new voice starts at the rate; a playing voice
+  glides to a new rate over 150 ms (`Playback.setPlaybackRate`), so a Doppler
+  shift moves smoothly. Without the field the rate is unchanged.
+
+### Early reflections
+
+For a positioned (`is3d`) voice among the 8 nearest the listener, the client
+adds the first-order image sources (Allen & Berkley 1979) of the room that the
+last `Client.Spatial.Scene` described in `acoustics` (see client-spatial.md).
+No packets drive them: they are recomputed when the listener or the voice
+moves, on a new scene, and when a voice starts, stops or changes its band
+gains. Each image is delayed by (image path - direct path) / speed of sound
+(at most 1 s), attenuated by the sound's own distance law at the image path
+relative to the direct path, filtered by the reflecting surface's bands times
+the voice's band gains, and panned from its own position. The limit of 8 is
+Cacophony's CPU measurement: six images per voice ran in real time up to about
+8 voices.
 
 ### Media Session Metadata
 
@@ -246,5 +289,6 @@ Sent after GMCP startup to advertise the supported effect vocabulary:
 ```
 
 The exact payload is built by `buildEffectsSupport()` in
-`src/audio/effects/MediaEffects.ts`. Its boolean `occlusion` is true when the
-audio engine can render the per-voice `occlusion` field of `Play` and `Update`.
+`src/audio/effects/MediaEffects.ts`. Its boolean `bandGains` is true when the
+audio engine can render the per-voice `bandGains` field of `Play` and `Update`
+(Cacophony's `Playback.setBandGains`).
