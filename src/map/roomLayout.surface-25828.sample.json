@@ -1,0 +1,3015 @@
+{
+ "exits": [
+  {
+   "at": [
+    -1.397,
+    2.3085,
+    0.0
+   ],
+   "facing": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "name": "north",
+   "to": 25829,
+   "width": 0.9
+  },
+  {
+   "at": [
+    1.7145,
+    1.752,
+    0.0
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "name": "east",
+   "to": 25861,
+   "width": 0.9
+  },
+  {
+   "at": [
+    -1.7145,
+    -1.2827,
+    0.0
+   ],
+   "facing": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "name": "west",
+   "to": 25826,
+   "width": 2.5654
+  }
+ ],
+ "finishes": {
+  "ceiling": {
+   "colour": "#EBE9E0",
+   "name": "drywall",
+   "reflectance": 0.8136,
+   "response": "matte",
+   "surface": {
+    "colour_spread": 0.05,
+    "feature_m": 0.0,
+    "kind": "smooth",
+    "relief_m": 2e-05,
+    "roughness": 0.8,
+    "roughness_spread": 0.1
+   }
+  },
+  "floor": {
+   "colour": "#B5956E",
+   "name": "oak",
+   "reflectance": 0.3233,
+   "response": "satin",
+   "surface": {
+    "colour_spread": 0.25,
+    "feature_m": 0.00201,
+    "kind": "wood_grain",
+    "relief_m": 3e-05,
+    "roughness": 0.489,
+    "roughness_spread": 0.207
+   }
+  },
+  "wall": {
+   "colour": "#EBE9E0",
+   "name": "drywall",
+   "reflectance": 0.8136,
+   "response": "matte",
+   "surface": {
+    "colour_spread": 0.05,
+    "feature_m": 0.0,
+    "kind": "smooth",
+    "relief_m": 2e-05,
+    "roughness": 0.8,
+    "roughness_spread": 0.1
+   }
+  }
+ },
+ "light": {
+  "lux": 35.947784186348
+ },
+ "num": 25828,
+ "room_lifetime": "DCE765A7-5D46-4495-882F-5E447E574C95",
+ "size": [
+  3.81,
+  5.13,
+  2.44
+ ],
+ "things": [
+  {
+   "capabilities": [
+    "alignment_subject",
+    "condition_subject",
+    "configurable",
+    "consciousness_suppressor",
+    "construction_host",
+    "cut_receiver",
+    "damage_receiver",
+    "effect_holder",
+    "event_source",
+    "falling_body",
+    "fastenable",
+    "furniture_seating",
+    "injury_recovery",
+    "item_surface",
+    "material",
+    "physical_form",
+    "portable_item",
+    "portkey_carrier",
+    "repairable",
+    "support_surface",
+    "traveller"
+   ],
+   "classes": [
+    "table",
+    "furniture",
+    "surfaceitem",
+    "thing",
+    "gpo",
+    "root_class"
+   ],
+   "fixed": true,
+   "form_parts": [
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.0,
+      0.0,
+      0.207
+     ],
+     "label": "tabletop",
+     "material": {
+      "colour": "#D9B380",
+      "family": "wood",
+      "reflectance": 0.4849,
+      "response": "matte",
+      "species": "pine",
+      "surface": {
+       "colour_spread": 0.3,
+       "feature_m": 0.00081,
+       "kind": "wood_grain",
+       "relief_m": 2e-05,
+       "roughness": 0.469,
+       "roughness_spread": 0.207
+      }
+     },
+     "role": "tabletop",
+     "shape": "box",
+     "size": [
+      1.8,
+      0.45,
+      0.036
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      -0.558,
+      0.0,
+      -0.0106463414634146
+     ],
+     "label": "left trestle",
+     "material": {
+      "colour": "#D9B380",
+      "family": "wood",
+      "reflectance": 0.4849,
+      "response": "matte",
+      "species": "pine",
+      "surface": {
+       "colour_spread": 0.3,
+       "feature_m": 0.00081,
+       "kind": "wood_grain",
+       "relief_m": 2e-05,
+       "roughness": 0.469,
+       "roughness_spread": 0.207
+      }
+     },
+     "role": "left-trestle",
+     "shape": "box",
+     "size": [
+      0.054,
+      0.3375,
+      0.408292682926829
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.558,
+      0.0,
+      -0.0106463414634146
+     ],
+     "label": "right trestle",
+     "material": {
+      "colour": "#D9B380",
+      "family": "wood",
+      "reflectance": 0.4849,
+      "response": "matte",
+      "species": "pine",
+      "surface": {
+       "colour_spread": 0.3,
+       "feature_m": 0.00081,
+       "kind": "wood_grain",
+       "relief_m": 2e-05,
+       "roughness": 0.469,
+       "roughness_spread": 0.207
+      }
+     },
+     "role": "right-trestle",
+     "shape": "box",
+     "size": [
+      0.054,
+      0.3375,
+      0.408292682926829
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.122926829268293
+     ],
+     "label": "low stretcher",
+     "material": {
+      "colour": "#D9B380",
+      "family": "wood",
+      "reflectance": 0.4849,
+      "response": "matte",
+      "species": "pine",
+      "surface": {
+       "colour_spread": 0.3,
+       "feature_m": 0.00081,
+       "kind": "wood_grain",
+       "relief_m": 2e-05,
+       "roughness": 0.469,
+       "roughness_spread": 0.207
+      }
+     },
+     "role": "low-stretcher",
+     "shape": "box",
+     "size": [
+      1.17,
+      0.054,
+      0.054
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      -0.558,
+      0.0,
+      -0.204585365853659
+     ],
+     "label": "left foot",
+     "material": {
+      "colour": "#D9B380",
+      "family": "wood",
+      "reflectance": 0.4849,
+      "response": "matte",
+      "species": "pine",
+      "surface": {
+       "colour_spread": 0.3,
+       "feature_m": 0.00081,
+       "kind": "wood_grain",
+       "relief_m": 2e-05,
+       "roughness": 0.469,
+       "roughness_spread": 0.207
+      }
+     },
+     "role": "left-foot",
+     "shape": "box",
+     "size": [
+      0.1575,
+      0.4275,
+      0.0408292682926829
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.558,
+      0.0,
+      -0.204585365853659
+     ],
+     "label": "right foot",
+     "material": {
+      "colour": "#D9B380",
+      "family": "wood",
+      "reflectance": 0.4849,
+      "response": "matte",
+      "species": "pine",
+      "surface": {
+       "colour_spread": 0.3,
+       "feature_m": 0.00081,
+       "kind": "wood_grain",
+       "relief_m": 2e-05,
+       "roughness": 0.469,
+       "roughness_spread": 0.207
+      }
+     },
+     "role": "right-foot",
+     "shape": "box",
+     "size": [
+      0.1575,
+      0.4275,
+      0.0408292682926829
+     ]
+    }
+   ],
+   "id": "#29611",
+   "kind": "object",
+   "lifetime": "67E82465-A3A7-473B-b3F0-6EC99ABF49DB",
+   "material": [
+    {
+     "colour": "#D9B380",
+     "fraction": 1.0,
+     "reflectance": 0.4849,
+     "response": "matte",
+     "species": "pine",
+     "surface": {
+      "colour_spread": 0.3,
+      "feature_m": 0.00081,
+      "kind": "wood_grain",
+      "relief_m": 2e-05,
+      "roughness": 0.469,
+      "roughness_spread": 0.207
+     }
+    }
+   ],
+   "mounted": false,
+   "name": "low table with eight items",
+   "origin": [
+    1.68,
+    0.0,
+    0.225
+   ],
+   "pose": {
+    "body_quaternion": [
+     0.707106781186548,
+     0.0,
+     0.0,
+     0.707106781186548
+    ],
+    "box": false,
+    "centre_m": [
+     1.68,
+     0.0,
+     0.225
+    ],
+    "dimensions_m": [
+     1.8,
+     0.45,
+     0.45
+    ]
+   },
+   "shapes": [
+    {
+     "box": [
+      [
+       1.455,
+       1.905
+      ],
+      [
+       -0.45,
+       0.45
+      ],
+      [
+       0.3645,
+       0.4005
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.51125,
+       1.84875
+      ],
+      [
+       -0.306,
+       -0.252
+      ],
+      [
+       0.00899999999999998,
+       0.369
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.51125,
+       1.84875
+      ],
+      [
+       0.252,
+       0.306
+      ],
+      [
+       0.00899999999999998,
+       0.369
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.653,
+       1.707
+      ],
+      [
+       -0.2925,
+       0.2925
+      ],
+      [
+       0.063,
+       0.117
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.46625,
+       1.89375
+      ],
+      [
+       -0.35775,
+       -0.20025
+      ],
+      [
+       0.0,
+       0.036
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.46625,
+       1.89375
+      ],
+      [
+       0.20025,
+       0.35775
+      ],
+      [
+       0.0,
+       0.036
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "capabilities": [
+    "alignment_subject",
+    "condition_subject",
+    "configurable",
+    "consciousness_suppressor",
+    "construction_host",
+    "cut_receiver",
+    "damage_receiver",
+    "effect_holder",
+    "event_source",
+    "falling_body",
+    "fastenable",
+    "furniture_seating",
+    "injury_recovery",
+    "item_surface",
+    "material",
+    "physical_form",
+    "portable_item",
+    "portkey_carrier",
+    "repairable",
+    "support_surface",
+    "traveller"
+   ],
+   "classes": [
+    "furniture",
+    "surfaceitem",
+    "thing",
+    "gpo",
+    "root_class"
+   ],
+   "colours": [
+    {
+     "hex": "#1f2a44",
+     "name": "navy"
+    }
+   ],
+   "fixed": true,
+   "form_parts": [
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      -0.966,
+      -0.36,
+      -0.385
+     ],
+     "label": "leg",
+     "material": {
+      "colour": "#B5956E",
+      "family": "wood",
+      "reflectance": 0.3233,
+      "response": "satin",
+      "species": "oak",
+      "surface": {
+       "colour_spread": 0.25,
+       "feature_m": 0.00201,
+       "kind": "wood_grain",
+       "relief_m": 3e-05,
+       "roughness": 0.489,
+       "roughness_spread": 0.207
+      }
+     },
+     "role": "leg-fl",
+     "shape": "cylinder",
+     "size": [
+      0.05,
+      0.05,
+      0.08
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.966,
+      -0.36,
+      -0.385
+     ],
+     "label": "leg",
+     "material": {
+      "colour": "#B5956E",
+      "family": "wood",
+      "reflectance": 0.3233,
+      "response": "satin",
+      "species": "oak",
+      "surface": {
+       "colour_spread": 0.25,
+       "feature_m": 0.00201,
+       "kind": "wood_grain",
+       "relief_m": 3e-05,
+       "roughness": 0.489,
+       "roughness_spread": 0.207
+      }
+     },
+     "role": "leg-fr",
+     "shape": "cylinder",
+     "size": [
+      0.05,
+      0.05,
+      0.08
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      -0.966,
+      0.36,
+      -0.385
+     ],
+     "label": "leg",
+     "material": {
+      "colour": "#B5956E",
+      "family": "wood",
+      "reflectance": 0.3233,
+      "response": "satin",
+      "species": "oak",
+      "surface": {
+       "colour_spread": 0.25,
+       "feature_m": 0.00201,
+       "kind": "wood_grain",
+       "relief_m": 3e-05,
+       "roughness": 0.489,
+       "roughness_spread": 0.207
+      }
+     },
+     "role": "leg-bl",
+     "shape": "cylinder",
+     "size": [
+      0.05,
+      0.05,
+      0.08
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.966,
+      0.36,
+      -0.385
+     ],
+     "label": "leg",
+     "material": {
+      "colour": "#B5956E",
+      "family": "wood",
+      "reflectance": 0.3233,
+      "response": "satin",
+      "species": "oak",
+      "surface": {
+       "colour_spread": 0.25,
+       "feature_m": 0.00201,
+       "kind": "wood_grain",
+       "relief_m": 3e-05,
+       "roughness": 0.489,
+       "roughness_spread": 0.207
+      }
+     },
+     "role": "leg-br",
+     "shape": "cylinder",
+     "size": [
+      0.05,
+      0.05,
+      0.08
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.235
+     ],
+     "colour": {
+      "hex": "#1f2a44",
+      "name": "navy"
+     },
+     "label": "base",
+     "material": {
+      "colour": "#939495",
+      "family": "cloth",
+      "reflectance": 0.2944,
+      "response": "matte",
+      "species": "wool",
+      "surface": {
+       "colour_spread": 0.1,
+       "feature_m": 0.002,
+       "kind": "knit",
+       "relief_m": 0.0005,
+       "roughness": 0.862,
+       "roughness_spread": 0.162
+      }
+     },
+     "role": "base",
+     "round": 0.0264,
+     "shape": "box",
+     "size": [
+      2.1,
+      0.86,
+      0.22
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      -0.95025,
+      -0.06,
+      0.025
+     ],
+     "colour": {
+      "hex": "#1f2a44",
+      "name": "navy"
+     },
+     "label": "left arm",
+     "material": {
+      "colour": "#939495",
+      "family": "cloth",
+      "reflectance": 0.2944,
+      "response": "matte",
+      "species": "wool",
+      "surface": {
+       "colour_spread": 0.1,
+       "feature_m": 0.002,
+       "kind": "knit",
+       "relief_m": 0.0005,
+       "roughness": 0.862,
+       "roughness_spread": 0.162
+      }
+     },
+     "role": "left-arm",
+     "round": 0.057,
+     "shape": "box",
+     "size": [
+      0.19,
+      0.74,
+      0.3
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.95025,
+      -0.06,
+      0.025
+     ],
+     "colour": {
+      "hex": "#1f2a44",
+      "name": "navy"
+     },
+     "label": "right arm",
+     "material": {
+      "colour": "#939495",
+      "family": "cloth",
+      "reflectance": 0.2944,
+      "response": "matte",
+      "species": "wool",
+      "surface": {
+       "colour_spread": 0.1,
+       "feature_m": 0.002,
+       "kind": "knit",
+       "relief_m": 0.0005,
+       "roughness": 0.862,
+       "roughness_spread": 0.162
+      }
+     },
+     "role": "right-arm",
+     "round": 0.057,
+     "shape": "box",
+     "size": [
+      0.19,
+      0.74,
+      0.3
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.0,
+      0.37,
+      0.15
+     ],
+     "colour": {
+      "hex": "#1f2a44",
+      "name": "navy"
+     },
+     "label": "back",
+     "material": {
+      "colour": "#939495",
+      "family": "cloth",
+      "reflectance": 0.2944,
+      "response": "matte",
+      "species": "wool",
+      "surface": {
+       "colour_spread": 0.1,
+       "feature_m": 0.002,
+       "kind": "knit",
+       "relief_m": 0.0005,
+       "roughness": 0.862,
+       "roughness_spread": 0.162
+      }
+     },
+     "role": "back",
+     "round": 0.036,
+     "shape": "box",
+     "size": [
+      2.1,
+      0.12,
+      0.55
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      -0.567,
+      -0.055,
+      -0.045
+     ],
+     "colour": {
+      "hex": "#1f2a44",
+      "name": "navy"
+     },
+     "label": "seat cushion",
+     "material": {
+      "colour": "#939495",
+      "family": "cloth",
+      "reflectance": 0.2944,
+      "response": "matte",
+      "species": "wool",
+      "surface": {
+       "colour_spread": 0.1,
+       "feature_m": 0.002,
+       "kind": "knit",
+       "relief_m": 0.0005,
+       "roughness": 0.862,
+       "roughness_spread": 0.162
+      }
+     },
+     "role": "seat-cushion-1",
+     "round": 0.048,
+     "shape": "box",
+     "size": [
+      0.5565,
+      0.73,
+      0.16
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      -0.567,
+      0.24,
+      0.215
+     ],
+     "colour": {
+      "hex": "#1f2a44",
+      "name": "navy"
+     },
+     "label": "back cushion",
+     "material": {
+      "colour": "#CECBCE",
+      "family": "cloth",
+      "reflectance": 0.6013,
+      "response": "matte",
+      "species": "cotton",
+      "surface": {
+       "colour_spread": 0.08,
+       "feature_m": 0.0003,
+       "kind": "woven",
+       "relief_m": 6e-05,
+       "roughness": 0.892,
+       "roughness_spread": 0.162
+      }
+     },
+     "role": "back-cushion-1",
+     "round": 0.063,
+     "shape": "box",
+     "size": [
+      0.546,
+      0.14,
+      0.36
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.0,
+      -0.055,
+      -0.045
+     ],
+     "colour": {
+      "hex": "#1f2a44",
+      "name": "navy"
+     },
+     "label": "seat cushion",
+     "material": {
+      "colour": "#939495",
+      "family": "cloth",
+      "reflectance": 0.2944,
+      "response": "matte",
+      "species": "wool",
+      "surface": {
+       "colour_spread": 0.1,
+       "feature_m": 0.002,
+       "kind": "knit",
+       "relief_m": 0.0005,
+       "roughness": 0.862,
+       "roughness_spread": 0.162
+      }
+     },
+     "role": "seat-cushion-2",
+     "round": 0.048,
+     "shape": "box",
+     "size": [
+      0.5565,
+      0.73,
+      0.16
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.0,
+      0.24,
+      0.215
+     ],
+     "colour": {
+      "hex": "#1f2a44",
+      "name": "navy"
+     },
+     "label": "back cushion",
+     "material": {
+      "colour": "#CECBCE",
+      "family": "cloth",
+      "reflectance": 0.6013,
+      "response": "matte",
+      "species": "cotton",
+      "surface": {
+       "colour_spread": 0.08,
+       "feature_m": 0.0003,
+       "kind": "woven",
+       "relief_m": 6e-05,
+       "roughness": 0.892,
+       "roughness_spread": 0.162
+      }
+     },
+     "role": "back-cushion-2",
+     "round": 0.063,
+     "shape": "box",
+     "size": [
+      0.546,
+      0.14,
+      0.36
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.567,
+      -0.055,
+      -0.045
+     ],
+     "colour": {
+      "hex": "#1f2a44",
+      "name": "navy"
+     },
+     "label": "seat cushion",
+     "material": {
+      "colour": "#939495",
+      "family": "cloth",
+      "reflectance": 0.2944,
+      "response": "matte",
+      "species": "wool",
+      "surface": {
+       "colour_spread": 0.1,
+       "feature_m": 0.002,
+       "kind": "knit",
+       "relief_m": 0.0005,
+       "roughness": 0.862,
+       "roughness_spread": 0.162
+      }
+     },
+     "role": "seat-cushion-3",
+     "round": 0.048,
+     "shape": "box",
+     "size": [
+      0.5565,
+      0.73,
+      0.16
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.567,
+      0.24,
+      0.215
+     ],
+     "colour": {
+      "hex": "#1f2a44",
+      "name": "navy"
+     },
+     "label": "back cushion",
+     "material": {
+      "colour": "#CECBCE",
+      "family": "cloth",
+      "reflectance": 0.6013,
+      "response": "matte",
+      "species": "cotton",
+      "surface": {
+       "colour_spread": 0.08,
+       "feature_m": 0.0003,
+       "kind": "woven",
+       "relief_m": 6e-05,
+       "roughness": 0.892,
+       "roughness_spread": 0.162
+      }
+     },
+     "role": "back-cushion-3",
+     "round": 0.063,
+     "shape": "box",
+     "size": [
+      0.546,
+      0.14,
+      0.36
+     ]
+    }
+   ],
+   "id": "#29293",
+   "kind": "object",
+   "lifetime": "BD57280A-E3E0-4DC6-b95C-C23106B9A181",
+   "material": [
+    {
+     "colour": "#CECBCE",
+     "fraction": 1.0,
+     "reflectance": 0.6013,
+     "response": "matte",
+     "species": "cotton",
+     "surface": {
+      "colour_spread": 0.08,
+      "feature_m": 0.0003,
+      "kind": "woven",
+      "relief_m": 6e-05,
+      "roughness": 0.892,
+      "roughness_spread": 0.162
+     }
+    }
+   ],
+   "mounted": false,
+   "name": "blue sofa which holds plush cat toy, yellow throw pillow, green throw pillow, and tan throw pillow",
+   "origin": [
+    0.855,
+    -2.115,
+    0.425
+   ],
+   "pose": {
+    "body_quaternion": [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "box": false,
+    "centre_m": [
+     0.855,
+     -2.115,
+     0.425
+    ],
+    "dimensions_m": [
+     2.1,
+     0.9,
+     0.85
+    ]
+   },
+   "shapes": [
+    {
+     "box": [
+      [
+       -0.136,
+       -0.086
+      ],
+      [
+       -2.5,
+       -2.45
+      ],
+      [
+       0.0,
+       0.08
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.796,
+       1.846
+      ],
+      [
+       -2.5,
+       -2.45
+      ],
+      [
+       0.0,
+       0.08
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       -0.136,
+       -0.086
+      ],
+      [
+       -1.78,
+       -1.73
+      ],
+      [
+       0.0,
+       0.08
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.796,
+       1.846
+      ],
+      [
+       -1.78,
+       -1.73
+      ],
+      [
+       0.0,
+       0.08
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       -0.195,
+       1.905
+      ],
+      [
+       -2.545,
+       -1.685
+      ],
+      [
+       0.08,
+       0.3
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       -0.19025,
+       -0.00025
+      ],
+      [
+       -2.545,
+       -1.805
+      ],
+      [
+       0.3,
+       0.6
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.71025,
+       1.90025
+      ],
+      [
+       -2.545,
+       -1.805
+      ],
+      [
+       0.3,
+       0.6
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       -0.195,
+       1.905
+      ],
+      [
+       -1.805,
+       -1.685
+      ],
+      [
+       0.3,
+       0.85
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       0.00974999999999993,
+       0.56625
+      ],
+      [
+       -2.535,
+       -1.805
+      ],
+      [
+       0.3,
+       0.46
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       0.015,
+       0.561
+      ],
+      [
+       -1.945,
+       -1.805
+      ],
+      [
+       0.46,
+       0.82
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       0.57675,
+       1.13325
+      ],
+      [
+       -2.535,
+       -1.805
+      ],
+      [
+       0.3,
+       0.46
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       0.582,
+       1.128
+      ],
+      [
+       -1.945,
+       -1.805
+      ],
+      [
+       0.46,
+       0.82
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.14375,
+       1.70025
+      ],
+      [
+       -2.535,
+       -1.805
+      ],
+      [
+       0.3,
+       0.46
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.149,
+       1.695
+      ],
+      [
+       -1.945,
+       -1.805
+      ],
+      [
+       0.46,
+       0.82
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "capabilities": [
+    "alignment_subject",
+    "condition_subject",
+    "configurable",
+    "consciousness_suppressor",
+    "construction_host",
+    "cut_receiver",
+    "damage_receiver",
+    "effect_holder",
+    "event_source",
+    "exit_object",
+    "falling_body",
+    "fastenable",
+    "injury_recovery",
+    "material",
+    "passage_body",
+    "physical_form",
+    "portable_item",
+    "portkey_carrier",
+    "repairable",
+    "support_surface",
+    "thermal_contacts",
+    "traveller"
+   ],
+   "classes": [
+    "door_leaf",
+    "thing",
+    "gpo",
+    "root_class"
+   ],
+   "fixed": true,
+   "form_parts": [
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.00882352941176467,
+      0.0,
+      0.0
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "door slab",
+     "material": {
+      "colour": "#B2AEA7",
+      "f0": 0.6425,
+      "family": "metal",
+      "reflectance": 0.4262,
+      "response": "metal",
+      "species": "steel",
+      "surface": {
+       "anisotropy": 3.4,
+       "colour_spread": 0.05,
+       "feature_m": 2e-05,
+       "kind": "brushed",
+       "relief_m": 1e-06,
+       "roughness": 0.271,
+       "roughness_spread": 0.15
+      }
+     },
+     "role": "leaf/slab",
+     "shape": "box",
+     "size": [
+      0.882352941176471,
+      0.0255102040816327,
+      2.1
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      -0.185294117647059,
+      -0.0135204081632653,
+      0.504
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "raised panel",
+     "material": {
+      "colour": "#B2AEA7",
+      "f0": 0.6425,
+      "family": "metal",
+      "reflectance": 0.4262,
+      "response": "metal",
+      "species": "steel",
+      "surface": {
+       "anisotropy": 3.4,
+       "colour_spread": 0.05,
+       "feature_m": 2e-05,
+       "kind": "brushed",
+       "relief_m": 1e-06,
+       "roughness": 0.271,
+       "roughness_spread": 0.15
+      }
+     },
+     "role": "leaf/front-upper-left-panel",
+     "shape": "box",
+     "size": [
+      0.282352941176471,
+      0.00153061224489796,
+      0.756
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.202941176470588,
+      -0.0135204081632653,
+      0.504
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "raised panel",
+     "material": {
+      "colour": "#B2AEA7",
+      "f0": 0.6425,
+      "family": "metal",
+      "reflectance": 0.4262,
+      "response": "metal",
+      "species": "steel",
+      "surface": {
+       "anisotropy": 3.4,
+       "colour_spread": 0.05,
+       "feature_m": 2e-05,
+       "kind": "brushed",
+       "relief_m": 1e-06,
+       "roughness": 0.271,
+       "roughness_spread": 0.15
+      }
+     },
+     "role": "leaf/front-upper-right-panel",
+     "shape": "box",
+     "size": [
+      0.282352941176471,
+      0.00153061224489796,
+      0.756
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      -0.185294117647059,
+      -0.0135204081632653,
+      -0.504
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "raised panel",
+     "material": {
+      "colour": "#B2AEA7",
+      "f0": 0.6425,
+      "family": "metal",
+      "reflectance": 0.4262,
+      "response": "metal",
+      "species": "steel",
+      "surface": {
+       "anisotropy": 3.4,
+       "colour_spread": 0.05,
+       "feature_m": 2e-05,
+       "kind": "brushed",
+       "relief_m": 1e-06,
+       "roughness": 0.271,
+       "roughness_spread": 0.15
+      }
+     },
+     "role": "leaf/front-lower-left-panel",
+     "shape": "box",
+     "size": [
+      0.282352941176471,
+      0.00153061224489796,
+      0.756
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.202941176470588,
+      -0.0135204081632653,
+      -0.504
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "raised panel",
+     "material": {
+      "colour": "#B2AEA7",
+      "f0": 0.6425,
+      "family": "metal",
+      "reflectance": 0.4262,
+      "response": "metal",
+      "species": "steel",
+      "surface": {
+       "anisotropy": 3.4,
+       "colour_spread": 0.05,
+       "feature_m": 2e-05,
+       "kind": "brushed",
+       "relief_m": 1e-06,
+       "roughness": 0.271,
+       "roughness_spread": 0.15
+      }
+     },
+     "role": "leaf/front-lower-right-panel",
+     "shape": "box",
+     "size": [
+      0.282352941176471,
+      0.00153061224489796,
+      0.756
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       2.25288763113871e-17,
+       1.0
+      ],
+      [
+       0.0,
+       -1.0,
+       1.42802436542411e-13
+      ]
+     ],
+     "center": [
+      0.361764705882353,
+      -0.0147959183673469,
+      -0.0504
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "knob rose",
+     "material": {
+      "colour": "#F5E4AE",
+      "f0": 0.7805,
+      "family": "metal",
+      "reflectance": 0.7805,
+      "response": "metal",
+      "species": "brass",
+      "surface": {
+       "colour_spread": 0.03,
+       "feature_m": 0.0,
+       "kind": "smooth",
+       "relief_m": 1e-07,
+       "roughness": 0.094,
+       "roughness_spread": 0.088
+      }
+     },
+     "role": "leaf/front-rose",
+     "shape": "cylinder",
+     "size": [
+      0.053921568627451,
+      0.055,
+      0.00408163265306122
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      -0.185294117647059,
+      0.0135204081632653,
+      0.504
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "raised panel",
+     "material": {
+      "colour": "#B2AEA7",
+      "f0": 0.6425,
+      "family": "metal",
+      "reflectance": 0.4262,
+      "response": "metal",
+      "species": "steel",
+      "surface": {
+       "anisotropy": 3.4,
+       "colour_spread": 0.05,
+       "feature_m": 2e-05,
+       "kind": "brushed",
+       "relief_m": 1e-06,
+       "roughness": 0.271,
+       "roughness_spread": 0.15
+      }
+     },
+     "role": "leaf/back-upper-left-panel",
+     "shape": "box",
+     "size": [
+      0.282352941176471,
+      0.00153061224489796,
+      0.756
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.202941176470588,
+      0.0135204081632653,
+      0.504
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "raised panel",
+     "material": {
+      "colour": "#B2AEA7",
+      "f0": 0.6425,
+      "family": "metal",
+      "reflectance": 0.4262,
+      "response": "metal",
+      "species": "steel",
+      "surface": {
+       "anisotropy": 3.4,
+       "colour_spread": 0.05,
+       "feature_m": 2e-05,
+       "kind": "brushed",
+       "relief_m": 1e-06,
+       "roughness": 0.271,
+       "roughness_spread": 0.15
+      }
+     },
+     "role": "leaf/back-upper-right-panel",
+     "shape": "box",
+     "size": [
+      0.282352941176471,
+      0.00153061224489796,
+      0.756
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      -0.185294117647059,
+      0.0135204081632653,
+      -0.504
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "raised panel",
+     "material": {
+      "colour": "#B2AEA7",
+      "f0": 0.6425,
+      "family": "metal",
+      "reflectance": 0.4262,
+      "response": "metal",
+      "species": "steel",
+      "surface": {
+       "anisotropy": 3.4,
+       "colour_spread": 0.05,
+       "feature_m": 2e-05,
+       "kind": "brushed",
+       "relief_m": 1e-06,
+       "roughness": 0.271,
+       "roughness_spread": 0.15
+      }
+     },
+     "role": "leaf/back-lower-left-panel",
+     "shape": "box",
+     "size": [
+      0.282352941176471,
+      0.00153061224489796,
+      0.756
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.202941176470588,
+      0.0135204081632653,
+      -0.504
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "raised panel",
+     "material": {
+      "colour": "#B2AEA7",
+      "f0": 0.6425,
+      "family": "metal",
+      "reflectance": 0.4262,
+      "response": "metal",
+      "species": "steel",
+      "surface": {
+       "anisotropy": 3.4,
+       "colour_spread": 0.05,
+       "feature_m": 2e-05,
+       "kind": "brushed",
+       "relief_m": 1e-06,
+       "roughness": 0.271,
+       "roughness_spread": 0.15
+      }
+     },
+     "role": "leaf/back-lower-right-panel",
+     "shape": "box",
+     "size": [
+      0.282352941176471,
+      0.00153061224489796,
+      0.756
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       2.25288763113871e-17,
+       1.0
+      ],
+      [
+       0.0,
+       -1.0,
+       1.42802436542411e-13
+      ]
+     ],
+     "center": [
+      0.361764705882353,
+      0.0147959183673469,
+      -0.0504
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "knob rose",
+     "material": {
+      "colour": "#F5E4AE",
+      "f0": 0.7805,
+      "family": "metal",
+      "reflectance": 0.7805,
+      "response": "metal",
+      "species": "brass",
+      "surface": {
+       "colour_spread": 0.03,
+       "feature_m": 0.0,
+       "kind": "smooth",
+       "relief_m": 1e-07,
+       "roughness": 0.094,
+       "roughness_spread": 0.088
+      }
+     },
+     "role": "leaf/back-rose",
+     "shape": "cylinder",
+     "size": [
+      0.053921568627451,
+      0.055,
+      0.00408163265306122
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      -0.441176470588235,
+      -0.0127551020408163,
+      0.735
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "hinge",
+     "material": {
+      "colour": "#B2AEA7",
+      "f0": 0.6425,
+      "family": "metal",
+      "reflectance": 0.4262,
+      "response": "metal",
+      "species": "steel",
+      "surface": {
+       "anisotropy": 3.4,
+       "colour_spread": 0.05,
+       "feature_m": 2e-05,
+       "kind": "brushed",
+       "relief_m": 1e-06,
+       "roughness": 0.271,
+       "roughness_spread": 0.15
+      }
+     },
+     "role": "leaf/upper-hinge",
+     "shape": "cylinder",
+     "size": [
+      0.0176470588235294,
+      0.00918367346938775,
+      0.1
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      -0.441176470588235,
+      -0.0127551020408163,
+      -0.735
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "hinge",
+     "material": {
+      "colour": "#B2AEA7",
+      "f0": 0.6425,
+      "family": "metal",
+      "reflectance": 0.4262,
+      "response": "metal",
+      "species": "steel",
+      "surface": {
+       "anisotropy": 3.4,
+       "colour_spread": 0.05,
+       "feature_m": 2e-05,
+       "kind": "brushed",
+       "relief_m": 1e-06,
+       "roughness": 0.271,
+       "roughness_spread": 0.15
+      }
+     },
+     "role": "leaf/lower-hinge",
+     "shape": "cylinder",
+     "size": [
+      0.0176470588235294,
+      0.00918367346938775,
+      0.1
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.304411764705882,
+      -0.0209183673469388,
+      -0.0504
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "lever handle",
+     "material": {
+      "colour": "#F5E4AE",
+      "f0": 0.7805,
+      "family": "metal",
+      "reflectance": 0.7805,
+      "response": "metal",
+      "species": "brass",
+      "surface": {
+       "colour_spread": 0.03,
+       "feature_m": 0.0,
+       "kind": "smooth",
+       "relief_m": 1e-07,
+       "roughness": 0.094,
+       "roughness_spread": 0.088
+      }
+     },
+     "role": "leaf/front-lever",
+     "round": 0.000979591836734694,
+     "shape": "box",
+     "size": [
+      0.127450980392156,
+      0.00816326530612245,
+      0.0220000000000001
+     ]
+    },
+    {
+     "basis": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "center": [
+      0.304411764705882,
+      0.0209183673469388,
+      -0.0504
+     ],
+     "joint": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "origin": [
+       -0.432352941176471,
+       -0.0127551020408163,
+       0.0
+      ],
+      "position": -1.5707963267949,
+      "range": [
+       -1.5707963267949,
+       0.0
+      ],
+      "type": "hinge"
+     },
+     "label": "lever handle",
+     "material": {
+      "colour": "#F5E4AE",
+      "f0": 0.7805,
+      "family": "metal",
+      "reflectance": 0.7805,
+      "response": "metal",
+      "species": "brass",
+      "surface": {
+       "colour_spread": 0.03,
+       "feature_m": 0.0,
+       "kind": "smooth",
+       "relief_m": 1e-07,
+       "roughness": 0.094,
+       "roughness_spread": 0.088
+      }
+     },
+     "role": "leaf/back-lever",
+     "round": 0.000979591836734694,
+     "shape": "box",
+     "size": [
+      0.127450980392156,
+      0.00816326530612245,
+      0.0220000000000001
+     ]
+    }
+   ],
+   "id": "#287686",
+   "kind": "object",
+   "lifetime": "cf75c419-412b-493c-8eb8-cb1068373282",
+   "material": [
+    {
+     "colour": "#B2AEA7",
+     "f0": 0.6425,
+     "fraction": 1.0,
+     "reflectance": 0.4262,
+     "response": "metal",
+     "species": "steel",
+     "surface": {
+      "anisotropy": 3.4,
+      "colour_spread": 0.05,
+      "feature_m": 2e-05,
+      "kind": "brushed",
+      "relief_m": 1e-06,
+      "roughness": 0.271,
+      "roughness_spread": 0.15
+     }
+    }
+   ],
+   "mounted": false,
+   "name": "metal door",
+   "origin": [
+    1.7145,
+    1.752,
+    1.05
+   ],
+   "pose": {
+    "body_quaternion": [
+     0.707106781186548,
+     0.0,
+     0.0,
+     -0.707106781186548
+    ],
+    "box": false,
+    "centre_m": [
+     1.7145,
+     1.752,
+     1.05
+    ],
+    "dimensions_m": [
+     0.9,
+     0.05,
+     2.1
+    ]
+   },
+   "shapes": [
+    {
+     "box": [
+      [
+       1.70174489795918,
+       1.72725510204082
+      ],
+      [
+       1.302,
+       2.18435294117647
+      ],
+      [
+       0.0,
+       2.1
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.70021428571429,
+       1.70174489795918
+      ],
+      [
+       1.79611764705882,
+       2.07847058823529
+      ],
+      [
+       1.176,
+       1.932
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.70021428571429,
+       1.70174489795918
+      ],
+      [
+       1.40788235294118,
+       1.69023529411765
+      ],
+      [
+       1.176,
+       1.932
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.70021428571429,
+       1.70174489795918
+      ],
+      [
+       1.79611764705882,
+       2.07847058823529
+      ],
+      [
+       0.168,
+       0.924
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.70021428571429,
+       1.70174489795918
+      ],
+      [
+       1.40788235294118,
+       1.69023529411765
+      ],
+      [
+       0.168,
+       0.924
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.69766326530612,
+       1.70174489795918
+      ],
+      [
+       1.36327450980392,
+       1.41719607843137
+      ],
+      [
+       0.9721,
+       1.0271
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.72725510204082,
+       1.72878571428571
+      ],
+      [
+       1.79611764705882,
+       2.07847058823529
+      ],
+      [
+       1.176,
+       1.932
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.72725510204082,
+       1.72878571428571
+      ],
+      [
+       1.40788235294118,
+       1.69023529411765
+      ],
+      [
+       1.176,
+       1.932
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.72725510204082,
+       1.72878571428571
+      ],
+      [
+       1.79611764705882,
+       2.07847058823529
+      ],
+      [
+       0.168,
+       0.924
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.72725510204082,
+       1.72878571428571
+      ],
+      [
+       1.40788235294118,
+       1.69023529411765
+      ],
+      [
+       0.168,
+       0.924
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.72725510204082,
+       1.73133673469388
+      ],
+      [
+       1.36327450980392,
+       1.41719607843137
+      ],
+      [
+       0.9721,
+       1.0271
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.69715306122449,
+       1.70633673469388
+      ],
+      [
+       2.18435294117647,
+       2.202
+      ],
+      [
+       1.735,
+       1.835
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.69715306122449,
+       1.70633673469388
+      ],
+      [
+       2.18435294117647,
+       2.202
+      ],
+      [
+       0.265,
+       0.365
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.6895,
+       1.69766326530612
+      ],
+      [
+       1.38386274509804,
+       1.5113137254902
+      ],
+      [
+       0.9886,
+       1.0106
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       1.73133673469388,
+       1.7395
+      ],
+      [
+       1.38386274509804,
+       1.5113137254902
+      ],
+      [
+       0.9886,
+       1.0106
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "capabilities": [
+    "alignment_subject",
+    "condition_subject",
+    "configurable",
+    "consciousness_suppressor",
+    "construction_host",
+    "cut_receiver",
+    "damage_receiver",
+    "effect_holder",
+    "event_source",
+    "falling_body",
+    "fastenable",
+    "injury_recovery",
+    "material",
+    "physical_form",
+    "portable_item",
+    "portkey_carrier",
+    "repairable",
+    "support_surface",
+    "traveller"
+   ],
+   "classes": [
+    "thing",
+    "gpo",
+    "root_class"
+   ],
+   "fixed": false,
+   "holder": "#29077",
+   "id": "#36340",
+   "kind": "object",
+   "lifetime": "A23BA020-AF5D-4730-a4C2-8D31F53966C8",
+   "material": [
+    {
+     "colour": "#474745",
+     "fraction": 1.0,
+     "reflectance": 0.0623,
+     "response": "matte",
+     "species": "rubber",
+     "surface": {
+      "colour_spread": 0.05,
+      "feature_m": 0.0,
+      "kind": "smooth",
+      "relief_m": 1e-06,
+      "roughness": 0.483,
+      "roughness_spread": 0.065
+     }
+    }
+   ],
+   "mounted": false,
+   "name": "tangled charging cable",
+   "origin": [
+    -0.447,
+    1.97,
+    0.555
+   ],
+   "pose": {
+    "body_quaternion": [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "box": true,
+    "centre_m": [
+     -0.447,
+     1.97,
+     0.555
+    ],
+    "dimensions_m": [
+     1.0,
+     0.01,
+     0.01
+    ]
+   },
+   "relation": {
+    "kind": "on",
+    "target": "#29077",
+    "text": "on tv stand"
+   },
+   "shapes": [
+    {
+     "box": [
+      [
+       -0.947,
+       0.053
+      ],
+      [
+       1.965,
+       1.975
+      ],
+      [
+       0.55,
+       0.56
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

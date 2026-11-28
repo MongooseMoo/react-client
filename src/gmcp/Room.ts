@@ -293,6 +293,59 @@ export function roomFinish(layout: RoomLayout, slot: FinishSlot): LayoutFinish |
   };
 }
 
+/** How a material's surface is built at the millimetre scale: `surface.kind` on the wire. */
+export type SurfaceKind =
+  | "smooth" | "wood_grain" | "brushed" | "cast" | "woven" | "knit" | "leather_grain"
+  | "granular" | "veined" | "fibrous" | "crystalline" | "liquid" | "cellular";
+export const SURFACE_KINDS: readonly SurfaceKind[] = [
+  "smooth", "wood_grain", "brushed", "cast", "woven", "knit", "leather_grain",
+  "granular", "veined", "fibrous", "crystalline", "liquid", "cellular",
+];
+
+/**
+ * A material's `surface`, as `$gmcp_room:layout_material` and `$surfaces:room_finishes` send it from
+ * `$material_engine.profiles[species].surface` (docs/room-layout.md, "surface"): the kind of its microstructure, the
+ * pattern's spacing `feature_m` and height `relief_m` in metres, its three.js perceptual `roughness`, the fractional
+ * spreads of roughness and colour across it, and for brushed metal `anisotropy`, the ratio of the GGX alphas across
+ * and along the lines.
+ */
+export interface MaterialSurface {
+  kind: SurfaceKind;
+  feature_m: number;
+  relief_m: number;
+  roughness: number;
+  roughness_spread: number;
+  colour_spread: number;
+  anisotropy?: number;
+}
+
+/**
+ * The `surface` of a material record or a room finish when it is whole (a known kind, `feature_m` in 0..1 m, `relief_m`
+ * in 0..0.1 m, the roughness and both spreads in 0..1), else undefined: the material is drawn plain, without detail. An
+ * `anisotropy` outside 1..100 is left out; the rest is kept.
+ */
+export function materialSurface(m: unknown): MaterialSurface | undefined {
+  if (!record(m)) return undefined;
+  const s = m.surface;
+  if (!record(s) || !SURFACE_KINDS.includes(s.kind as SurfaceKind)) return undefined;
+  if (!fraction(s.feature_m) || !finite(s.relief_m) || s.relief_m < 0 || s.relief_m > 0.1) return undefined;
+  if (!fraction(s.roughness) || !fraction(s.roughness_spread) || !fraction(s.colour_spread)) return undefined;
+  return {
+    kind: s.kind as SurfaceKind,
+    feature_m: s.feature_m,
+    relief_m: s.relief_m,
+    roughness: s.roughness,
+    roughness_spread: s.roughness_spread,
+    colour_spread: s.colour_spread,
+    ...(finite(s.anisotropy) && s.anisotropy >= 1 && s.anisotropy <= 100 ? { anisotropy: s.anisotropy } : {}),
+  };
+}
+
+/** A room finish's `surface` (`materialSurface`), or undefined when the slot or its surface is missing or malformed. */
+export function finishSurface(layout: RoomLayout, slot: FinishSlot): MaterialSurface | undefined {
+  return roomFinish(layout, slot) ? materialSurface(layout.finishes?.[slot]) : undefined;
+}
+
 /** The room's `light` when it is well formed, else undefined. A malformed `sky` is dropped; the rest is kept. */
 export function roomLight(layout: RoomLayout): LayoutRoomLight | undefined {
   const l = layout.light;
@@ -484,6 +537,8 @@ export interface LayoutMaterial {
   f0?: unknown;
   attenuation_colour?: unknown;
   attenuation_m?: unknown;
+  /** How its surface is built at the millimetre scale. Read through `materialSurface`. */
+  surface?: unknown;
 }
 
 /** Mongoose `Room.Layout`: the inside of a spatial room, drawn by the client. See docs/room-layout.md. */

@@ -2,13 +2,14 @@ import * as THREE from "three";
 import { colourHex, hexToNumber } from "../avatar/colour";
 import { type FigureParams, type Footprint, figureParams, UNCOLOURED_GARMENT, wornParts } from "../avatar/figure";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutThing, type LayoutVector, materialLook, type MaterialLook, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, thingColours, thingLight } from "../gmcp/Room";
+import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutThing, type LayoutVector, finishSurface, materialLook, type MaterialLook, materialSurface, type MaterialSurface, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, thingColours, thingLight } from "../gmcp/Room";
 import { type BodyFrame, figureFrames, frameMatrix } from "./bodyFrames";
 import { FigureCache, figureMesh, headOutline, standParts } from "./figureMesh";
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
 import { kelvinColour, luminance } from "./lightColour";
 import { emitterLuminance, ev100, FILL_LUX, meteredLuminance, placedLights, roomExposure } from "./lightUnits";
 import { moveThingLights, type RoomLights, roomLights } from "./roomLighting";
+import { applySurface, markSurfaceGrain, thingSurface } from "./roomSurface";
 
 export { FigureCache };
 import {
@@ -449,14 +450,15 @@ class Builder {
    * faces and casts no shadow (`userData.castsShadow`); `doubleSided` shows both faces of an open skin, whose inside is
    * seen through its openings. `thickness` is how far light travels inside a transmissive surface, in the mesh's own
    * units (`partThickness`, `boundsThickness`; 0.01 when not given). Every surface is lit and mirrored by the room's captured light
-   * (`captureRoomLight`), set after the scene is built.
+   * (`captureRoomLight`), set after the scene is built. `detail` is the material's sent microstructure, drawn by
+   * `applySurface` (roomSurface.ts); a mesh drawn with it is marked by `markSurfaceGrain` once the scene is built.
    */
-  material(colour: number, options: { opacity?: number; surface?: Surface; glow?: Glow; doubleSided?: boolean; thickness?: number } = {}): THREE.Material {
+  material(colour: number, options: { opacity?: number; surface?: Surface; glow?: Glow; doubleSided?: boolean; thickness?: number; detail?: MaterialSurface } = {}): THREE.Material {
     const surface = options.surface ?? PLAIN_SURFACE;
     const opacity = options.opacity ?? surface.opacity;
     const glow = options.glow;
     const thickness = surface.transmission ? options.thickness ?? 0.01 : 0;
-    const key = `${colour}:${opacity ?? 1}:${JSON.stringify(surface)}:${thickness}:${glow ? `${glow.colour}:${glow.luminance}:${glow.emitter}` : ""}:${options.doubleSided ? 2 : 1}`;
+    const key = `${colour}:${opacity ?? 1}:${JSON.stringify(surface)}:${thickness}:${glow ? `${glow.colour}:${glow.luminance}:${glow.emitter}` : ""}:${options.doubleSided ? 2 : 1}:${JSON.stringify(options.detail ?? null)}`;
     let material = this.materials.get(key);
     if (!material) {
       const params: THREE.MeshStandardMaterialParameters = {
@@ -469,7 +471,7 @@ class Builder {
         emissiveIntensity: glow ? glow.luminance * this.exposure : 1,
         depthWrite: opacity === undefined,
       };
-      material = surface.clearcoat || surface.sheen || surface.transmission
+      material = surface.clearcoat || surface.sheen || surface.transmission || options.detail?.anisotropy
         ? new THREE.MeshPhysicalMaterial({
           ...params,
           clearcoat: surface.clearcoat ?? 0,
@@ -495,6 +497,7 @@ class Builder {
         material.polygonOffsetUnits = -1;
       }
       material.userData.castsShadow = opacity === undefined && !surface.transmission;
+      if (options.detail) applySurface(material as THREE.MeshStandardMaterial, options.detail);
       this.materials.set(key, material);
     }
     return material;
@@ -616,7 +619,7 @@ class Builder {
   /** One worn or held part on a figure: its unit box placed as `placePart` places a thing's, then by `at`. */
   private wornPart(figure: THREE.Object3D, part: LayoutFormPart, at: THREE.Matrix4, colour: string, name: string): THREE.Mesh {
     const look = partLook(part, { colour: hexToNumber(colour), surface: PLAIN_SURFACE });
-    const mesh = new THREE.Mesh(partGeometry(part), this.material(look.colour, { surface: look.surface, thickness: partThickness(part) }));
+    const mesh = new THREE.Mesh(partGeometry(part), this.material(look.colour, { surface: look.surface, thickness: partThickness(part), detail: materialSurface(part.material) }));
     mesh.userData.part = name;
     mesh.matrixAutoUpdate = false;
     placePart(mesh, part);
@@ -798,7 +801,8 @@ function thingMeshes(builder: Builder, placed: PlacedThing, screenGlow: number):
   const { thing, bounds: b } = placed;
   const { colour, surface: look } = wholeThingLook(thing);
   const glow = thingGlow(thing);
-  const surface = builder.material(colour, { surface: look, glow, thickness: boundsThickness(b) });
+  const detail = thingSurface(thing);
+  const surface = builder.material(colour, { surface: look, glow, thickness: boundsThickness(b), detail });
   const w = b.x1 - b.x0;
   const d = b.y1 - b.y0;
   const h = b.z1 - b.z0;
@@ -833,7 +837,7 @@ function thingMeshes(builder: Builder, placed: PlacedThing, screenGlow: number):
     }
     case "shelf": {
       const shelves: THREE.Mesh[] = [builder.box(b, surface, "body")];
-      const line = builder.material(new THREE.Color(colour).multiplyScalar(0.55).getHex(), { surface: look });
+      const line = builder.material(new THREE.Color(colour).multiplyScalar(0.55).getHex(), { surface: look, detail });
       for (let z = b.z0 + 0.35; z < b.z1 - 0.1; z += 0.35) {
         shelves.push(
           builder.box({ x0: b.x0 - 0.008, x1: b.x1 + 0.008, y0: b.y0 - 0.008, y1: b.y1 + 0.008, z0: z, z1: z + 0.02 }, line, "shelf"),
@@ -878,7 +882,7 @@ function thingMeshes(builder: Builder, placed: PlacedThing, screenGlow: number):
 /** Custom native world shapes stay in their supplied frame. */
 function collisionMeshes(builder: Builder, placed: PlacedThing): THREE.Mesh[] {
   const look = wholeThingLook(placed.thing);
-  const material = builder.material(look.colour, { surface: look.surface, glow: thingGlow(placed.thing), thickness: boundsThickness(placed.bounds) });
+  const material = builder.material(look.colour, { surface: look.surface, glow: thingGlow(placed.thing), thickness: boundsThickness(placed.bounds), detail: thingSurface(placed.thing) });
   return placed.footprints.map((f) => f.type === "circle"
     ? builder.sphere([f.cx, f.cy, (f.bounds.z0 + f.bounds.z1) / 2], f.r, material, "sphere")
     : builder.box(f.bounds, material, "box"));
@@ -939,10 +943,17 @@ function buildWall(builder: Builder, layout: RoomLayout, wall: Wall, exits: THRE
   return group;
 }
 
-/** A room surface in its sent finish's colour and response, else `fallback`, matte, as before finishes had colours. */
+/**
+ * A room surface in its sent finish's colour and response, else `fallback`, matte, as before finishes had colours;
+ * with its sent microstructure where it has one.
+ */
 function finishMaterial(builder: Builder, layout: RoomLayout, slot: FinishSlot, fallback: number): THREE.Material {
   const finish = roomFinish(layout, slot);
-  return builder.material(finish?.colour ? hexToNumber(finish.colour) : fallback, finish?.response ? { surface: RESPONSE_SURFACES[finish.response] } : {});
+  const detail = finishSurface(layout, slot);
+  return builder.material(finish?.colour ? hexToNumber(finish.colour) : fallback, {
+    ...(finish?.response ? { surface: RESPONSE_SURFACES[finish.response] } : {}),
+    ...(detail ? { detail } : {}),
+  });
 }
 
 /** A running screen's glow colour: the old fixed tint's hue (linear), scaled to luminance 1. */
@@ -1070,7 +1081,7 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
             const colour = fitting && !colourHex(part.colour) ? new THREE.Color(look.colour).multiplyScalar(0.78).getHex() : look.colour;
             const geometry = partGeometry(part);
             // An open skin (a loft with an opening and no wall) shows its inside through the opening.
-            const material = builder.material(colour, { surface: look.surface, doubleSided: geometry.userData.open === true, glow: !emitting || partEmits(part) ? glow : undefined, thickness: partThickness(part) });
+            const material = builder.material(colour, { surface: look.surface, doubleSided: geometry.userData.open === true, glow: !emitting || partEmits(part) ? glow : undefined, thickness: partThickness(part), detail: materialSurface(part.material) });
             const mesh = new THREE.Mesh(geometry, material);
             mesh.userData.part = fitting?.name ?? role ?? "form";
             mesh.matrixAutoUpdate = false;
@@ -1083,7 +1094,7 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
           }
         } else if (thingForm(p.thing) === "box") {
           const look = wholeThingLook(p.thing);
-          group.add(builder.box(local.bounds, builder.material(look.colour, { surface: look.surface, glow: thingGlow(p.thing), thickness: boundsThickness(local.bounds) }), "box"));
+          group.add(builder.box(local.bounds, builder.material(look.colour, { surface: look.surface, glow: thingGlow(p.thing), thickness: boundsThickness(local.bounds), detail: thingSurface(p.thing) }), "box"));
         }
         else for (const mesh of thingMeshes(builder, local, screenGlow)) group.add(mesh);
         group.quaternion.copy(bodyQuaternion(pose));
@@ -1128,6 +1139,7 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
       object.castShadow = !emitting.has(id) && (object.material as THREE.Material).userData.castsShadow !== false;
     });
   }
+  markSurfaceGrain(root);
   root.updateMatrixWorld(true);
   return { root, walls, ceiling, exits, things, labelPoints, heads, markers, lights, exposure };
 }

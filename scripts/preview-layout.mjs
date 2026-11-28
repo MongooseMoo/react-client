@@ -1,7 +1,13 @@
 // Draws a Room.Layout, or one thing's form parts, with the client's own 3D scene code and saves a picture from each
 // fixed view: front, three-quarter, side, back and top. Headless: no window is ever shown.
 //
-//   node scripts/preview-layout.mjs <in.json> <outdir>
+//   node scripts/preview-layout.mjs <in.json> <outdir> [--close floor,<thing id>,...] [--time] [--gpu] [--plain]
+//
+// --close also writes a close look at each target (close-floor.png, close-<id>.png): the floor from 0.9 m, or one
+// thing from about twice its size, to see surface detail. --time prints the mean milliseconds per frame of the
+// three-quarter view and the close floor, with the surface detail and then without it. --gpu draws on this machine's graphics card
+// (ANGLE on Direct3D 11) instead of the software renderer, still headless. --plain draws every picture
+// without the surface detail, to compare.
 //
 // <in.json> is a Room.Layout as the game sends it, or one thing: {"size": [w, d, h], "form_parts": [...], ...}, its
 // box in metres and any other keys of a Room.Layout thing (name, material, a person's kind and appearance). Writes
@@ -15,9 +21,25 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 
-const [input, outdir] = process.argv.slice(2);
-if (!input || !outdir) {
-  console.error('Usage: node scripts/preview-layout.mjs <in.json> <outdir>');
+const args = process.argv.slice(2);
+const flag = (name) => {
+  const at = args.indexOf(name);
+  if (at < 0) return undefined;
+  const [, value] = args.splice(at, 2);
+  return value;
+};
+const has = (name) => {
+  const at = args.indexOf(name);
+  if (at >= 0) args.splice(at, 1);
+  return at >= 0;
+};
+const close = flag('--close')?.split(',').filter(Boolean) ?? [];
+const time = has('--time');
+const gpu = has('--gpu');
+const plainFirst = has('--plain');
+const [input, outdir] = args;
+if (!input || !outdir || args.length > 2) {
+  console.error('Usage: node scripts/preview-layout.mjs <in.json> <outdir> [--close floor,<thing id>,...] [--time] [--gpu] [--plain]');
   process.exit(2);
 }
 const VIEWS = ['front', 'three-quarter', 'side', 'back', 'top'];
@@ -34,7 +56,10 @@ await mkdir(resolve(outdir), { recursive: true });
 // Port 0: the system picks a free one (a fixed port may be in a range Windows reserves); vite reports the real one.
 const server = await createServer({ root, logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false } });
 await server.listen();
-const browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({
+  headless: true,
+  args: gpu ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
 const problems = [];
 try {
   const page = await (await browser.newContext({ viewport: { width: 960, height: 720 }, deviceScaleFactor: 1 })).newPage();
@@ -54,12 +79,40 @@ try {
     }
   }
   console.log(`bounce light: ${bounce.probes} probes (${bounce.counts.join(' x ')}), ${bounce.passes} passes, baked in ${Math.round(bounce.elapsedMs)} ms over ${bounce.frames} frames (busy ${Math.round(bounce.busyMs)} ms, longest frame ${Math.round(bounce.longestMs)} ms)`);
+  if (plainFirst) await page.evaluate(() => window.preview.plain());
   const canvas = page.locator('canvas');
   for (const view of VIEWS) {
     await page.evaluate((name) => window.preview.view(name), view);
     const path = resolve(outdir, `${view}.png`);
     await canvas.screenshot({ path });
     console.log(path);
+  }
+  for (const target of close) {
+    await page.evaluate((name) => window.preview.close(name), target);
+    const path = resolve(outdir, `close-${target.replace(/[^A-Za-z0-9_-]/g, '')}.png`);
+    await canvas.screenshot({ path });
+    console.log(path);
+  }
+  if (time) {
+    console.log(`renderer: ${await page.evaluate(() => {
+      const gl = document.querySelector('canvas').getContext('webgl2');
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    })}`);
+    // The whole room, and the floor filling the picture (every pixel drawn with detail).
+    const views = [['three-quarter view', () => window.preview.view('three-quarter')], ['close floor', () => window.preview.close('floor')]];
+    const timed = async () => {
+      const ms = [];
+      for (const [, show] of views) {
+        await page.evaluate(show);
+        ms.push(await page.evaluate(() => window.preview.time(60)));
+      }
+      return ms;
+    };
+    const detailed = await timed();
+    const plain = await page.evaluate(() => window.preview.plain());
+    const without = await timed();
+    views.forEach(([name], i) => console.log(`frame time, ${name}: ${detailed[i].toFixed(2)} ms with surface detail, ${without[i].toFixed(2)} ms without (${plain} materials)`));
   }
 } catch (error) {
   // The page's own message (a wrong input says what it needs), without the browser's call log.
