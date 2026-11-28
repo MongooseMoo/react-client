@@ -131,6 +131,13 @@ export interface LayoutFormPart {
   /** What the part is made of, `{species, family}` and its measured look. Read through `partMaterial`; anything malformed there is ignored. */
   material?: unknown;
   fitting?: LayoutFitting;
+  /** `true` on the part its thing's light comes from (a lamp's bulb, a screen's picture). Read through `partEmits`. */
+  emits?: unknown;
+}
+
+/** Whether a part is where its thing's light comes from: `emits` is exactly `true`; anything else is not. */
+export function partEmits(part: LayoutFormPart): boolean {
+  return part.emits === true;
 }
 
 /** A part's material: its species (`steel`, `oak`), that species' family (`metal`, `wood`) and its measured look. */

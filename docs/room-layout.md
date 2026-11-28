@@ -110,7 +110,12 @@ and spot lights candela, a pixel luminance in cd/m^2):
   the CIE 1931 observer). A cone wider than 180 degrees is drawn as a point light of the spot's
   intensity. A light that is `on` makes its thing glow at the luminance of a ball (point) or disk
   (area, spot) of its radius, lumens / (area x pi) (1 cm when no radius is sent), and that thing casts no
-  shadow, since its light is inside it. Nothing else glows of itself: doorways, crystal bodies and
+  shadow, since its light is inside it. When any of its form parts carries `emits: true` (the part the
+  light comes from: a lamp's bulb, a screen's picture), only those parts glow and the rest are ordinary lit
+  surfaces; with none, the whole thing glows. A glow is drawn at most 30,000 cd/m^2 per colour channel,
+  because the 3D view draws into a half-float buffer whose largest value is 65504 (a bare bulb's 150,000
+  cd/m^2, plus the light its surface reflects from its own lamp, would overflow and draw black); that is far
+  past white at indoor exposures and about half white in full sunlight. Nothing else glows of itself: doorways, crystal bodies and
   energy fields do not; a running screen without its own `light` glows at the room's metered luminance,
   enough to read as on.
 - With `sky`: the sun and Moon as directional lights of their `lux` toward `dir`; the sky as light from
@@ -531,6 +536,9 @@ A `box`, `cylinder`, `cone` or `lathe` is open at the top: its cavity is the sam
 `[a - 2wx, b - 2wy, c - wz]` with its floor `wz` above the bottom, and Dollhouse and Your eyes
 draw its outside, rim and inside, so a cup or a bowl reads as hollow. A `sphere` or `capsule` is
 a closed shell (cavity `[a - 2wx, b - 2wy, c - 2wz]`, same centre); only its outside is drawn.
+
+A part may carry `emits: true`: its thing's light comes from it (see "Light"). Any other value is
+treated as not sent; the part is still drawn.
 
 A part may carry `material`: `{"species": "steel", "family": "metal", "colour": "#B2AEA7", "response":
 "metal", "reflectance": 0.4262, "f0": 0.6425}`, what it is made of, that species' family

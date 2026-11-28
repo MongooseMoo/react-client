@@ -51,23 +51,47 @@
       "colour": "#EBE9E0",
       "name": "drywall",
       "reflectance": 0.8136,
-      "response": "matte"
+      "response": "matte",
+      "surface": {
+        "colour_spread": 0.05,
+        "feature_m": 0.0,
+        "kind": "smooth",
+        "relief_m": 2e-05,
+        "roughness": 0.8,
+        "roughness_spread": 0.1
+      }
     },
     "floor": {
       "colour": "#B5956E",
       "name": "oak",
       "reflectance": 0.3233,
-      "response": "satin"
+      "response": "satin",
+      "surface": {
+        "colour_spread": 0.25,
+        "feature_m": 0.00201,
+        "kind": "wood_grain",
+        "relief_m": 3e-05,
+        "roughness": 0.489,
+        "roughness_spread": 0.207
+      }
     },
     "wall": {
       "colour": "#EBE9E0",
       "name": "drywall",
       "reflectance": 0.8136,
-      "response": "matte"
+      "response": "matte",
+      "surface": {
+        "colour_spread": 0.05,
+        "feature_m": 0.0,
+        "kind": "smooth",
+        "relief_m": 2e-05,
+        "roughness": 0.8,
+        "roughness_spread": 0.1
+      }
     }
   },
   "light": {
-    "lux": 26.2606310748679
+    "lux": 35.947784186348
   },
   "num": 25828,
   "room_lifetime": "DCE765A7-5D46-4495-882F-5E447E574C95",
@@ -114,7 +138,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": true,
@@ -225,7 +257,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "pine-strip",
           "shape": "box",
@@ -264,7 +304,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "left-hook/mounting-foot",
           "shape": "box",
@@ -303,7 +351,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "left-hook/shank",
           "shape": "box",
@@ -342,7 +398,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "left-hook/bend",
           "shape": "box",
@@ -381,7 +445,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "left-hook/upturned-tip",
           "shape": "box",
@@ -420,7 +492,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "middle-hook/mounting-foot",
           "shape": "box",
@@ -459,7 +539,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "middle-hook/shank",
           "shape": "box",
@@ -498,7 +586,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "middle-hook/bend",
           "shape": "box",
@@ -537,7 +633,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "middle-hook/upturned-tip",
           "shape": "box",
@@ -576,7 +680,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "right-hook/mounting-foot",
           "shape": "box",
@@ -615,7 +727,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "right-hook/shank",
           "shape": "box",
@@ -654,7 +774,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "right-hook/bend",
           "shape": "box",
@@ -693,7 +821,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "right-hook/upturned-tip",
           "shape": "box",
@@ -713,7 +849,15 @@
           "fraction": 1.0,
           "reflectance": 0.4849,
           "response": "matte",
-          "species": "pine"
+          "species": "pine",
+          "surface": {
+            "colour_spread": 0.3,
+            "feature_m": 0.00081,
+            "kind": "wood_grain",
+            "relief_m": 2e-05,
+            "roughness": 0.469,
+            "roughness_spread": 0.207
+          }
         }
       ],
       "mounted": true,
@@ -990,7 +1134,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": true,
@@ -1097,7 +1249,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "front",
           "shape": "box",
@@ -1136,7 +1296,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "back",
           "shape": "box",
@@ -1156,7 +1324,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": false,
@@ -1283,7 +1459,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "tabletop",
           "shape": "box",
@@ -1322,7 +1506,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "left-trestle",
           "shape": "box",
@@ -1361,7 +1553,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "right-trestle",
           "shape": "box",
@@ -1400,7 +1600,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "low-stretcher",
           "shape": "box",
@@ -1439,7 +1647,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "left-foot",
           "shape": "box",
@@ -1478,7 +1694,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "right-foot",
           "shape": "box",
@@ -1498,7 +1722,15 @@
           "fraction": 1.0,
           "reflectance": 0.4849,
           "response": "matte",
-          "species": "pine"
+          "species": "pine",
+          "surface": {
+            "colour_spread": 0.3,
+            "feature_m": 0.00081,
+            "kind": "wood_grain",
+            "relief_m": 2e-05,
+            "roughness": 0.469,
+            "roughness_spread": 0.207
+          }
         }
       ],
       "mounted": false,
@@ -1670,7 +1902,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": false,
@@ -1755,7 +1995,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": false,
@@ -1841,7 +2089,16 @@
           "fraction": 1.0,
           "reflectance": 0.4262,
           "response": "metal",
-          "species": "steel"
+          "species": "steel",
+          "surface": {
+            "anisotropy": 3.4,
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "brushed",
+            "relief_m": 1e-06,
+            "roughness": 0.271,
+            "roughness_spread": 0.15
+          }
         }
       ],
       "mounted": true,
@@ -2027,7 +2284,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": true,
@@ -2144,7 +2409,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": true,
@@ -2260,7 +2533,15 @@
             "family": "wood",
             "reflectance": 0.3233,
             "response": "satin",
-            "species": "oak"
+            "species": "oak",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00201,
+              "kind": "wood_grain",
+              "relief_m": 3e-05,
+              "roughness": 0.489,
+              "roughness_spread": 0.207
+            }
           },
           "role": "leg-fl",
           "shape": "cylinder",
@@ -2299,7 +2580,15 @@
             "family": "wood",
             "reflectance": 0.3233,
             "response": "satin",
-            "species": "oak"
+            "species": "oak",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00201,
+              "kind": "wood_grain",
+              "relief_m": 3e-05,
+              "roughness": 0.489,
+              "roughness_spread": 0.207
+            }
           },
           "role": "leg-fr",
           "shape": "cylinder",
@@ -2338,7 +2627,15 @@
             "family": "wood",
             "reflectance": 0.3233,
             "response": "satin",
-            "species": "oak"
+            "species": "oak",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00201,
+              "kind": "wood_grain",
+              "relief_m": 3e-05,
+              "roughness": 0.489,
+              "roughness_spread": 0.207
+            }
           },
           "role": "leg-bl",
           "shape": "cylinder",
@@ -2377,7 +2674,15 @@
             "family": "wood",
             "reflectance": 0.3233,
             "response": "satin",
-            "species": "oak"
+            "species": "oak",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00201,
+              "kind": "wood_grain",
+              "relief_m": 3e-05,
+              "roughness": 0.489,
+              "roughness_spread": 0.207
+            }
           },
           "role": "leg-br",
           "shape": "cylinder",
@@ -2420,7 +2725,15 @@
             "family": "cloth",
             "reflectance": 0.2944,
             "response": "matte",
-            "species": "wool"
+            "species": "wool",
+            "surface": {
+              "colour_spread": 0.1,
+              "feature_m": 0.002,
+              "kind": "knit",
+              "relief_m": 0.0005,
+              "roughness": 0.862,
+              "roughness_spread": 0.162
+            }
           },
           "role": "base",
           "round": 0.0264,
@@ -2464,7 +2777,15 @@
             "family": "cloth",
             "reflectance": 0.2944,
             "response": "matte",
-            "species": "wool"
+            "species": "wool",
+            "surface": {
+              "colour_spread": 0.1,
+              "feature_m": 0.002,
+              "kind": "knit",
+              "relief_m": 0.0005,
+              "roughness": 0.862,
+              "roughness_spread": 0.162
+            }
           },
           "role": "left-arm",
           "round": 0.057,
@@ -2508,7 +2829,15 @@
             "family": "cloth",
             "reflectance": 0.2944,
             "response": "matte",
-            "species": "wool"
+            "species": "wool",
+            "surface": {
+              "colour_spread": 0.1,
+              "feature_m": 0.002,
+              "kind": "knit",
+              "relief_m": 0.0005,
+              "roughness": 0.862,
+              "roughness_spread": 0.162
+            }
           },
           "role": "right-arm",
           "round": 0.057,
@@ -2552,7 +2881,15 @@
             "family": "cloth",
             "reflectance": 0.2944,
             "response": "matte",
-            "species": "wool"
+            "species": "wool",
+            "surface": {
+              "colour_spread": 0.1,
+              "feature_m": 0.002,
+              "kind": "knit",
+              "relief_m": 0.0005,
+              "roughness": 0.862,
+              "roughness_spread": 0.162
+            }
           },
           "role": "back",
           "round": 0.036,
@@ -2596,7 +2933,15 @@
             "family": "cloth",
             "reflectance": 0.2944,
             "response": "matte",
-            "species": "wool"
+            "species": "wool",
+            "surface": {
+              "colour_spread": 0.1,
+              "feature_m": 0.002,
+              "kind": "knit",
+              "relief_m": 0.0005,
+              "roughness": 0.862,
+              "roughness_spread": 0.162
+            }
           },
           "role": "seat-cushion-1",
           "round": 0.048,
@@ -2640,7 +2985,15 @@
             "family": "cloth",
             "reflectance": 0.6013,
             "response": "matte",
-            "species": "cotton"
+            "species": "cotton",
+            "surface": {
+              "colour_spread": 0.08,
+              "feature_m": 0.0003,
+              "kind": "woven",
+              "relief_m": 6e-05,
+              "roughness": 0.892,
+              "roughness_spread": 0.162
+            }
           },
           "role": "back-cushion-1",
           "round": 0.063,
@@ -2684,7 +3037,15 @@
             "family": "cloth",
             "reflectance": 0.2944,
             "response": "matte",
-            "species": "wool"
+            "species": "wool",
+            "surface": {
+              "colour_spread": 0.1,
+              "feature_m": 0.002,
+              "kind": "knit",
+              "relief_m": 0.0005,
+              "roughness": 0.862,
+              "roughness_spread": 0.162
+            }
           },
           "role": "seat-cushion-2",
           "round": 0.048,
@@ -2728,7 +3089,15 @@
             "family": "cloth",
             "reflectance": 0.6013,
             "response": "matte",
-            "species": "cotton"
+            "species": "cotton",
+            "surface": {
+              "colour_spread": 0.08,
+              "feature_m": 0.0003,
+              "kind": "woven",
+              "relief_m": 6e-05,
+              "roughness": 0.892,
+              "roughness_spread": 0.162
+            }
           },
           "role": "back-cushion-2",
           "round": 0.063,
@@ -2772,7 +3141,15 @@
             "family": "cloth",
             "reflectance": 0.2944,
             "response": "matte",
-            "species": "wool"
+            "species": "wool",
+            "surface": {
+              "colour_spread": 0.1,
+              "feature_m": 0.002,
+              "kind": "knit",
+              "relief_m": 0.0005,
+              "roughness": 0.862,
+              "roughness_spread": 0.162
+            }
           },
           "role": "seat-cushion-3",
           "round": 0.048,
@@ -2816,7 +3193,15 @@
             "family": "cloth",
             "reflectance": 0.6013,
             "response": "matte",
-            "species": "cotton"
+            "species": "cotton",
+            "surface": {
+              "colour_spread": 0.08,
+              "feature_m": 0.0003,
+              "kind": "woven",
+              "relief_m": 6e-05,
+              "roughness": 0.892,
+              "roughness_spread": 0.162
+            }
           },
           "role": "back-cushion-3",
           "round": 0.063,
@@ -2837,7 +3222,15 @@
           "fraction": 1.0,
           "reflectance": 0.6013,
           "response": "matte",
-          "species": "cotton"
+          "species": "cotton",
+          "surface": {
+            "colour_spread": 0.08,
+            "feature_m": 0.0003,
+            "kind": "woven",
+            "relief_m": 6e-05,
+            "roughness": 0.892,
+            "roughness_spread": 0.162
+          }
         }
       ],
       "mounted": false,
@@ -3130,7 +3523,15 @@
           "fraction": 1.0,
           "reflectance": 0.2621,
           "response": "satin",
-          "species": "wood"
+          "species": "wood",
+          "surface": {
+            "colour_spread": 0.25,
+            "feature_m": 0.00107,
+            "kind": "wood_grain",
+            "relief_m": 2.5e-05,
+            "roughness": 0.469,
+            "roughness_spread": 0.207
+          }
         }
       ],
       "mounted": true,
@@ -3215,7 +3616,15 @@
           "fraction": 1.0,
           "reflectance": 0.2621,
           "response": "satin",
-          "species": "wood"
+          "species": "wood",
+          "surface": {
+            "colour_spread": 0.25,
+            "feature_m": 0.00107,
+            "kind": "wood_grain",
+            "relief_m": 2.5e-05,
+            "roughness": 0.469,
+            "roughness_spread": 0.207
+          }
         }
       ],
       "mounted": true,
@@ -3300,7 +3709,15 @@
           "fraction": 1.0,
           "reflectance": 0.6013,
           "response": "matte",
-          "species": "cotton"
+          "species": "cotton",
+          "surface": {
+            "colour_spread": 0.08,
+            "feature_m": 0.0003,
+            "kind": "woven",
+            "relief_m": 6e-05,
+            "roughness": 0.892,
+            "roughness_spread": 0.162
+          }
         }
       ],
       "mounted": true,
@@ -3385,7 +3802,15 @@
           "fraction": 1.0,
           "reflectance": 0.6013,
           "response": "satin",
-          "species": "silk"
+          "species": "silk",
+          "surface": {
+            "colour_spread": 0.1,
+            "feature_m": 0.00015,
+            "kind": "woven",
+            "relief_m": 3e-05,
+            "roughness": 0.504,
+            "roughness_spread": 0.162
+          }
         }
       ],
       "mounted": false,
@@ -3493,7 +3918,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "print",
           "shape": "box",
@@ -3532,7 +3965,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "border",
           "shape": "box",
@@ -3552,7 +3993,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": true,
@@ -3676,7 +4125,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "print",
           "shape": "box",
@@ -3715,7 +4172,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "mount",
           "shape": "box",
@@ -3754,7 +4219,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "left-frame",
           "shape": "box",
@@ -3793,7 +4266,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "right-frame",
           "shape": "box",
@@ -3832,7 +4313,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "top-frame",
           "shape": "box",
@@ -3871,7 +4360,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "bottom-frame",
           "shape": "box",
@@ -3891,7 +4388,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": true,
@@ -4079,7 +4584,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "print",
           "shape": "box",
@@ -4118,7 +4631,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "mount",
           "shape": "box",
@@ -4157,7 +4678,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "left-frame",
           "shape": "box",
@@ -4196,7 +4725,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "right-frame",
           "shape": "box",
@@ -4235,7 +4772,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "top-frame",
           "shape": "box",
@@ -4274,7 +4819,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "bottom-frame",
           "shape": "box",
@@ -4294,7 +4847,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": true,
@@ -4482,7 +5043,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "print",
           "shape": "box",
@@ -4521,7 +5090,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "mount",
           "shape": "box",
@@ -4560,7 +5137,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "left-frame",
           "shape": "box",
@@ -4599,7 +5184,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "right-frame",
           "shape": "box",
@@ -4638,7 +5231,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "top-frame",
           "shape": "box",
@@ -4677,7 +5278,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "bottom-frame",
           "shape": "box",
@@ -4697,7 +5306,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": true,
@@ -4885,7 +5502,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "print",
           "shape": "box",
@@ -4924,7 +5549,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "mount",
           "shape": "box",
@@ -4963,7 +5596,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "left-frame",
           "shape": "box",
@@ -5002,7 +5643,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "right-frame",
           "shape": "box",
@@ -5041,7 +5690,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "top-frame",
           "shape": "box",
@@ -5080,7 +5737,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "bottom-frame",
           "shape": "box",
@@ -5100,7 +5765,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": true,
@@ -5288,7 +5961,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "print",
           "shape": "box",
@@ -5327,7 +6008,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "mount",
           "shape": "box",
@@ -5366,7 +6055,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "left-frame",
           "shape": "box",
@@ -5405,7 +6102,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "right-frame",
           "shape": "box",
@@ -5444,7 +6149,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "top-frame",
           "shape": "box",
@@ -5483,7 +6196,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "bottom-frame",
           "shape": "box",
@@ -5503,7 +6224,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": true,
@@ -5691,7 +6420,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "print",
           "shape": "box",
@@ -5730,7 +6467,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "mount",
           "shape": "box",
@@ -5769,7 +6514,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "left-frame",
           "shape": "box",
@@ -5808,7 +6561,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "right-frame",
           "shape": "box",
@@ -5847,7 +6608,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "top-frame",
           "shape": "box",
@@ -5886,7 +6655,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "bottom-frame",
           "shape": "box",
@@ -5906,7 +6683,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": true,
@@ -6094,7 +6879,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "print",
           "shape": "box",
@@ -6133,7 +6926,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "mount",
           "shape": "box",
@@ -6172,7 +6973,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "left-frame",
           "shape": "box",
@@ -6211,7 +7020,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "right-frame",
           "shape": "box",
@@ -6250,7 +7067,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "top-frame",
           "shape": "box",
@@ -6289,7 +7114,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "bottom-frame",
           "shape": "box",
@@ -6309,7 +7142,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": true,
@@ -6497,7 +7338,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "print",
           "shape": "box",
@@ -6536,7 +7385,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "mount",
           "shape": "box",
@@ -6575,7 +7432,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "left-frame",
           "shape": "box",
@@ -6614,7 +7479,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "right-frame",
           "shape": "box",
@@ -6653,7 +7526,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "top-frame",
           "shape": "box",
@@ -6692,7 +7573,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "bottom-frame",
           "shape": "box",
@@ -6712,7 +7601,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": true,
@@ -6900,7 +7797,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "print",
           "shape": "box",
@@ -6939,7 +7844,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "mount",
           "shape": "box",
@@ -6978,7 +7891,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "left-frame",
           "shape": "box",
@@ -7017,7 +7938,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "right-frame",
           "shape": "box",
@@ -7056,7 +7985,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "top-frame",
           "shape": "box",
@@ -7095,7 +8032,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "bottom-frame",
           "shape": "box",
@@ -7115,7 +8060,15 @@
           "fraction": 1.0,
           "reflectance": 0.2621,
           "response": "satin",
-          "species": "wood"
+          "species": "wood",
+          "surface": {
+            "colour_spread": 0.25,
+            "feature_m": 0.00107,
+            "kind": "wood_grain",
+            "relief_m": 2.5e-05,
+            "roughness": 0.469,
+            "roughness_spread": 0.207
+          }
         }
       ],
       "mounted": true,
@@ -7280,7 +8233,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": true,
@@ -7391,7 +8352,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "tabletop",
           "shape": "box",
@@ -7430,7 +8399,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "left-trestle",
           "shape": "box",
@@ -7469,7 +8446,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "right-trestle",
           "shape": "box",
@@ -7508,7 +8493,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "low-stretcher",
           "shape": "box",
@@ -7547,7 +8540,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "left-foot",
           "shape": "box",
@@ -7586,7 +8587,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "right-foot",
           "shape": "box",
@@ -7606,7 +8615,15 @@
           "fraction": 1.0,
           "reflectance": 0.2621,
           "response": "satin",
-          "species": "wood"
+          "species": "wood",
+          "surface": {
+            "colour_spread": 0.25,
+            "feature_m": 0.00107,
+            "kind": "wood_grain",
+            "relief_m": 2.5e-05,
+            "roughness": 0.469,
+            "roughness_spread": 0.207
+          }
         }
       ],
       "mounted": false,
@@ -7807,7 +8824,15 @@
           "fraction": 1.0,
           "reflectance": 0.2656,
           "response": "satin",
-          "species": "flesh"
+          "species": "flesh",
+          "surface": {
+            "colour_spread": 0.2,
+            "feature_m": 0.001,
+            "kind": "fibrous",
+            "relief_m": 0.0001,
+            "roughness": 0.4,
+            "roughness_spread": 0.2
+          }
         }
       ],
       "mounted": false,
@@ -7985,7 +9010,7 @@
           ],
           "center": [
             0.0,
-            0.0285,
+            0.0285000000000002,
             0.0
           ],
           "label": "wall bracket",
@@ -7995,7 +9020,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "bracket",
           "shape": "box",
@@ -8025,7 +9059,7 @@
           ],
           "center": [
             0.0,
-            -0.0065,
+            -0.00649999999999978,
             0.0
           ],
           "label": "bezel",
@@ -8034,7 +9068,15 @@
             "family": "plastic",
             "reflectance": 0.7912,
             "response": "satin",
-            "species": "vinyl"
+            "species": "vinyl",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.193,
+              "roughness_spread": 0.1
+            }
           },
           "role": "bezel",
           "round": 0.006,
@@ -8065,17 +9107,24 @@
           ],
           "center": [
             0.0,
-            -0.034,
+            -0.0339999999999998,
             0.01
           ],
           "label": "screen glass",
           "material": {
-            "colour": "#3A3B3B",
-            "f0": 0.0432,
+            "colour": "#353737",
             "family": "glass",
-            "reflectance": 0.0432,
-            "response": "glass",
-            "species": "lcd"
+            "reflectance": 0.0377,
+            "response": "gloss",
+            "species": "lcd",
+            "surface": {
+              "colour_spread": 0.0,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-09,
+              "roughness": 0.098,
+              "roughness_spread": 0.05
+            }
           },
           "role": "glass",
           "shape": "box",
@@ -8094,35 +9143,43 @@
             ],
             [
               0.0,
-              1.0,
-              0.0
+              1.43254583822601e-15,
+              -1.0
             ],
             [
               0.0,
-              0.0,
-              1.0
+              1.0,
+              1.30104260698261e-15
             ]
           ],
           "center": [
             0.0,
-            -0.0375,
+            -0.0374999999999998,
             0.01
           ],
+          "emits": true,
           "label": "lit picture",
           "material": {
-            "colour": "#000000",
-            "f0": 2.1e-08,
-            "family": "energy field",
-            "reflectance": 0.0,
-            "response": "glass",
-            "species": "energy field"
+            "colour": "#353737",
+            "family": "glass",
+            "reflectance": 0.0377,
+            "response": "gloss",
+            "species": "lcd",
+            "surface": {
+              "colour_spread": 0.0,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-09,
+              "roughness": 0.098,
+              "roughness_spread": 0.05
+            }
           },
           "role": "picture",
           "shape": "box",
           "size": [
             1.12,
-            0.002,
-            0.62
+            0.62,
+            0.002
           ]
         },
         {
@@ -8145,17 +9202,24 @@
           ],
           "center": [
             0.5,
-            -0.033,
+            -0.0329999999999998,
             -0.325
           ],
           "label": "power light",
           "material": {
-            "colour": "#000000",
-            "f0": 2.1e-08,
-            "family": "energy field",
-            "reflectance": 0.0,
-            "response": "glass",
-            "species": "energy field"
+            "colour": "#C4C5C2",
+            "family": "plastic",
+            "reflectance": 0.5537,
+            "response": "satin",
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "power-light",
           "shape": "cylinder",
@@ -8169,16 +9233,36 @@
       "id": "#25860",
       "kind": "object",
       "lifetime": "589A2A94-6DD1-4C74-bA54-EFD3B3CE7FA6",
+      "light": {
+        "cct": 6504.0,
+        "cone_deg": 180.0,
+        "dir": [
+          0.0,
+          -1.0,
+          -1.30104260698261e-15
+        ],
+        "lumens": 218.152193865275,
+        "on": true,
+        "radius": 0.470142940993507,
+        "shape": "spot"
+      },
       "material": [
         {
-          "colour": "#3A3B3B",
-          "f0": 0.0432,
+          "colour": "#353737",
           "fraction": 0.5,
           "frozen_fraction": 1.0,
           "phase": "solid",
-          "reflectance": 0.0432,
-          "response": "glass",
+          "reflectance": 0.0377,
+          "response": "gloss",
           "species": "lcd",
+          "surface": {
+            "colour_spread": 0.0,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-09,
+            "roughness": 0.098,
+            "roughness_spread": 0.05
+          },
           "vapor_fraction": 0.0
         },
         {
@@ -8189,6 +9273,14 @@
           "reflectance": 0.5537,
           "response": "satin",
           "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          },
           "vapor_fraction": 0.0
         },
         {
@@ -8199,6 +9291,14 @@
           "reflectance": 0.5537,
           "response": "satin",
           "species": "circuitboard",
+          "surface": {
+            "colour_spread": 0.1,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.5,
+            "roughness_spread": 0.1
+          },
           "vapor_fraction": 0.0
         }
       ],
@@ -8309,7 +9409,10 @@
             ]
           ]
         }
-      ]
+      ],
+      "state": {
+        "lit": true
+      }
     },
     {
       "capabilities": [
@@ -8392,7 +9495,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "leaf/slab",
           "shape": "box",
@@ -8450,7 +9562,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "leaf/front-upper-left-panel",
           "shape": "box",
@@ -8508,7 +9629,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "leaf/front-upper-right-panel",
           "shape": "box",
@@ -8566,7 +9696,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "leaf/front-lower-left-panel",
           "shape": "box",
@@ -8624,7 +9763,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "leaf/front-lower-right-panel",
           "shape": "box",
@@ -8682,7 +9830,15 @@
             "family": "metal",
             "reflectance": 0.7805,
             "response": "metal",
-            "species": "brass"
+            "species": "brass",
+            "surface": {
+              "colour_spread": 0.03,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-07,
+              "roughness": 0.094,
+              "roughness_spread": 0.088
+            }
           },
           "role": "leaf/front-rose",
           "shape": "cylinder",
@@ -8740,7 +9896,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "leaf/back-upper-left-panel",
           "shape": "box",
@@ -8798,7 +9963,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "leaf/back-upper-right-panel",
           "shape": "box",
@@ -8856,7 +10030,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "leaf/back-lower-left-panel",
           "shape": "box",
@@ -8914,7 +10097,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "leaf/back-lower-right-panel",
           "shape": "box",
@@ -8972,7 +10164,15 @@
             "family": "metal",
             "reflectance": 0.7805,
             "response": "metal",
-            "species": "brass"
+            "species": "brass",
+            "surface": {
+              "colour_spread": 0.03,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-07,
+              "roughness": 0.094,
+              "roughness_spread": 0.088
+            }
           },
           "role": "leaf/back-rose",
           "shape": "cylinder",
@@ -9030,7 +10230,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "leaf/upper-hinge",
           "shape": "cylinder",
@@ -9088,7 +10297,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "leaf/lower-hinge",
           "shape": "cylinder",
@@ -9146,7 +10364,15 @@
             "family": "metal",
             "reflectance": 0.7805,
             "response": "metal",
-            "species": "brass"
+            "species": "brass",
+            "surface": {
+              "colour_spread": 0.03,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-07,
+              "roughness": 0.094,
+              "roughness_spread": 0.088
+            }
           },
           "role": "leaf/front-lever",
           "round": 0.000979591836734694,
@@ -9205,7 +10431,15 @@
             "family": "metal",
             "reflectance": 0.7805,
             "response": "metal",
-            "species": "brass"
+            "species": "brass",
+            "surface": {
+              "colour_spread": 0.03,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-07,
+              "roughness": 0.094,
+              "roughness_spread": 0.088
+            }
           },
           "role": "leaf/back-lever",
           "round": 0.000979591836734694,
@@ -9227,7 +10461,16 @@
           "fraction": 1.0,
           "reflectance": 0.4262,
           "response": "metal",
-          "species": "steel"
+          "species": "steel",
+          "surface": {
+            "anisotropy": 3.4,
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "brushed",
+            "relief_m": 1e-06,
+            "roughness": 0.271,
+            "roughness_spread": 0.15
+          }
         }
       ],
       "mounted": false,
@@ -9537,7 +10780,16 @@
           "fraction": 1.0,
           "reflectance": 0.4262,
           "response": "metal",
-          "species": "steel"
+          "species": "steel",
+          "surface": {
+            "anisotropy": 3.4,
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "brushed",
+            "relief_m": 1e-06,
+            "roughness": 0.271,
+            "roughness_spread": 0.15
+          }
         }
       ],
       "mounted": false,
@@ -9649,7 +10901,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "tabletop",
           "shape": "box",
@@ -9689,7 +10950,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "left-trestle",
           "shape": "box",
@@ -9729,7 +10999,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "right-trestle",
           "shape": "box",
@@ -9769,7 +11048,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "low-stretcher",
           "shape": "box",
@@ -9809,7 +11097,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "left-foot",
           "shape": "box",
@@ -9849,7 +11146,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "right-foot",
           "shape": "box",
@@ -9870,7 +11176,16 @@
           "fraction": 1.0,
           "reflectance": 0.4262,
           "response": "metal",
-          "species": "steel"
+          "species": "steel",
+          "surface": {
+            "anisotropy": 3.4,
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "brushed",
+            "relief_m": 1e-06,
+            "roughness": 0.271,
+            "roughness_spread": 0.15
+          }
         }
       ],
       "mounted": false,
@@ -10064,7 +11379,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "floor",
           "shape": "box",
@@ -10103,7 +11426,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "roof",
           "shape": "box",
@@ -10142,7 +11473,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "left-wall",
           "shape": "box",
@@ -10181,7 +11520,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "right-wall",
           "shape": "box",
@@ -10220,7 +11567,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "back",
           "shape": "box",
@@ -10259,7 +11614,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "lower-drawer-face",
           "shape": "box",
@@ -10298,7 +11661,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "middle-drawer-face",
           "shape": "box",
@@ -10337,7 +11708,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "upper-drawer-face",
           "shape": "box",
@@ -10376,7 +11755,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "lower-pull",
           "shape": "box",
@@ -10415,7 +11802,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "middle-pull",
           "shape": "box",
@@ -10454,7 +11849,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "upper-pull",
           "shape": "box",
@@ -10474,7 +11877,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": false,
@@ -10745,7 +12156,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "print",
           "shape": "box",
@@ -10784,7 +12203,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "mount",
           "shape": "box",
@@ -10823,7 +12250,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "left-frame",
           "shape": "box",
@@ -10862,7 +12297,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "right-frame",
           "shape": "box",
@@ -10901,7 +12344,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "top-frame",
           "shape": "box",
@@ -10940,7 +12391,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "bottom-frame",
           "shape": "box",
@@ -10960,7 +12419,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": true,
@@ -11230,7 +12697,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "left-side",
           "shape": "box",
@@ -11269,7 +12744,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "right-side",
           "shape": "box",
@@ -11308,7 +12791,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "center-divider",
           "shape": "box",
@@ -11347,7 +12838,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "lower-shelf",
           "shape": "box",
@@ -11386,7 +12885,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "middle-shelf",
           "shape": "box",
@@ -11425,7 +12932,15 @@
             "family": "wood",
             "reflectance": 0.2621,
             "response": "satin",
-            "species": "wood"
+            "species": "wood",
+            "surface": {
+              "colour_spread": 0.25,
+              "feature_m": 0.00107,
+              "kind": "wood_grain",
+              "relief_m": 2.5e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "top",
           "shape": "box",
@@ -11445,7 +12960,15 @@
           "fraction": 1.0,
           "reflectance": 0.2621,
           "response": "satin",
-          "species": "wood"
+          "species": "wood",
+          "surface": {
+            "colour_spread": 0.25,
+            "feature_m": 0.00107,
+            "kind": "wood_grain",
+            "relief_m": 2.5e-05,
+            "roughness": 0.469,
+            "roughness_spread": 0.207
+          }
         }
       ],
       "mounted": false,
@@ -11640,7 +13163,15 @@
             "family": "plastic",
             "reflectance": 0.7912,
             "response": "satin",
-            "species": "vinyl"
+            "species": "vinyl",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.193,
+              "roughness_spread": 0.1
+            }
           },
           "role": "seat",
           "shape": "box",
@@ -11679,7 +13210,15 @@
             "family": "plastic",
             "reflectance": 0.7912,
             "response": "satin",
-            "species": "vinyl"
+            "species": "vinyl",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.193,
+              "roughness_spread": 0.1
+            }
           },
           "role": "back",
           "shape": "box",
@@ -11718,7 +13257,15 @@
             "family": "plastic",
             "reflectance": 0.7912,
             "response": "satin",
-            "species": "vinyl"
+            "species": "vinyl",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.193,
+              "roughness_spread": 0.1
+            }
           },
           "role": "front-left",
           "shape": "box",
@@ -11757,7 +13304,15 @@
             "family": "plastic",
             "reflectance": 0.7912,
             "response": "satin",
-            "species": "vinyl"
+            "species": "vinyl",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.193,
+              "roughness_spread": 0.1
+            }
           },
           "role": "front-right",
           "shape": "box",
@@ -11796,7 +13351,15 @@
             "family": "plastic",
             "reflectance": 0.7912,
             "response": "satin",
-            "species": "vinyl"
+            "species": "vinyl",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.193,
+              "roughness_spread": 0.1
+            }
           },
           "role": "rear-left",
           "shape": "box",
@@ -11835,7 +13398,15 @@
             "family": "plastic",
             "reflectance": 0.7912,
             "response": "satin",
-            "species": "vinyl"
+            "species": "vinyl",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.193,
+              "roughness_spread": 0.1
+            }
           },
           "role": "rear-right",
           "shape": "box",
@@ -11864,7 +13435,15 @@
           "fraction": 1.0,
           "reflectance": 0.7912,
           "response": "satin",
-          "species": "vinyl"
+          "species": "vinyl",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.193,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": false,
@@ -12055,7 +13634,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "tabletop",
           "shape": "box",
@@ -12094,7 +13681,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "pedestal",
           "shape": "box",
@@ -12133,7 +13728,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "cross-foot-x",
           "shape": "box",
@@ -12172,7 +13775,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "cross-foot-y",
           "shape": "box",
@@ -12211,7 +13822,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "top-brace-x",
           "shape": "box",
@@ -12250,7 +13869,15 @@
             "family": "wood",
             "reflectance": 0.4849,
             "response": "matte",
-            "species": "pine"
+            "species": "pine",
+            "surface": {
+              "colour_spread": 0.3,
+              "feature_m": 0.00081,
+              "kind": "wood_grain",
+              "relief_m": 2e-05,
+              "roughness": 0.469,
+              "roughness_spread": 0.207
+            }
           },
           "role": "top-brace-y",
           "shape": "box",
@@ -12270,7 +13897,15 @@
           "fraction": 1.0,
           "reflectance": 0.4849,
           "response": "matte",
-          "species": "pine"
+          "species": "pine",
+          "surface": {
+            "colour_spread": 0.3,
+            "feature_m": 0.00081,
+            "kind": "wood_grain",
+            "relief_m": 2e-05,
+            "roughness": 0.469,
+            "roughness_spread": 0.207
+          }
         }
       ],
       "mounted": false,
@@ -12466,7 +14101,15 @@
           "fraction": 1.0,
           "reflectance": 0.2656,
           "response": "satin",
-          "species": "flesh"
+          "species": "flesh",
+          "surface": {
+            "colour_spread": 0.2,
+            "feature_m": 0.001,
+            "kind": "fibrous",
+            "relief_m": 0.0001,
+            "roughness": 0.4,
+            "roughness_spread": 0.2
+          }
         }
       ],
       "mounted": false,
@@ -12586,7 +14229,15 @@
           "fraction": 1.0,
           "reflectance": 0.2656,
           "response": "satin",
-          "species": "flesh"
+          "species": "flesh",
+          "surface": {
+            "colour_spread": 0.2,
+            "feature_m": 0.001,
+            "kind": "fibrous",
+            "relief_m": 0.0001,
+            "roughness": 0.4,
+            "roughness_spread": 0.2
+          }
         }
       ],
       "mounted": false,
@@ -12783,7 +14434,15 @@
           "fraction": 1.0,
           "reflectance": 0.2656,
           "response": "satin",
-          "species": "flesh"
+          "species": "flesh",
+          "surface": {
+            "colour_spread": 0.2,
+            "feature_m": 0.001,
+            "kind": "fibrous",
+            "relief_m": 0.0001,
+            "roughness": 0.4,
+            "roughness_spread": 0.2
+          }
         }
       ],
       "mounted": false,
@@ -12894,7 +14553,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "receiver-case",
           "shape": "box",
@@ -12933,7 +14600,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "front-display",
           "shape": "box",
@@ -12972,7 +14647,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "left-speaker",
           "shape": "box",
@@ -13011,7 +14694,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "right-speaker",
           "shape": "box",
@@ -13050,7 +14741,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "tuning-knob",
           "shape": "box",
@@ -13089,7 +14788,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "volume-knob",
           "shape": "box",
@@ -13128,7 +14835,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "snooze-bar",
           "shape": "box",
@@ -13151,6 +14866,14 @@
           "reflectance": 0.5537,
           "response": "satin",
           "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          },
           "vapor_fraction": 0.0
         },
         {
@@ -13161,6 +14884,14 @@
           "reflectance": 0.5537,
           "response": "satin",
           "species": "circuitboard",
+          "surface": {
+            "colour_spread": 0.1,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.5,
+            "roughness_spread": 0.1
+          },
           "vapor_fraction": 0.0
         },
         {
@@ -13172,6 +14903,15 @@
           "reflectance": 0.4262,
           "response": "metal",
           "species": "steel",
+          "surface": {
+            "anisotropy": 3.4,
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "brushed",
+            "relief_m": 1e-06,
+            "roughness": 0.271,
+            "roughness_spread": 0.15
+          },
           "vapor_fraction": 0.0
         }
       ],
@@ -13386,7 +15126,15 @@
           "fraction": 1.0,
           "reflectance": 0.2656,
           "response": "satin",
-          "species": "flesh"
+          "species": "flesh",
+          "surface": {
+            "colour_spread": 0.2,
+            "feature_m": 0.001,
+            "kind": "fibrous",
+            "relief_m": 0.0001,
+            "roughness": 0.4,
+            "roughness_spread": 0.2
+          }
         }
       ],
       "mounted": false,
@@ -13499,7 +15247,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "recess-housing/axis",
           "shape": "box",
@@ -13539,7 +15296,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "recess-housing/diagonal",
           "shape": "box",
@@ -13579,7 +15345,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "recess-housing/cross",
           "shape": "box",
@@ -13619,7 +15394,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "recess-housing/cross-diagonal",
           "shape": "box",
@@ -13659,7 +15443,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "emitting-face/axis",
           "shape": "box",
@@ -13699,7 +15492,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "emitting-face/diagonal",
           "shape": "box",
@@ -13739,7 +15541,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "emitting-face/cross",
           "shape": "box",
@@ -13779,7 +15590,16 @@
             "family": "metal",
             "reflectance": 0.4262,
             "response": "metal",
-            "species": "steel"
+            "species": "steel",
+            "surface": {
+              "anisotropy": 3.4,
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "brushed",
+              "relief_m": 1e-06,
+              "roughness": 0.271,
+              "roughness_spread": 0.15
+            }
           },
           "role": "emitting-face/cross-diagonal",
           "shape": "box",
@@ -13807,7 +15627,16 @@
           "fraction": 0.6,
           "reflectance": 0.4262,
           "response": "metal",
-          "species": "steel"
+          "species": "steel",
+          "surface": {
+            "anisotropy": 3.4,
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "brushed",
+            "relief_m": 1e-06,
+            "roughness": 0.271,
+            "roughness_spread": 0.15
+          }
         },
         {
           "colour": "#3A3B3B",
@@ -13815,7 +15644,15 @@
           "fraction": 0.3,
           "reflectance": 0.0432,
           "response": "glass",
-          "species": "glass"
+          "species": "glass",
+          "surface": {
+            "colour_spread": 0.0,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-09,
+            "roughness": 0.098,
+            "roughness_spread": 0.05
+          }
         },
         {
           "colour": "#FFD8C6",
@@ -13823,7 +15660,15 @@
           "fraction": 0.1,
           "reflectance": 0.7546,
           "response": "metal",
-          "species": "Cu"
+          "species": "Cu",
+          "surface": {
+            "colour_spread": 0.03,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-07,
+            "roughness": 0.085,
+            "roughness_spread": 0.088
+          }
         }
       ],
       "mounted": false,
@@ -13945,7 +15790,15 @@
           "fraction": 1.0,
           "reflectance": 0.2656,
           "response": "satin",
-          "species": "flesh"
+          "species": "flesh",
+          "surface": {
+            "colour_spread": 0.2,
+            "feature_m": 0.001,
+            "kind": "fibrous",
+            "relief_m": 0.0001,
+            "roughness": 0.4,
+            "roughness_spread": 0.2
+          }
         }
       ],
       "mounted": false,
@@ -14055,7 +15908,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "paper",
           "shape": "box",
@@ -14075,7 +15936,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": false,
@@ -14338,6 +16207,14 @@
           "reflectance": 0.7875,
           "response": "matte",
           "species": "bone",
+          "surface": {
+            "colour_spread": 0.1,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-05,
+            "roughness": 0.7,
+            "roughness_spread": 0.15
+          },
           "vapor_fraction": 0.0
         },
         {
@@ -14348,6 +16225,14 @@
           "reflectance": 0.2656,
           "response": "satin",
           "species": "flesh",
+          "surface": {
+            "colour_spread": 0.2,
+            "feature_m": 0.001,
+            "kind": "fibrous",
+            "relief_m": 0.0001,
+            "roughness": 0.4,
+            "roughness_spread": 0.2
+          },
           "vapor_fraction": 0.0
         },
         {
@@ -14358,6 +16243,14 @@
           "reflectance": 0.2656,
           "response": "satin",
           "species": "hide",
+          "surface": {
+            "colour_spread": 0.15,
+            "feature_m": 0.001,
+            "kind": "leather_grain",
+            "relief_m": 5e-05,
+            "roughness": 0.55,
+            "roughness_spread": 0.15
+          },
           "vapor_fraction": 0.0
         },
         {
@@ -14368,6 +16261,14 @@
           "reflectance": 0.0414,
           "response": "satin",
           "species": "keratin",
+          "surface": {
+            "colour_spread": 0.1,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 2e-06,
+            "roughness": 0.45,
+            "roughness_spread": 0.15
+          },
           "vapor_fraction": 0.0
         },
         {
@@ -14378,6 +16279,14 @@
           "reflectance": 0.7875,
           "response": "matte",
           "species": "tallow",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 5e-06,
+            "roughness": 0.5,
+            "roughness_spread": 0.15
+          },
           "vapor_fraction": 0.0
         }
       ],
@@ -14468,7 +16377,16 @@
           "fraction": 1.0,
           "reflectance": 0.4415,
           "response": "metal",
-          "species": "Al"
+          "species": "Al",
+          "surface": {
+            "anisotropy": 3.4,
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "brushed",
+            "relief_m": 1e-06,
+            "roughness": 0.271,
+            "roughness_spread": 0.15
+          }
         }
       ],
       "mounted": false,
@@ -14563,7 +16481,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": false,
@@ -14657,7 +16583,15 @@
           "fraction": 1.0,
           "reflectance": 0.1141,
           "response": "matte",
-          "species": "nylon"
+          "species": "nylon",
+          "surface": {
+            "colour_spread": 0.08,
+            "feature_m": 0.0002,
+            "kind": "woven",
+            "relief_m": 4e-05,
+            "roughness": 0.892,
+            "roughness_spread": 0.162
+          }
         }
       ],
       "mounted": false,
@@ -14748,7 +16682,15 @@
           "fraction": 1.0,
           "reflectance": 0.6013,
           "response": "matte",
-          "species": "cotton"
+          "species": "cotton",
+          "surface": {
+            "colour_spread": 0.08,
+            "feature_m": 0.0003,
+            "kind": "woven",
+            "relief_m": 6e-05,
+            "roughness": 0.892,
+            "roughness_spread": 0.162
+          }
         }
       ],
       "mounted": false,
@@ -14843,7 +16785,15 @@
           "fraction": 1.0,
           "reflectance": 0.1141,
           "response": "matte",
-          "species": "nylon"
+          "species": "nylon",
+          "surface": {
+            "colour_spread": 0.08,
+            "feature_m": 0.0002,
+            "kind": "woven",
+            "relief_m": 4e-05,
+            "roughness": 0.892,
+            "roughness_spread": 0.162
+          }
         }
       ],
       "mounted": false,
@@ -14940,7 +16890,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": false,
@@ -15033,7 +16991,16 @@
           "fraction": 1.0,
           "reflectance": 0.4262,
           "response": "metal",
-          "species": "steel"
+          "species": "steel",
+          "surface": {
+            "anisotropy": 3.4,
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "brushed",
+            "relief_m": 1e-06,
+            "roughness": 0.271,
+            "roughness_spread": 0.15
+          }
         }
       ],
       "mounted": false,
@@ -15125,7 +17092,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": false,
@@ -15217,7 +17192,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": false,
@@ -15308,7 +17291,15 @@
           "fraction": 1.0,
           "reflectance": 0.6013,
           "response": "matte",
-          "species": "cotton"
+          "species": "cotton",
+          "surface": {
+            "colour_spread": 0.08,
+            "feature_m": 0.0003,
+            "kind": "woven",
+            "relief_m": 6e-05,
+            "roughness": 0.892,
+            "roughness_spread": 0.162
+          }
         }
       ],
       "mounted": false,
@@ -15406,7 +17397,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": false,
@@ -15507,7 +17506,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": false,
@@ -15624,7 +17631,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "receiver-case",
           "shape": "box",
@@ -15663,7 +17678,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "front-display",
           "shape": "box",
@@ -15702,7 +17725,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "left-speaker",
           "shape": "box",
@@ -15741,7 +17772,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "right-speaker",
           "shape": "box",
@@ -15780,7 +17819,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "tuning-knob",
           "shape": "box",
@@ -15819,7 +17866,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "volume-knob",
           "shape": "box",
@@ -15858,7 +17913,15 @@
             "family": "plastic",
             "reflectance": 0.5537,
             "response": "satin",
-            "species": "plastic"
+            "species": "plastic",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 0.0,
+              "kind": "smooth",
+              "relief_m": 1e-06,
+              "roughness": 0.128,
+              "roughness_spread": 0.1
+            }
           },
           "role": "snooze-bar",
           "shape": "box",
@@ -15879,7 +17942,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": false,
@@ -15970,7 +18041,15 @@
           "fraction": 1.0,
           "reflectance": 0.6013,
           "response": "matte",
-          "species": "cotton"
+          "species": "cotton",
+          "surface": {
+            "colour_spread": 0.08,
+            "feature_m": 0.0003,
+            "kind": "woven",
+            "relief_m": 6e-05,
+            "roughness": 0.892,
+            "roughness_spread": 0.162
+          }
         }
       ],
       "mounted": false,
@@ -16061,7 +18140,15 @@
           "fraction": 1.0,
           "reflectance": 0.6013,
           "response": "matte",
-          "species": "cotton"
+          "species": "cotton",
+          "surface": {
+            "colour_spread": 0.08,
+            "feature_m": 0.0003,
+            "kind": "woven",
+            "relief_m": 6e-05,
+            "roughness": 0.892,
+            "roughness_spread": 0.162
+          }
         }
       ],
       "mounted": false,
@@ -16152,7 +18239,15 @@
           "fraction": 1.0,
           "reflectance": 0.6013,
           "response": "matte",
-          "species": "cotton"
+          "species": "cotton",
+          "surface": {
+            "colour_spread": 0.08,
+            "feature_m": 0.0003,
+            "kind": "woven",
+            "relief_m": 6e-05,
+            "roughness": 0.892,
+            "roughness_spread": 0.162
+          }
         }
       ],
       "mounted": false,
@@ -16243,7 +18338,15 @@
           "fraction": 1.0,
           "reflectance": 0.6013,
           "response": "matte",
-          "species": "cotton"
+          "species": "cotton",
+          "surface": {
+            "colour_spread": 0.08,
+            "feature_m": 0.0003,
+            "kind": "woven",
+            "relief_m": 6e-05,
+            "roughness": 0.892,
+            "roughness_spread": 0.162
+          }
         }
       ],
       "mounted": false,
@@ -16334,7 +18437,15 @@
           "fraction": 1.0,
           "reflectance": 0.0623,
           "response": "matte",
-          "species": "rubber"
+          "species": "rubber",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.483,
+            "roughness_spread": 0.065
+          }
         }
       ],
       "mounted": false,
@@ -16425,7 +18536,15 @@
           "fraction": 1.0,
           "reflectance": 0.0623,
           "response": "matte",
-          "species": "rubber"
+          "species": "rubber",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.483,
+            "roughness_spread": 0.065
+          }
         }
       ],
       "mounted": false,
@@ -16516,7 +18635,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": false,
@@ -16628,7 +18755,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "front",
           "shape": "box",
@@ -16667,7 +18802,15 @@
             "family": "cloth",
             "reflectance": 0.8182,
             "response": "matte",
-            "species": "paper"
+            "species": "paper",
+            "surface": {
+              "colour_spread": 0.05,
+              "feature_m": 2e-05,
+              "kind": "fibrous",
+              "relief_m": 5e-06,
+              "roughness": 0.9,
+              "roughness_spread": 0.05
+            }
           },
           "role": "back",
           "shape": "box",
@@ -16688,7 +18831,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": false,
@@ -16779,7 +18930,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": false,
@@ -16870,7 +19029,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": false,
@@ -16962,7 +19129,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": false,
@@ -17053,7 +19228,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": false,
@@ -17144,7 +19327,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": false,
@@ -17235,7 +19426,15 @@
           "fraction": 1.0,
           "reflectance": 0.2621,
           "response": "satin",
-          "species": "wood"
+          "species": "wood",
+          "surface": {
+            "colour_spread": 0.25,
+            "feature_m": 0.00107,
+            "kind": "wood_grain",
+            "relief_m": 2.5e-05,
+            "roughness": 0.469,
+            "roughness_spread": 0.207
+          }
         }
       ],
       "mounted": false,
@@ -17326,7 +19525,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": false,
@@ -17417,7 +19624,15 @@
           "fraction": 1.0,
           "reflectance": 0.1141,
           "response": "matte",
-          "species": "nylon"
+          "species": "nylon",
+          "surface": {
+            "colour_spread": 0.08,
+            "feature_m": 0.0002,
+            "kind": "woven",
+            "relief_m": 4e-05,
+            "roughness": 0.892,
+            "roughness_spread": 0.162
+          }
         }
       ],
       "mounted": false,
@@ -17512,7 +19727,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": false,
@@ -17606,7 +19829,15 @@
           "fraction": 1.0,
           "reflectance": 0.8182,
           "response": "matte",
-          "species": "paper"
+          "species": "paper",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 2e-05,
+            "kind": "fibrous",
+            "relief_m": 5e-06,
+            "roughness": 0.9,
+            "roughness_spread": 0.05
+          }
         }
       ],
       "mounted": false,
@@ -17698,7 +19929,15 @@
           "fraction": 1.0,
           "reflectance": 0.5537,
           "response": "satin",
-          "species": "plastic"
+          "species": "plastic",
+          "surface": {
+            "colour_spread": 0.05,
+            "feature_m": 0.0,
+            "kind": "smooth",
+            "relief_m": 1e-06,
+            "roughness": 0.128,
+            "roughness_spread": 0.1
+          }
         }
       ],
       "mounted": false,

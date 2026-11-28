@@ -39,6 +39,7 @@ import {
   measuredLook,
   NEUTRAL_LOOK,
   partThickness,
+  MAX_GLOW,
   PERSON_COLOUR,
   panTo,
   PICK_TOLERANCE,
@@ -214,14 +215,22 @@ describe("buildRoomScene", () => {
     expect(luminance(surface(steel).color.toArray() as [number, number, number])).toBeCloseTo(0.6425, 2);
     // Brass is its own metal, not steel's colour.
     expect(colour(part("#287686", "leaf/front-lever"))).not.toBe(colour(steel));
-    // The television's glass (lcd) and its picture (energy field, f0 2.1e-8) are clear: they let light through, so
-    // they cast no shadow, and an energy field bends no light.
-    const glass = surface(part("#25860", "glass"));
-    expect(glass.transmission).toBe(1);
-    expect(glass.ior).toBeCloseTo(1.525, 3);
-    expect(glass.color.getHex()).toBe(0xffffff);
-    expect(part("#25860", "glass").castShadow).toBe(false);
-    expect(surface(part("#25860", "picture")).ior).toBeCloseTo(1, 3);
+    // The television sends a light (218 lm) and marks its picture as where it comes from (`emits`): only the
+    // picture glows; its bracket, bezel, glass (lcd, gloss) and power light are ordinary lit surfaces.
+    expect(surface(part("#25860", "picture")).emissiveIntensity).toBeGreaterThan(0);
+    expect(surface(part("#25860", "picture")).userData.emitter).toBe(true);
+    for (const role of ["bracket", "bezel", "glass", "power-light"]) {
+      expect(surface(part("#25860", role)).emissive.getHex()).toBe(0);
+      expect(surface(part("#25860", role)).userData.emitter).toBeUndefined();
+    }
+    expect(surface(part("#25860", "glass")).clearcoat).toBe(1);
+    // The ceiling fitting (600 lm, no `emits` part) glows all over, as before; its bare-bulb luminance (about
+    // 150,000 cd/m^2) is held under the half-float target's 65504 so it is drawn white, not overflowed to black.
+    for (const mesh of meshes(scene.things.get("#47253"))) {
+      const glowing = surface(mesh);
+      expect(glowing.userData.emitter).toBe(true);
+      expect(glowing.emissiveIntensity * Math.max(glowing.emissive.r, glowing.emissive.g, glowing.emissive.b)).toBeCloseTo(MAX_GLOW, 0);
+    }
     // The charger has no form parts: its authored colour (black #1a1a1a) wins over plastic's #C4C5C2, plastic's satin
     // surface kept.
     const charger = meshes(scene.things.get("#29327"));

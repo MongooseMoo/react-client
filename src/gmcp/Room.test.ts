@@ -8,7 +8,7 @@ import trestle from "../map/roomLayout.trestle.sample.json";
 import measuredLivingRoom from "../map/roomLayout.measured-25828.sample.json";
 import { useRoomStore } from "../stores/roomStore";
 import { GMCPClientSpatial } from "./Client/Spatial";
-import { FRAME_NAMES, GMCPRoom, type GMCPMessageRoomInfo, materialLook, partMaterial, type RoomLayout, roomFinish, thingColours, wornProblems } from "./Room";
+import { FRAME_NAMES, GMCPRoom, type GMCPMessageRoomInfo, formPartProblem, materialLook, partEmits, partMaterial, type RoomLayout, roomFinish, thingColours, wornProblems } from "./Room";
 
 const info = (num: number) => ({ num, name: `Room ${num}`, area: "Area" }) as GMCPMessageRoomInfo;
 
@@ -187,6 +187,15 @@ describe("Room.Layout", () => {
       { name: "white", hex: "#FFFFFF" },
     ] })).toEqual([{ name: "black", hex: "#1a1a1a" }, { name: "white", hex: "#FFFFFF" }]);
     expect(thingColours({ ...charger, colours: "black" })).toEqual([]);
+  });
+
+  it("reads which part a thing's light comes from, as the live television sends it", () => {
+    const tv = (measuredLivingRoom as RoomLayout).things.find((t) => t.id === "#25860");
+    expect(tv?.form_parts?.filter(partEmits).map((p) => p.role)).toEqual(["picture"]);
+    const picture = tv?.form_parts?.find((p) => p.role === "picture");
+    // Only exactly true marks it; a malformed value is not an emitter and does not drop the part list.
+    for (const emits of ["true", 1, null, false]) expect(picture && partEmits({ ...picture, emits })).toBe(false);
+    expect(picture && formPartProblem({ ...picture, emits: "yes" })).toBeUndefined();
   });
 
   it("reads a clear material's attenuation, and leaves out a malformed one while keeping the rest of the look", () => {
