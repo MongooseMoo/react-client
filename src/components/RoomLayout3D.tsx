@@ -2,10 +2,6 @@ import type React from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { webAudioToMongooseVector } from "../audio/mongooseCoordinates";
 import { type LayoutVector, type RoomLayout, roomLight } from "../gmcp/Room";
@@ -63,7 +59,7 @@ import {
 } from "../map/roomScene";
 import { roomRenderer } from "../map/roomRenderer";
 import { needsNightVision } from "../map/lightUnits";
-import { blurSigmaPx, NightVisionShader } from "../map/nightVision";
+import { type RoomPost, roomPost } from "../map/roomPost";
 import { captureRoomLight } from "../map/roomLighting";
 import { useSpatialStore } from "../stores/spatialStore";
 
@@ -130,10 +126,8 @@ interface Stage {
   figures: FigureCache;
   /** The current room's light bounced off its own surfaces (`captureRoomLight`), which every surface takes. */
   environment: THREE.Texture | null;
-  /** The night-vision post step, made the first time a room is dim enough to need it. */
-  night: { composer: EffectComposer; pass: ShaderPass } | null;
-  /** Whether the current room is drawn through `night`. */
-  nightVision: boolean;
+  /** The steps every frame is drawn through: contact shadow, night vision when the room needs it, tone mapping (`roomPost`). */
+  post: RoomPost;
   labelObjects: Map<string, CSS2DObject>;
   /** Labels' drawn sizes (`labelSize`). */
   labelSizes: Map<string, { width: number; height: number }>;
@@ -145,24 +139,13 @@ interface Stage {
 }
 
 /**
- * Sets the renderer for a newly built room's light: its exposure, the night-vision step when the room is below
- * photopic, and the light bounced off its own surfaces, captured with the room whole (walls uncut, ceiling on) and
+ * Sets the renderer for a newly built room's light: its exposure, the contact shadow's reach for its size, the
+ * night-vision step when the room is below photopic, and the light bounced off its own surfaces, captured with the room whole (walls uncut, ceiling on) and
  * without the view's markers, outlines and doorway overlays.
  */
 function lightStage(stage: Stage, room: RoomScene, layout: RoomLayout) {
   stage.renderer.toneMappingExposure = room.exposure;
-  stage.nightVision = needsNightVision(roomLight(layout));
-  if (stage.nightVision && !stage.night) {
-    const size = stage.renderer.getDrawingBufferSize(new THREE.Vector2());
-    const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
-    const composer = new EffectComposer(stage.renderer, target);
-    composer.addPass(new RenderPass(stage.scene, stage.camera));
-    const pass = new ShaderPass(NightVisionShader);
-    composer.addPass(pass);
-    composer.addPass(new OutputPass());
-    composer.setSize(stage.renderer.domElement.clientWidth || size.x, stage.renderer.domElement.clientHeight || size.y);
-    stage.night = { composer, pass };
-  }
+  stage.post.setRoom(layout.size, needsNightVision(roomLight(layout)));
   const walls = Object.values(room.walls);
   const heights = walls.map((w) => w.scale.z);
   const ceilingShown = room.ceiling.visible;
@@ -253,8 +236,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       placed: [],
       figures: new FigureCache(),
       environment: null,
-      night: null,
-      nightVision: false,
+      post: roomPost(renderer, scene, camera),
       labelObjects: new Map(),
       labelSizes: new Map(),
       personLabels: [],
@@ -264,11 +246,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
           cutWalls(stage.room, layoutRef.current, camera.position, modeRef.current);
           updateTinyMarkers(stage.room, camera, frame.clientWidth, frame.clientHeight, modeRef.current);
         }
-        if (stage.nightVision && stage.night) {
-          stage.night.pass.uniforms.sigma0.value = blurSigmaPx(camera.fov, renderer.domElement.height);
-          stage.night.pass.uniforms.texel.value.set(1 / renderer.domElement.width, 1 / renderer.domElement.height);
-          stage.night.composer.render();
-        } else renderer.render(scene, camera);
+        stage.post.render();
         placeVisibleLabels(stage);
         labels.render(scene, camera);
       },
@@ -281,7 +259,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       const height = frame.clientHeight;
       if (width === 0 || height === 0) return;
       renderer.setSize(width, height, false);
-      stage.night?.composer.setSize(width, height);
+      stage.post.setSize(width, height);
       renderer.domElement.style.width = "100%";
       renderer.domElement.style.height = "100%";
       labels.setSize(width, height);
@@ -306,7 +284,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       if (stage.room) disposeRoomScene(stage.room);
       stage.figures.dispose();
       stage.environment?.dispose();
-      stage.night?.composer.dispose();
+      stage.post.dispose();
       disposeRenderer();
       renderer.domElement.remove();
       labels.domElement.remove();
