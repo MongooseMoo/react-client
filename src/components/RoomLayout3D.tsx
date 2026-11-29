@@ -23,6 +23,7 @@ import {
   jointPositions,
   jointSwingMs,
   updateRoomBodies,
+  updateRoomOccupants,
   type CameraMode,
   type CameraPose,
   cutWalls,
@@ -57,7 +58,8 @@ import {
   zoomedFovBy,
 } from "../map/roomScene";
 import { roomRenderer } from "../map/roomRenderer";
-import { needsNightVision } from "../map/lightUnits";
+import { needsNightVision, placedLights } from "../map/lightUnits";
+import { sameRoomData } from "../stores/roomStore";
 import { type RoomPost, roomPost } from "../map/roomPost";
 import { lightRoom, type RoomLight } from "../map/roomBounce";
 import { useSpatialStore } from "../stores/spatialStore";
@@ -122,6 +124,7 @@ interface Stage {
   lastDrawn: RoomScene | null;
   layout: RoomLayout | null;
   placed: PlacedThing[];
+  youId: string;
   /** People's figure geometries, reused while their look is unchanged. */
   figures: FigureCache;
   /** The current room's light bounced off its own surfaces (`lightRoom`): probe grid and reflected environment. */
@@ -242,6 +245,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       lastDrawn: null,
       layout: null,
       placed: [],
+      youId: "",
       figures: new FigureCache(),
       light: null,
       post: roomPost(renderer, scene, camera),
@@ -354,13 +358,18 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
     }
   }
 
-  // Rigid body updates retain the room's meshes and camera. Structural snapshots rebuild it.
+  // Body deltas retain the room dimensions by reference. Full snapshots arrive as freshly decoded records.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
     if (mode === "dollhouse") stage.controls.maxDistance = dollhouseMaxDistance(layout);
-    if (stage.room && stage.layout?.size === layout.size && stage.layout.exits === layout.exits &&
-      stage.layout.finishes === layout.finishes && stage.layout.light === layout.light && updateRoomBodies(stage.room, stage.placed, placed)) {
+    const old = stage.layout;
+    const sameShell = old && old.num === layout.num && old.room_lifetime === layout.room_lifetime &&
+      sameRoomData(old.size, layout.size) && sameRoomData(old.exits, layout.exits) &&
+      sameRoomData(old.finishes, layout.finishes) && sameRoomData(old.light, layout.light);
+    const sameLights = sameShell && (stage.placed === placed || sameRoomData(placedLights(stage.placed), placedLights(placed)));
+    if (stage.room && sameLights && old?.size === layout.size && stage.youId === youId &&
+      updateRoomBodies(stage.room, stage.placed, placed)) {
       stage.layout = layout;
       stage.placed = placed;
       for (const [id, object] of stage.labelObjects) {
@@ -375,18 +384,42 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       return;
     }
     const previous = stage.room;
-    if (previous) stage.scene.remove(previous.root);
-    for (const object of stage.labelObjects.values()) object.removeFromParent();
-    stage.labelObjects.clear();
+    // The capture hides people but still sees their light sources, checked above.
+    const staticThings = (items: PlacedThing[]) => items.filter(p => !isPerson(p.thing)).map(p => p.thing);
+    const keepRoom = sameLights && sameRoomData(staticThings(stage.placed), staticThings(placed));
+    const kept = new Set<string>();
+    if (keepRoom) {
+      const before = new Map(stage.placed.map(p => [p.thing.id, p.thing]));
+      for (const { thing } of placed) {
+        if ((thing.id === stage.youId) === (thing.id === youId) && sameRoomData(before.get(thing.id), thing)) kept.add(thing.id);
+      }
+    }
+    if (stage.selection) disposeSelectionOutline(stage.selection);
+    stage.selection = null;
+    for (const [id, object] of stage.labelObjects) {
+      if (kept.has(id)) continue;
+      object.removeFromParent();
+      stage.labelObjects.delete(id);
+    }
 
-    // A door or drawer that moved swings or slides there from where it was drawn, unless motion is reduced.
-    const drawnJoints = previous ? jointPositions(previous) : new Map<string, number>();
-    const room = buildRoomScene({ layout, placed, youId, figures: stage.figures });
-    stage.room = room;
+    let room: RoomScene;
+    if (previous && keepRoom) {
+      room = previous;
+      updateRoomOccupants(room, placed, youId, stage.figures, stage.light?.environment, kept);
+    } else {
+      if (previous) stage.scene.remove(previous.root);
+      const drawnJoints = previous ? jointPositions(previous) : new Map<string, number>();
+      room = buildRoomScene({ layout, placed, youId, figures: stage.figures });
+      stage.room = room;
+      stage.scene.add(room.root);
+      lightStage(stage, room, layout);
+      stage.stepJoints = animateJoints(room, drawnJoints,
+        jointSwingMs(typeof window.matchMedia === "function" ? (query) => window.matchMedia(query) : undefined));
+      if (previous && previous !== stage.lastDrawn) disposeRoomScene(previous);
+    }
     stage.layout = layout;
     stage.placed = placed;
-    stage.scene.add(room.root);
-    lightStage(stage, room, layout);
+    stage.youId = youId;
     // In your own eyes you are not drawn.
     const you = room.things.get(youId);
     if (you) you.visible = mode !== "eyes";
@@ -403,6 +436,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
     ];
     labelPlan.current = plan;
     for (const { id, text, person } of plan) {
+      if (stage.labelObjects.has(id)) continue;
       const points = room.labelPoints.get(id);
       const group = room.things.get(id);
       if (!points || !group) continue;
@@ -424,12 +458,8 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       stage.labelObjects.set(id, object);
     }
     showSelection(stage, selectedIdRef.current);
-    // Set before the first frame, so a moving part is first drawn where it was.
-    stage.stepJoints = animateJoints(room, drawnJoints,
-      jointSwingMs(typeof window.matchMedia === "function" ? (query) => window.matchMedia(query) : undefined));
     stage.renderer.shadowMap.needsUpdate = true;
     stage.requestDraw();
-    if (previous && previous !== stage.lastDrawn) disposeRoomScene(previous);
   }, [layout, placed, youId, mode]);
 
   // The selection changed (in a list, in this picture, by interact mode): outline it. Nothing else moves.
