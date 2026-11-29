@@ -46,7 +46,7 @@ const MAX_EFFECTS_PER_CHAIN = 8;
 export function buildEffectsSupport(voice: unknown = Playback.prototype): EffectsSupport {
   return {
     types: ADVERTISED_EFFECT_TYPES,
-    reverbAlgorithms: ['fdn', 'plate'],
+    reverbAlgorithms: ['fdn', 'plate', 'diffuse'],
     presets: Object.keys(CHAIN_PRESETS),
     automation: true,
     chains: true,

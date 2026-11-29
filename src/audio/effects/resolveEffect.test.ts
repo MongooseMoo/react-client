@@ -67,6 +67,31 @@ describe('resolveEffect — type → factory mapping', () => {
   });
 });
 
+describe('resolveEffect — diffuse reverb', () => {
+  it('maps the room vocabulary to createDiffuseReverb, without diffusion', () => {
+    const r = worklet(
+      resolveEffect({
+        type: 'reverb',
+        algorithm: 'diffuse',
+        params: {
+          decayTimes: [0.7, 0.83, 0.85, 0.95, 0.91, 0.7, 0.48, 0.34],
+          preDelay: 0,
+          minDelay: 0.0102,
+          diffusion: 0.5,
+          mix: 1,
+        },
+      }),
+    );
+    expect(r.factory).toBe('createDiffuseReverb');
+    expect(r.options).toEqual({
+      decayTimes: [0.7, 0.83, 0.85, 0.95, 0.91, 0.7, 0.48, 0.34],
+      preDelay: 0,
+      minDelay: 0.0102,
+      mix: 1,
+    });
+  });
+});
+
 describe('resolveEffect — FDN reverb', () => {
   it('passes the neutral vocabulary through 1:1, with one T60 per octave band', () => {
     const r = worklet(

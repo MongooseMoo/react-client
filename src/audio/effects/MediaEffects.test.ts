@@ -250,7 +250,7 @@ describe('buildEffectsSupport', () => {
     expect(s.types).toContain('lowpass');
     expect(s.types).not.toContain('biquad'); // V8: never advertise a non-wire name
     expect(s.types).not.toContain('echo'); // alias, not advertised
-    expect(s.reverbAlgorithms).toEqual(['fdn', 'plate']);
+    expect(s.reverbAlgorithms).toEqual(['fdn', 'plate', 'diffuse']);
     expect(s.chains).toBe(true);
     expect(s.automation).toBe(true);
   });

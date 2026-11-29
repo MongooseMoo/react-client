@@ -112,9 +112,19 @@ describe('reflectionImages: box room', () => {
   });
 
   it('skips a plane the source is behind', () => {
-    const images = reflectionImages(room(), wa([6, 0, 1]), wa([0, 0, 1]), UNITY, inverse);
-    expect([...byMooPosition(images).keys()]).not.toContain('4,0,1');
+    // At 1.5 m the floor and ceiling images are 2 ms late, clear of the 1 ms fusion cut.
+    const images = reflectionImages(room(), wa([6, 0, 1.5]), wa([0, 0, 1.5]), UNITY, inverse);
+    expect([...byMooPosition(images).keys()]).not.toContain('4,0,1.5');
     expect(images).toHaveLength(5);
+  });
+
+  it('leaves an image less than 1 ms behind the direct sound to the direct (ears 0.15 m from a wall)', () => {
+    // A footstep at the listener's feet, 0.15 m from the wall x=-5: that wall's
+    // image is 0.08 ms late; the ceiling and the far walls stay.
+    const images = reflectionImages(room(), wa([-4.85, 0, 0.01]), wa([-4.85, 0, 1.7]), UNITY, inverse);
+    expect([...byMooPosition(images).keys()]).not.toContain('-5.15,0,0.01');
+    expect(images.every((image) => image.delay >= 0.001)).toBe(true);
+    expect(images).toHaveLength(4);
   });
 });
 

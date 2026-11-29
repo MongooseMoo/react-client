@@ -29,6 +29,8 @@ export function buildEffect(cacophony: Cacophony, resolved: ResolvedEffect): Bui
   switch (resolved.factory) {
     case 'createFdnReverb':
       return cacophony.createFdnReverb(o as OptionsOf<'createFdnReverb'>);
+    case 'createDiffuseReverb':
+      return cacophony.createDiffuseReverb(o as OptionsOf<'createDiffuseReverb'>);
     case 'createReverb':
       return cacophony.createReverb(o as OptionsOf<'createReverb'>);
     case 'createDelay':
