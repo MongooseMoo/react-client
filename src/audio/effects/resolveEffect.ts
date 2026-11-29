@@ -83,6 +83,8 @@ const FDN_DECAY_BANDS = 8;
  * FDN reverb: the neutral vocabulary maps 1:1. `decayTimes` is one T60 (s) per
  * octave band, 125 Hz to 16 kHz, each clamped to the engine's 0.001..20 s; a
  * list of any other length, or with a non-number, is ignored like any bad param.
+ * `minDelay` (s, 0.001..0.1) is the shortest delay line: the room's mean free
+ * time, so the first diffuse return arrives when it does in that room.
  */
 function resolveFdnReverb(p: EffectParams): EffectParams {
   const o: EffectParams = {};
@@ -95,6 +97,7 @@ function resolveFdnReverb(p: EffectParams): EffectParams {
     o.decayTimes = decayTimes.map((t: number) => clamp(t, 0.001, 20));
   }
   mapNum(p, 'preDelay', o, 'preDelay', 0, 1);
+  mapNum(p, 'minDelay', o, 'minDelay', 0.001, 0.1);
   mapNum(p, 'diffusion', o, 'diffusion', 0, 1);
   mapNum(p, 'mix', o, 'mix', 0, 1);
   return o;

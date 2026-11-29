@@ -73,13 +73,20 @@ describe('resolveEffect — FDN reverb', () => {
       resolveEffect({
         type: 'reverb',
         algorithm: 'fdn',
-        params: { decayTimes: [2, 1.9, 1.7, 1.5, 1.2, 0.9, 0.5, 0.2], preDelay: 0.05, diffusion: 0.7, mix: 0.45 },
+        params: {
+          decayTimes: [2, 1.9, 1.7, 1.5, 1.2, 0.9, 0.5, 0.2],
+          preDelay: 0.05,
+          minDelay: 0.0068,
+          diffusion: 0.7,
+          mix: 0.45,
+        },
       }),
     );
     expect(r.factory).toBe('createFdnReverb');
     expect(r.options).toEqual({
       decayTimes: [2, 1.9, 1.7, 1.5, 1.2, 0.9, 0.5, 0.2],
       preDelay: 0.05,
+      minDelay: 0.0068,
       diffusion: 0.7,
       mix: 0.45,
     });
@@ -89,11 +96,12 @@ describe('resolveEffect — FDN reverb', () => {
     const r = worklet(
       resolveEffect({
         type: 'reverb',
-        params: { decayTimes: [999, 0, 1, 1, 1, 1, 1, -3], mix: -1 },
+        params: { decayTimes: [999, 0, 1, 1, 1, 1, 1, -3], minDelay: 5, mix: -1 },
       }),
     );
     expect(r.options.decayTimes).toEqual([20, 0.001, 1, 1, 1, 1, 1, 0.001]);
     expect(r.options.mix).toBe(0);
+    expect(r.options.minDelay).toBe(0.1);
   });
 
   it.each([
