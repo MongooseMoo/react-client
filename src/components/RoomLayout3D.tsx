@@ -146,9 +146,7 @@ interface Stage {
 function lightStage(stage: Stage, room: RoomScene, layout: RoomLayout) {
   stage.post.setRoom(layout.size, room.lights.adaptation, needsNightVision(roomLight(layout)), room.exposure);
   stage.light?.dispose();
-  const light = lightRoom(stage.renderer, stage.scene, room, layout, () => (stage.selection ? [stage.selection] : []));
-  stage.light = light;
-  void light.baked.then(() => { if (stage.light === light) stage.requestDraw(); });
+  stage.light = lightRoom(stage.renderer, stage.scene, room, layout, () => (stage.selection ? [stage.selection] : []));
 }
 
 /** Outlines the selected thing or person where it now is, marks its label, and clears the last outline. */
@@ -227,8 +225,13 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       stage.post.render();
       placeVisibleLabels(stage, width, height);
       labels.render(scene, camera);
-      if (stage.lastDrawn && stage.lastDrawn !== stage.room) disposeRoomScene(stage.lastDrawn);
-      stage.lastDrawn = stage.room;
+      if (stage.lastDrawn !== stage.room) {
+        if (stage.lastDrawn) disposeRoomScene(stage.lastDrawn);
+        stage.lastDrawn = stage.room;
+        // Queue the first probe from inside this frame so the browser can paint the lit room first.
+        const light = stage.light;
+        if (light) void light.bake().then(() => { if (stage.light === light) stage.requestDraw(); });
+      }
     }
 
     const stage: Stage = {

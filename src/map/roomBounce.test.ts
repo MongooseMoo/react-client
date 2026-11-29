@@ -160,9 +160,13 @@ describe("baking over frames", () => {
     const light = lightRoom(fakeRenderer(), scene, room, layout, () => [], (step) => { steps.push(step); return () => {}; });
     expect(captureRoomLight).toHaveBeenCalledTimes(1);
     expect(light.grid.visible).toBe(false);
+    expect(steps).toHaveLength(0);
+    const baking = light.bake();
+    expect(light.bake()).toBe(baking);
+    expect(steps).toHaveLength(1);
     let frames = 0;
     while (steps[0]()) frames++;
-    const stats = await light.baked;
+    const stats = await baking;
     const total = light.grid.resolution.x * light.grid.resolution.y * light.grid.resolution.z;
     for (let pass = 0; pass < BAKE_PASSES; pass++) {
       const ranges = calls.filter((c) => c.pass === pass);
@@ -192,6 +196,7 @@ describe("baking over frames", () => {
     const steps: Array<() => boolean> = [];
     const cancel = vi.fn();
     const light = lightRoom(fakeRenderer(), new THREE.Scene(), room, layout, () => [], (step) => { steps.push(step); return cancel; });
+    void light.bake();
     expect(steps[0]()).toBe(true);
     light.dispose();
     expect(cancel).toHaveBeenCalled();

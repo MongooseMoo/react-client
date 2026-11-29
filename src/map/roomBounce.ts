@@ -176,10 +176,10 @@ export interface BakeStats {
 export interface RoomLight {
   /** The captured environment every surface reflects (and takes diffuse light from where no grid lights it). */
   readonly environment: THREE.Texture;
-  /** The probe grid; lights the room once `baked` resolves. */
+  /** The probe grid; lights the room once the bake completes. */
   grid: RoomProbeGrid;
-  /** Resolves when the grid lights the room and the environment was captured again with it; rejects if the bake fails. */
-  baked: Promise<BakeStats>;
+  /** Schedules the first probe for the next frame. Repeated calls share the same bake. */
+  bake: () => Promise<BakeStats>;
   /** Stops a bake still running and frees the environment and the grid. */
   dispose: () => void;
 }
@@ -195,11 +195,11 @@ const animationFrames: Frames = (step) => {
 };
 
 /**
- * Lights a newly built room: captures its environment at once (so the first frame is lit), then bakes the probe grid over
+ * Lights a newly built room: captures its environment at once (so the first frame is lit). Calling `bake()` builds the probe grid over
  * the following frames, BAKE_FRAME_MS at most each, in BAKE_PASSES passes (direct light, then each further bounce sampling the
  * pass before), and when done turns the grid on and captures the environment again, now lit by the grid, for
  * reflections. `hide` is asked each time for what else the view shows that is not the room (the selection outline).
- * `baked` resolves when the grid lights the room, for the caller to draw it; a failed bake rejects it.
+ * The promise resolves when the grid lights the room, for the caller to draw it; a failed bake rejects it.
  */
 export function lightRoom(
   renderer: THREE.WebGLRenderer,
@@ -233,7 +233,8 @@ export function lightRoom(
   let cancel = () => {};
   let disposed = false;
   grid.obstacles = solidBoxes(room);
-  const baked = new Promise<BakeStats>((resolve, reject) => {
+  let baking: Promise<BakeStats> | undefined;
+  const bake = () => baking ??= new Promise<BakeStats>((resolve, reject) => {
     const started = performance.now();
     cancel = frames(() => {
       if (disposed) return false;
@@ -273,7 +274,7 @@ export function lightRoom(
   return {
     get environment() { return environment; },
     grid,
-    baked,
+    bake,
     dispose: () => {
       disposed = true;
       cancel();
