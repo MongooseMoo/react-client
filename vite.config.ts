@@ -1,5 +1,6 @@
 import preact from '@preact/preset-vite';
-import { defineConfig, loadEnv } from 'vite';
+import MagicString from 'magic-string';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { CommitHashPlugin } from 'vite-plugin-commit-hash';
 import { VitePWA } from 'vite-plugin-pwa';
 import { lazyPackagesAtStartup, optionalChunks } from './src/build/optionalChunks';
@@ -9,10 +10,24 @@ let deferredChunks = new Set<string>();
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const upstreamCommitHash = CommitHashPlugin();
+  const commitHash: Plugin = upstreamCommitHash;
+  const prependCommitComment = upstreamCommitHash.transform;
+  commitHash.configResolved = ({ command, build }) => {
+    if (command === 'build' && build.minify === 'esbuild' && build.cssMinify && !build.sourcemap) {
+      // Keep the commit comment and diagnostic locations without mapping every character.
+      commitHash.transform = (code, id) => {
+        const comment = prependCommitComment('', id);
+        if (!comment) return null;
+        const source = new MagicString(code).prepend(comment.code);
+        return { code: source.toString(), map: source.generateMap({ source: id, hires: 'boundary' }) };
+      };
+    }
+  };
   return {
     plugins: [
       preact(),
-      CommitHashPlugin(),
+      commitHash,
       {
         name: 'optional-feature-precache',
         apply: 'build',
