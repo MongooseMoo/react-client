@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveEffect } from './resolveEffect';
+import { resolveEffect, reverbTimeAt1k } from './resolveEffect';
 import type { ResolvedEffect } from './types';
 
 /** Narrow a result to a worklet plan (throws in-test if it isn't). */
@@ -312,5 +312,26 @@ describe('resolveEffect — presets', () => {
     const r = worklet(resolveEffect({ type: 'distortion', preset: 'light' }));
     expect(r.options.shape).toBe('tanh');
     expect(r.options.drive).toBe(4);
+  });
+});
+
+describe('reverbTimeAt1k', () => {
+  const living = [0.155, 0.268, 0.318, 0.345, 0.306, 0.261, 0.223, 0.189];
+
+  it('takes the 1 kHz band of decayTimes, else decayTime', () => {
+    expect(reverbTimeAt1k({ type: 'reverb', algorithm: 'diffuse', params: { decayTimes: living } })).toBe(0.345);
+    expect(reverbTimeAt1k({ type: 'reverb', algorithm: 'plate', params: { decayTime: 1.2 } })).toBe(1.2);
+    expect(reverbTimeAt1k({ type: 'reverb', params: { decayTimes: living, decayTime: 2 } })).toBe(0.345);
+  });
+
+  it('reads a preset and clamps like the FDN bands', () => {
+    expect(reverbTimeAt1k({ type: 'reverb', preset: 'hall' })).toBe(1.77);
+    expect(reverbTimeAt1k({ type: 'reverb', params: { decayTime: 60 } })).toBe(20);
+  });
+
+  it('has none for other effects or a reverb without a decay time', () => {
+    expect(reverbTimeAt1k({ type: 'lowpass', params: { frequency: 400 } })).toBeUndefined();
+    expect(reverbTimeAt1k({ type: 'reverb', params: { mix: 0.3 } })).toBeUndefined();
+    expect(reverbTimeAt1k({ type: 'reverb', params: { decayTimes: [1, 2] } })).toBeUndefined();
   });
 });

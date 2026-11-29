@@ -133,6 +133,26 @@ export function distanceCompensatedSend(send: number, distanceGain: number): num
   return send * boost;
 }
 
+/**
+ * Amplitude factor for a source's reverb send at `distance` metres in a room
+ * whose 1 kHz reverberation time is `reverbTime` seconds: exp(-0.02 r / T).
+ * Barron & Lee 1988 (JASA 84(2), 618-628) Eq. (6), p.624: the reflected
+ * energy at distance r is the classical diffuse-field value times
+ * exp(-0.04 r / T), because a source's reverberant decay cannot start before
+ * its direct sound arrives (r / c), and energy falls 60 dB in T (0.04 is
+ * 13.82 / c); the amplitude factor is its square root. The fit was made in
+ * halls of 2,900 to 86,650 m3 and is applied here on its physical argument,
+ * not on a fit to rooms this small. In a room with T = 0.345 s the send falls
+ * 0.5, 1.0 and 1.5 dB at 1, 2 and 3 m. A non-positive or non-finite distance
+ * or time gives 1.
+ */
+export function reverbOnsetSendFactor(distance: number, reverbTime: number | undefined): number {
+  if (reverbTime === undefined || !(reverbTime > 0) || !Number.isFinite(distance) || distance <= 0) {
+    return 1;
+  }
+  return Math.exp((-0.02 * distance) / reverbTime);
+}
+
 /** Euclidean distance between two 3D positions; missing/short vectors → 0 (co-located). */
 export function distanceBetween(
   a?: readonly number[] | null,

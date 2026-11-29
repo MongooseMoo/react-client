@@ -4,6 +4,7 @@ import {
   DEFAULT_SPATIAL_PROFILE,
   distanceBetween,
   distanceCompensatedSend,
+  reverbOnsetSendFactor,
   inverseDistanceGain,
   MAX_SEND_DISTANCE_BOOST,
   profileDistanceGain,
@@ -153,5 +154,26 @@ describe('distanceCompensatedSend', () => {
   it('stays finite where a linear curve reaches silence', () => {
     expect(distanceCompensatedSend(0.3, 0)).toBeCloseTo(0.3 * MAX_SEND_DISTANCE_BOOST, 12);
     expect(distanceCompensatedSend(0.3, Number.NaN)).toBeCloseTo(0.3 * MAX_SEND_DISTANCE_BOOST, 12);
+  });
+});
+
+describe('reverbOnsetSendFactor', () => {
+  const db = (amplitude: number) => 20 * Math.log10(amplitude);
+
+  it('lowers the Living Room send 0.5, 1.0 and 1.5 dB at 1, 2 and 3 m (Barron & Lee 1988 Eq. 6)', () => {
+    expect(db(reverbOnsetSendFactor(1, 0.345))).toBeCloseTo(-0.5, 2);
+    expect(db(reverbOnsetSendFactor(2, 0.345))).toBeCloseTo(-1.01, 2);
+    expect(db(reverbOnsetSendFactor(3, 0.345))).toBeCloseTo(-1.51, 2);
+  });
+
+  it('is the square root of the energy factor exp(-0.04 r / T)', () => {
+    expect(reverbOnsetSendFactor(5, 1.2) ** 2).toBeCloseTo(Math.exp((-0.04 * 5) / 1.2), 12);
+  });
+
+  it('leaves the send alone without a reverberation time or a distance', () => {
+    expect(reverbOnsetSendFactor(2, undefined)).toBe(1);
+    expect(reverbOnsetSendFactor(2, 0)).toBe(1);
+    expect(reverbOnsetSendFactor(0, 0.345)).toBe(1);
+    expect(reverbOnsetSendFactor(Number.NaN, 0.345)).toBe(1);
   });
 });
