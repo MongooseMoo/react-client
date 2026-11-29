@@ -17,7 +17,7 @@ export type EffectParamValue = number | string | readonly number[];
 export type EffectParams = Record<string, EffectParamValue>;
 
 /** Reverb algorithm discriminator (protocol-level, NOT a `params` key). */
-export type ReverbAlgorithm = 'fdn' | 'plate';
+export type ReverbAlgorithm = 'fdn' | 'plate' | 'diffuse';
 
 /** Tremolo / auto-pan LFO waveform. Maps to cacophony's `shape` string alias. */
 export type Waveform = 'sine' | 'triangle' | 'square';
@@ -78,7 +78,7 @@ export interface EffectSpec {
   type: string;
   /** Optional. Names this effect for automation targeting within a chain. */
   id?: string;
-  /** Optional. Reverb only: `"fdn"` (default) or `"plate"`. */
+  /** Optional. Reverb only: `"fdn"` (default), `"plate"` or `"diffuse"` (decaying-noise room tail). */
   algorithm?: string;
   /** Optional. Per-effect preset name; explicit `params` override preset values. */
   preset?: string;
@@ -105,6 +105,7 @@ export interface ChainSpec {
 /** cacophony factory names this client builds worklet effects through. */
 export type WorkletFactory =
   | 'createFdnReverb'
+  | 'createDiffuseReverb'
   | 'createReverb'
   | 'createDelay'
   | 'createChorus'

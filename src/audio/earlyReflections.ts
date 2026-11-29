@@ -215,6 +215,11 @@ export function reflectionImages(
       if (u < 0 || u > 1) continue;
     }
     const path = length(sub(image, l));
+    // An image less than 1 ms behind the direct sound (a listener or source
+    // almost touching the plane) fuses with it; rendered as its own point it
+    // comes from a wrong direction (Chromium's HRTF clamps elevations below
+    // -45 degrees) and combs the direct sound. Leave it to the direct.
+    if (path - direct < 0.001 * room.speedOfSound) continue;
     images.push({
       position: mongooseToWebAudioVector(image)!,
       delay: Math.min(MAX_REFLECTION_DELAY, Math.max(0, (path - direct) / room.speedOfSound)),

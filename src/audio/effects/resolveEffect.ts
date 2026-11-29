@@ -104,6 +104,15 @@ function resolveFdnReverb(p: EffectParams): EffectParams {
 }
 
 /**
+ * Diffuse (decaying-noise) room reverb: the FDN's room vocabulary without
+ * `diffusion` (a noise tail is fully diffuse). Same clamps as the FDN.
+ */
+function resolveDiffuseReverb(p: EffectParams): EffectParams {
+  const { diffusion: _diffusion, ...rest } = resolveFdnReverb(p);
+  return rest;
+}
+
+/**
  * Plate (Dattorro) reverb: the option set is disjoint from FDN, so the neutral
  * vocabulary is translated and APPROXIMATED (design §4 reverb note):
  *   preDelay(s) → samples;  mix → wet, dry = 1−mix;
@@ -272,6 +281,9 @@ export function resolveEffect(
 
   switch (type) {
     case 'reverb': {
+      if (spec.algorithm === 'diffuse') {
+        return { kind: 'worklet', factory: 'createDiffuseReverb', options: resolveDiffuseReverb(p) };
+      }
       const plate = spec.algorithm === 'plate';
       return {
         kind: 'worklet',
