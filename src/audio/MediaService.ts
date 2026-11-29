@@ -23,6 +23,7 @@ import {
   distanceBetween,
   distanceCompensatedSend,
   profileDistanceGain,
+  reverbOnsetSendFactor,
   type SpatialProfile,
 } from './distanceModel';
 import {
@@ -473,12 +474,27 @@ export class MediaService {
    * ratio is how a listener hears distance: so the distance gain is divided
    * back out of the send ({@link distanceCompensatedSend}) and the chain gets
    * volume × send wherever the source is. Band gains sit before the tap and
-   * still dims direct and reverb alike.
+   * still dims direct and reverb alike. For an HRTF point source the send then
+   * falls with distance as the room's decay starts later
+   * ({@link reverbOnsetSendFactor}, from `chain`'s 1 kHz reverberation time);
+   * a chain with no reverb decay time, or a sound that is not a point source,
+   * is unchanged.
    */
-  private sendGain(sound: ExtendedSound, send: number | undefined): number | undefined {
-    return send === undefined
-      ? undefined
-      : distanceCompensatedSend(send, this.levelDistanceGain(sound));
+  private sendGain(
+    sound: ExtendedSound,
+    chain: string | undefined,
+    send: number | undefined,
+  ): number | undefined {
+    if (send === undefined) {
+      return undefined;
+    }
+    const compensated = distanceCompensatedSend(send, this.levelDistanceGain(sound));
+    if (!sound.pointSource || sound.upmix === 'ambisonic' || !chain) {
+      return compensated;
+    }
+    const reverbTime = this.effects.getChain(chain)?.reverbTimeAt1k;
+    const distance = distanceBetween(this.cacophony.listenerPosition, sound.mediaPosition);
+    return compensated * reverbOnsetSendFactor(distance, reverbTime);
   }
 
   /**
@@ -491,7 +507,11 @@ export class MediaService {
       return;
     }
     if (sound.effectChain) {
-      this.pointInlineChain(sound.effectChain, sound.namedChain, this.sendGain(sound, sound.namedSend));
+      this.pointInlineChain(
+        sound.effectChain,
+        sound.namedChain,
+        this.sendGain(sound, sound.namedChain, sound.namedSend),
+      );
     } else if (sound.chainRouted) {
       this.routeNamedChain(sound, sound.namedChain, sound.namedSend);
     }
@@ -1480,7 +1500,7 @@ export class MediaService {
       chain,
       send,
       this.cacophony.getBus('master'),
-      this.sendGain(sound, send),
+      this.sendGain(sound, chain, send),
     );
     if (error) {
       console.warn(`Client.Media: chain '${chain}' unavailable; playing dry`, error);
@@ -1546,7 +1566,7 @@ export class MediaService {
       // Update without effects: keep the inline chain, re-point what it feeds.
       sound.namedChain = chain;
       sound.namedSend = send;
-      this.pointInlineChain(sound.effectChain, chain, this.sendGain(sound, send));
+      this.pointInlineChain(sound.effectChain, chain, this.sendGain(sound, chain, send));
       return;
     }
     this.routeNamedChain(sound, chain, send);
@@ -1611,7 +1631,7 @@ export class MediaService {
     if (!inline) {
       return;
     }
-    this.pointInlineChain(inline, data.chain, this.sendGain(sound, data.send));
+    this.pointInlineChain(inline, data.chain, this.sendGain(sound, data.chain, data.send));
     try {
       sound.routeTo(inline.bus);
     } catch (error) {
