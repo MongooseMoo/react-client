@@ -552,25 +552,20 @@ describe("buildRoomScene", () => {
     expect(box(drawer).min.y).toBeCloseTo(-0.75);
     expect(clickAlong(open, [-0.25, -0.7, 2.4], [-0.25, -0.7, 0])).toEqual({ kind: "fitting", lifetime: "drawer-life" });
     // Rebuilt for the open layout, it starts where the closed one was drawn and eases there.
-    const steps: Array<(time: number) => void> = [];
-    let frames = 0;
-    const stop = animateJoints(open, jointPositions(closed), () => { frames++; }, 200, (step) => steps.push(step), () => {});
+    const step = animateJoints(open, jointPositions(closed), 200);
     expect(box(drawer).min.y).toBeCloseTo(-0.45);
-    steps.shift()?.(1000);
-    steps.shift()?.(1100);
+    expect(step?.(1000)).toBe(true);
+    expect(step?.(1100)).toBe(true);
     expect(box(drawer).min.y).toBeCloseTo(-0.6);
-    steps.shift()?.(1200);
+    expect(step?.(1200)).toBe(false);
     expect(box(drawer).min.y).toBeCloseTo(-0.75);
-    expect(steps).toHaveLength(0);
-    expect(frames).toBe(3);
-    stop();
     // Reduced motion, as RoomLayout3D asks it: no swing, no frame scheduled, the part drawn at once at its new pose.
     const reduced = (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" });
     expect(jointSwingMs(reduced)).toBe(0);
     expect(jointSwingMs(() => ({ matches: false }))).toBe(JOINT_ANIMATION_MS);
     expect(jointSwingMs(undefined)).toBe(JOINT_ANIMATION_MS);
     const again = build(withParts(Math.PI / 2, 0.3));
-    animateJoints(again, jointPositions(closed), () => {}, jointSwingMs(reduced), () => { throw new Error("scheduled a frame"); });
+    expect(animateJoints(again, jointPositions(closed), jointSwingMs(reduced))).toBeNull();
     expect(box(meshes(again.things.get("#cab"))[1]).min.y).toBeCloseTo(-0.75);
     for (const scene of [closed, open, again]) disposeRoomScene(scene);
   });
