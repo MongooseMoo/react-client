@@ -44,12 +44,18 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
-      - run: npm test
-      - name: Install browser for production audio cache check
-        run: npx playwright install --with-deps chromium
+      - name: Run unit tests and install Chromium
+        run: |
+          # Vitest needs no browser. Overlap it with Playwright's package and browser downloads.
+          npx playwright install --with-deps chromium &
+          browser_install_pid=$!
+          status=0
+          npm test || status=$?
+          wait "$browser_install_pid" || status=$?
+          exit "$status"
       - name: Verify lazy audio caching in the production build
         run: npm run test:audio-cache
-      - name: Verify editor ownership across game sessions
+      - name: Verify production browser sessions and room rendering
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:5183
         run: |
@@ -62,11 +68,15 @@ jobs:
             fi
             sleep 1
           done
-          node node_modules/@playwright/test/cli.js test tests/browser/editor-ownership.spec.ts tests/browser/room-semantics.spec.ts tests/browser/room-exposure.spec.ts tests/browser/room-bounce-level.spec.ts --workers=1 --reporter=line
-      - name: Verify browser session ownership and visitor privacy in the production build
-        run: |
-          node scripts/check-browser-sessions.mjs
-          node scripts/check-client-recovery.mjs
+          node node_modules/@playwright/test/cli.js test tests/browser/editor-ownership.spec.ts tests/browser/room-semantics.spec.ts tests/browser/room-exposure.spec.ts --workers=1 --reporter=line
+
+          # The lighting test uses its own browser and can bake while the session checks run.
+          node node_modules/@playwright/test/cli.js test tests/browser/room-bounce-level.spec.ts --workers=1 --reporter=line --output "$RUNNER_TEMP/room-bounce-test-results" &
+          room_bounce_pid=$!
+          status=0
+          (node scripts/check-browser-sessions.mjs && node scripts/check-client-recovery.mjs) || status=$?
+          wait "$room_bounce_pid" || status=$?
+          exit "$status"
       - name: Verify keyboard accessibility in the production build
         run: npm run test:a11y
 
