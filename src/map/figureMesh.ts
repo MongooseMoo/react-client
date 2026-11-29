@@ -1736,9 +1736,9 @@ export class FigureCache {
   }
 
   /** Frees every geometry not asked for since the last sweep: people who left or whose look changed. */
-  sweep(): void {
+  sweep(retained?: Set<THREE.BufferGeometry>): void {
     for (const [key, geometry] of this.geometries) {
-      if (this.used.has(key)) continue;
+      if (this.used.has(key) || retained?.has(geometry)) continue;
       geometry.dispose();
       this.geometries.delete(key);
     }

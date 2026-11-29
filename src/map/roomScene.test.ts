@@ -18,6 +18,7 @@ import {
   jointSwingMs,
   JOINT_ANIMATION_MS,
   updateRoomBodies,
+  updateRoomOccupants,
   CUT_WALL_HEIGHT,
   cutWalls,
   DEFAULT_EYE_HEIGHT,
@@ -171,6 +172,27 @@ describe("picking and the selection in 3D", () => {
 });
 
 describe("buildRoomScene", () => {
+  it("keeps shared figure geometry and marker rings until their last occupant leaves", () => {
+    const layout = crowdLayout(2, [TEST_CHARACTERS[0]]);
+    const figures = new FigureCache();
+    const placed = placeThings(layout);
+    const room = buildRoomScene({ layout, placed, figures, youId: "" });
+    const first = room.things.get("#p0")!.children[0] as THREE.Mesh;
+    const second = room.things.get("#p1")!.children[0] as THREE.Mesh;
+    expect(first.geometry).toBe(second.geometry);
+    const freeFigure = vi.spyOn(first.geometry, "dispose");
+    const freeRing = vi.spyOn(room.markers.get("#p0")!.geometry, "dispose");
+    updateRoomOccupants(room, placed.slice(1), "", figures, undefined, new Set(["#p1"]));
+    expect(freeFigure).not.toHaveBeenCalled();
+    expect(freeRing).not.toHaveBeenCalled();
+    expect(room.things.get("#p1")!.children[0]).toBe(second);
+    updateRoomOccupants(room, [], "", figures);
+    expect(freeFigure).toHaveBeenCalledOnce();
+    expect(freeRing).toHaveBeenCalledOnce();
+    expect(figures.size).toBe(0);
+    disposeRoomScene(room);
+  });
+
   it("paints individual form parts with the MOO palette and falls back to the host material", () => {
     const layout = livingRoomLayout();
     const fitting = { id: "#123", name: "drawer", lifetime: "1", command: "open #123", opened: false, contents: [] };
