@@ -89,28 +89,25 @@ export function jointPositions(room: RoomScene): Map<string, number> {
 
 /**
  * Swings or slides each jointed part of `room` from where it was drawn before (`before`, from `jointPositions`)
- * to its position now over `duration` ms, calling `render` each frame. Returns a function that stops it there.
+ * to its position now over `duration` ms. Step before drawing; true asks for another frame.
  * Parts that were not drawn before, or have not moved, stay put; a zero duration moves nothing.
  */
 export function animateJoints(
   room: RoomScene,
   before: Map<string, number>,
-  render: () => void,
   duration = JOINT_ANIMATION_MS,
-  frame: (step: (time: number) => void) => number = requestAnimationFrame,
-  cancel: (id: number) => void = cancelAnimationFrame,
-): () => void {
+): ((time: number) => boolean) | null {
+  if (!before.size || duration <= 0) return null;
   const moving: Array<{ mesh: THREE.Mesh; part: LayoutFormPart; from: number; to: number }> = [];
   room.root.traverse((object) => {
     const joint = object.userData.joint as { key: string; part: LayoutFormPart } | undefined;
     const from = joint && before.get(joint.key);
-    if (!joint || from === undefined || duration <= 0 || !(object instanceof THREE.Mesh)) return;
+    if (!joint || from === undefined || !(object instanceof THREE.Mesh)) return;
     const to = joint.part.joint?.position ?? 0;
     if (from !== to) moving.push({ mesh: object, part: joint.part, from, to });
   });
-  if (!moving.length) return () => {};
+  if (!moving.length) return null;
   let start: number | undefined;
-  let id = 0;
   const step = (time: number) => {
     start ??= time;
     const t = Math.min(1, (time - start) / duration);
@@ -120,15 +117,13 @@ export function animateJoints(
       placePart(mesh, part, from + (to - from) * eased);
       mesh.updateMatrixWorld(true);
     }
-    render();
-    if (t < 1) id = frame(step);
+    return t < 1;
   };
   for (const { mesh, part, from } of moving) {
     placePart(mesh, part, from);
     mesh.updateMatrixWorld(true);
   }
-  id = frame(step);
-  return () => cancel(id);
+  return step;
 }
 
 /**
