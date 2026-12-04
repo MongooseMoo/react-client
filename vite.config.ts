@@ -1,12 +1,34 @@
 import preact from '@preact/preset-vite';
 import MagicString from 'magic-string';
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { type BuildOptions, defineConfig, loadEnv, type Plugin } from 'vite';
 import { CommitHashPlugin } from 'vite-plugin-commit-hash';
 import { VitePWA } from 'vite-plugin-pwa';
 import { lazyPackagesAtStartup, optionalChunks } from './src/build/optionalChunks';
 import { webAppManifest } from './src/build/webAppManifest';
 
 let deferredChunks = new Set<string>();
+
+const productionOutput: NonNullable<BuildOptions['rollupOptions']>['output'] = {
+  onlyExplicitManualChunks: true,
+  manualChunks(id, { getModuleInfo }) {
+    const path = id.replaceAll('\\', '/');
+    if (path.endsWith('/node_modules/three/build/three.core.js')) return 'three-core';
+    if (path.endsWith('/node_modules/three/build/three.module.js')) return 'three-webgl';
+    if (path.endsWith('/node_modules/livekit-client/dist/livekit-client.esm.mjs')) return 'livekit';
+
+    // Keep the bundler helpers with their vendor consumers to avoid imports back into the entry.
+    const isBundlerHelper = path === '\0commonjsHelpers.js' || path === '\0vite/preload-helper.js';
+    if (!isBundlerHelper && !path.includes('/node_modules/')) return;
+
+    // Follow static importers only. Optional worklets and features keep their existing lazy boundaries.
+    const staticImporters = new Set([id]);
+    for (const importer of staticImporters) {
+      const info = getModuleInfo(importer);
+      if (info?.isEntry) return 'startup-vendor';
+      info?.importers.forEach((parent) => staticImporters.add(parent));
+    }
+  },
+};
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
@@ -67,6 +89,7 @@ export default defineConfig(({ mode }) => {
     ],
     build: {
       manifest: true,
+      rollupOptions: { output: productionOutput },
     },
     server: {
       proxy: {
