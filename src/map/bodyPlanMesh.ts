@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { type AnimalPlan, ARTHROPOD_BODY_Z, type HumanoidPlan, type QuadShape } from "../avatar/bodyPlan";
 import { INK_DARK, overlayHex } from "../avatar/colour";
 import { type FigureParams, HORN_TONE, IVORY } from "../avatar/figure";
-import { type BodyFrames, builtFrames, frameEnd } from "./bodyFrames";
+import { type BodyFrames, frameEnd } from "./bodyFrames";
 import { ball, block, cone, jointedLimb, limb, type Part, placed, trunk, wing } from "./figureMesh";
 
 /**
@@ -168,8 +168,8 @@ function humanoidParts(p: FigureParams, plan: HumanoidPlan): Part[] {
   const s = H / 1.75;
   const crystal = plan.covering === "crystal";
   const sitting = p.posture === "sitting";
-  // Where every segment is, with the plan's hunch, stance and reach (bodyFrames.ts).
-  const f = builtFrames(p) as BodyFrames;
+  // Where every segment is, with the plan's hunch, stance and reach: the body frames the MOO sent (bodyFrames.ts).
+  const f = p.frames as BodyFrames;
   const hipZ = frameEnd(f.left_thigh).z;
   const headR = f.head.size.z / 2;
   const legR = p.limbRadius * 1.15;

@@ -336,7 +336,7 @@ describe("Room.Layout", () => {
     expect(wornProblems({ appearance, stand: { held: [] } as never })).toEqual([
       `appearance garment 0 (${HELM.name}): parts not drawn, coloured by area: part 0: "frame" "tail" is not a body frame (${FRAME_NAMES.join(", ")})`,
       `appearance held 0 (${SWORD.name}): not drawn: "grip" must be {"center": three numbers, "axis": a unit vector}`,
-      '"stand" not drawn: it must be {"garments": [...], "held"?: [...]}',
+      '"stand" not drawn: it must be {"garments": [...], "held"?: [...], "frames"?: [...]}',
     ]);
   });
 

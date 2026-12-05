@@ -1,3 +1,4 @@
+import { STAND_FRAMES, withBodyForm } from "./mooFrames.fixture";
 import type { LayoutFramePart, LayoutGarment, LayoutHeld, LayoutThing } from "../gmcp/Room";
 
 /**
@@ -140,7 +141,7 @@ export function armouredPerson(id: string, x: number, opts: { posture?: "standin
   const [w, d] = posture === "reclining" ? [0.5, height] : [0.5, 0.5];
   const y = opts.y ?? 0;
   const yaw = opts.yaw ?? 0;
-  return {
+  return withBodyForm({
     id, name: id, kind: "player", fixed: false, mounted: false, lifetime: id,
     shapes: [{ box: [[x - w / 2, x + w / 2], [y - d / 2, y + d / 2], [0, boxH]] }],
     pose: { centre_m: [x, y, boxH / 2], dimensions_m: [w, d, boxH], body_quaternion: [Math.cos(yaw / 2), 0, 0, Math.sin(yaw / 2)], box: true, figure_height_m: height, posture },
@@ -151,7 +152,7 @@ export function armouredPerson(id: string, x: number, opts: { posture?: "standin
       garments: [{ name: "a linen shirt", areas: ["torso", "arms", "waist", "legs"], layer: 1, colour: { name: "linen", hex: "#d8ccb0" } }, ...(opts.garments ?? ARMOUR)],
       held: opts.held ?? [SWORD, BOW],
     },
-  };
+  });
 }
 
 /** A stand at `x` wearing the armour. */
@@ -160,6 +161,6 @@ export function armourStand(id: string, x: number, y = 0, garments: LayoutGarmen
     id, name: "armour stand", kind: "object", fixed: true, mounted: false, lifetime: id,
     shapes: [{ box: [[x - 0.3, x + 0.3], [y - 0.3, y + 0.3], [0, 1.8]] }],
     pose: { centre_m: [x, y, 0.9], dimensions_m: [0.6, 0.6, 1.8], body_quaternion: [1, 0, 0, 0], box: true },
-    stand: { garments, held },
+    stand: { garments, held, frames: STAND_FRAMES },
   };
 }

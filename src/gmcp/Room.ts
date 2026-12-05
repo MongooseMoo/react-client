@@ -488,6 +488,8 @@ export interface LayoutHeld {
 export interface LayoutStand {
   garments: LayoutGarment[];
   held?: LayoutHeld[];
+  /** The stand's figure's body frames, one part per frame, centred in a 1.75 m box (bodyFrames.ts `sentFrames`). */
+  frames?: LayoutFormPart[];
 }
 
 /** `things[].appearance` in Room.Layout (see docs/room-layout.md). Every key is optional. */
@@ -790,8 +792,12 @@ export function wornProblems(thing: Pick<LayoutThing, "appearance" | "stand">): 
   };
   check(thing.appearance, "appearance");
   if (thing.stand !== undefined) {
-    if (!record(thing.stand) || !Array.isArray(thing.stand.garments)) out.push('"stand" not drawn: it must be {"garments": [...], "held"?: [...]}');
-    else check(thing.stand, "stand");
+    if (!record(thing.stand) || !Array.isArray(thing.stand.garments)) out.push('"stand" not drawn: it must be {"garments": [...], "held"?: [...], "frames"?: [...]}');
+    else {
+      check(thing.stand, "stand");
+      const problem = thing.stand.frames === undefined ? "no frames sent" : formPartsProblem(thing.stand.frames);
+      if (problem) out.push(`stand figure not drawn: ${problem}`);
+    }
   }
   return out;
 }

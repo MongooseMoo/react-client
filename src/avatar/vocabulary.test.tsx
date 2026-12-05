@@ -1,8 +1,8 @@
+import { framedParams } from "../map/mooFrames.fixture";
 import { render } from "@testing-library/react";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { figureGeometry, figureParts } from "../map/figureMesh";
-import { figureParams } from "./figure";
 import AvatarPortrait from "./portrait";
 import { GAME_BEARD_LENGTHS, GAME_HAIR_LENGTHS, GAME_HAIR_STYLE_MIN_CM, GAME_PALETTE, GAME_VOCABULARY, type VocabularyField, VOCABULARY_BASE, withValue } from "./vocabulary.fixture";
 
@@ -30,7 +30,7 @@ const NOT_DRAWN: Readonly<Partial<Record<VocabularyField, string>>> = {
 };
 
 const portrait = (appearance: unknown) => render(<AvatarPortrait appearance={appearance} size={128} />).container.innerHTML;
-const params = (appearance: unknown) => figureParams(appearance, { height: 1.75 });
+const params = (appearance: unknown) => framedParams(appearance, { height: 1.75 });
 /** A described appearance without `field`. */
 function without(field: VocabularyField): Record<string, unknown> {
   const out: Record<string, unknown> = structuredClone(VOCABULARY_BASE);
