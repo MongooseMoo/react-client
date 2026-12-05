@@ -36,7 +36,7 @@ test('the live Living Room floor centre gets its direct light plus the light tha
       patch.position.set(0, 0, 0.002);
       room.root.add(patch);
       const light = lightRoom(renderer, scene, room, layout);
-      light.baked.then(() => {
+      light.bake().then(() => {
         const camera = new THREE.OrthographicCamera(-0.005, 0.005, 0.005, -0.005, 0.001, 0.05);
         camera.position.set(0, 0, 0.012);
         camera.up.set(0, 1, 0);

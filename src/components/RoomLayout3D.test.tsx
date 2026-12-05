@@ -10,6 +10,7 @@ import RoomLayout3D from "./RoomLayout3D";
 
 const draw = vi.hoisted(() => vi.fn());
 let finishBake: () => void;
+const bake = vi.fn();
 vi.mock("../map/roomRenderer", () => ({
   roomRenderer: () => ({
     renderer: { domElement: document.createElement("canvas"), setSize: vi.fn(), shadowMap: {} },
@@ -20,7 +21,14 @@ vi.mock("../map/roomPost", () => ({
   roomPost: () => ({ setRoom: vi.fn(), setSize: vi.fn(), render: draw, dispose: vi.fn() }),
 }));
 vi.mock("../map/roomBounce", () => ({
-  lightRoom: vi.fn(() => ({ environment: new Texture(), baked: new Promise<void>((resolve) => { finishBake = resolve; }), dispose: vi.fn() })),
+  lightRoom: vi.fn(() => ({
+    environment: new Texture(),
+    bake: () => {
+      bake();
+      return new Promise<void>((resolve) => { finishBake = resolve; });
+    },
+    dispose: vi.fn(),
+  })),
 }));
 
 afterEach(() => {
@@ -104,8 +112,10 @@ it("combines wheel events into one room draw and cancels the last request on unm
     selectedId={null} onSelect={vi.fn()} onExit={vi.fn()} onFitting={vi.fn()} onInspect={vi.fn()} />;
   const dispose = vi.spyOn(roomScene, "disposeRoomScene");
   const view = render(picture(layout.size));
+  expect(bake).not.toHaveBeenCalled();
   paint();
   expect(draw).toHaveBeenCalledTimes(1);
+  expect(draw.mock.invocationCallOrder[0]).toBeLessThan(bake.mock.invocationCallOrder[0]);
   draw.mockClear();
   const room = view.getByRole("img");
   for (let i = 0; i < 5; i++) fireEvent.wheel(room, { deltaY: -20 });
@@ -123,7 +133,9 @@ it("combines wheel events into one room draw and cancels the last request on unm
   expect(dispose).not.toHaveBeenCalled();
   view.rerender(picture([9, 8, 3]));
   expect(dispose).toHaveBeenCalledTimes(1);
+  expect(bake).toHaveBeenCalledTimes(1);
   paint();
+  expect(bake).toHaveBeenCalledTimes(2);
   expect(dispose).toHaveBeenCalledTimes(2);
   fireEvent.keyDown(room, { key: "ArrowLeft" });
   expect(pending.size).toBe(1);

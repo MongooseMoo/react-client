@@ -68,7 +68,7 @@ window.preview = {
     room.ceiling.visible = false;
     scene.add(room.root);
     light = lightRoom(renderer, scene, room, layout);
-    const bounce = await light.baked;
+    const bounce = await light.bake();
     renderer.shadowMap.needsUpdate = true;
     return {
       bounce,
