@@ -22,9 +22,38 @@ export interface MidiSongNote {
   channel?: number;
 }
 
-/** A whole song in one message: each note starts `offset` ms after arrival. */
+/**
+ * A whole song in one message: each note starts `offset` ms after arrival.
+ *
+ * With `id` and `program` (or `percussion`) the client chooses the channel:
+ * the first Song for an id it is not holding takes a free channel (percussion
+ * takes 9) and sends `program` on it; later Songs with that id use the same
+ * channel, which is freed when the id's last note ends. `stop` cancels the
+ * id's queued notes, releases its sounding ones and frees its channel. Rows'
+ * own `channel` is used only by Songs without a program.
+ */
 export class GMCPMessageClientMidiSong extends GMCPMessage {
-  public readonly notes!: MidiSongNote[];
+  public readonly notes?: MidiSongNote[];
+  public readonly id?: string;
+  public readonly program?: number;
+  public readonly percussion?: boolean;
+  public readonly stop?: boolean;
+}
+
+/** Channels a Song with a program may take: 0–3 are used by fixed-channel Songs and 9 is percussion. */
+export const SONG_CHANNELS = [4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15] as const;
+const PERCUSSION_CHANNEL = 9;
+
+interface OpenSong {
+  channel: number;
+  program?: number;
+  /** Note-on timers not yet fired. */
+  pending: Set<ReturnType<typeof setTimeout>>;
+  /** Notes started and not yet past their duration. */
+  sounding: Set<number>;
+  /** When the last note ends, in Date.now() milliseconds. */
+  endsAt: number;
+  release?: ReturnType<typeof setTimeout>;
 }
 
 export class GMCPMessageClientMidiControlChange extends GMCPMessage {
@@ -90,6 +119,7 @@ const GMCPClientMidiBase = GMCPPackage.with({
 export class GMCPClientMidi extends GMCPClientMidiBase {
   public packageVersion?: number = 1;
   private activeNotes: Map<string, NodeJS.Timeout> = new Map();
+  private songs: Map<string, OpenSong> = new Map();
   private isAdvertised: boolean = false;
   private debugCallback?: (hex: string, type: string, gmcpMessage: string) => void;
   private midiServicePromise: Promise<MidiService> | null = null;
@@ -291,11 +321,74 @@ export class GMCPClientMidi extends GMCPClientMidiBase {
 
   handleSong(data: GMCPMessageClientMidiSong): void {
     if (!this.enabled) return;
-    for (const row of data.notes) {
+    const notes = data.notes ?? [];
+    if (data.id !== undefined && data.stop) this.stopSong(data.id);
+    if (data.id === undefined || (data.program === undefined && !data.percussion)) {
+      for (const row of notes) {
+        const note: GMCPMessageClientMidiNote = {
+          note: row.note, velocity: row.velocity ?? 64, on: true, channel: row.channel, duration: row.duration,
+        };
+        setTimeout(() => void this.handleNoteAsync(note), row.offset);
+      }
+      return;
+    }
+    if (!notes.length) return;
+    const id = data.id;
+    const song = this.openSong(id, data.program, !!data.percussion);
+    const now = Date.now();
+    for (const row of notes) {
       const note: GMCPMessageClientMidiNote = {
-        note: row.note, velocity: row.velocity ?? 64, on: true, channel: row.channel, duration: row.duration,
+        note: row.note, velocity: row.velocity ?? 64, on: true, channel: song.channel, duration: row.duration,
       };
-      setTimeout(() => void this.handleNoteAsync(note), row.offset);
+      const timer = setTimeout(() => {
+        song.pending.delete(timer);
+        song.sounding.add(row.note);
+        const ended = setTimeout(() => { song.sounding.delete(row.note); song.pending.delete(ended); }, row.duration);
+        song.pending.add(ended);
+        void this.handleNoteAsync(note);
+      }, row.offset);
+      song.pending.add(timer);
+      song.endsAt = Math.max(song.endsAt, now + row.offset + row.duration);
+    }
+    if (song.release) clearTimeout(song.release);
+    song.release = setTimeout(() => {
+      if (this.songs.get(id) === song) this.songs.delete(id);
+    }, song.endsAt - now);
+  }
+
+  /** The id's open song, or a new one on a free channel with its program sent first. */
+  private openSong(id: string, program: number | undefined, percussion: boolean): OpenSong {
+    let song = this.songs.get(id);
+    if (!song) {
+      const taken = new Set([...this.songs.values()].map((open) => open.channel));
+      let channel: number = percussion ? PERCUSSION_CHANNEL : SONG_CHANNELS.find((c) => !taken.has(c)) ?? -1;
+      if (channel < 0) {
+        // Every channel is held: take the one whose song ends soonest.
+        const [oldestId, oldest] = [...this.songs.entries()]
+          .filter(([, open]) => open.channel !== PERCUSSION_CHANNEL)
+          .reduce((a, b) => (b[1].endsAt < a[1].endsAt ? b : a));
+        this.stopSong(oldestId);
+        channel = oldest.channel;
+      }
+      song = { channel, pending: new Set(), sounding: new Set(), endsAt: 0 };
+      this.songs.set(id, song);
+    }
+    if (!percussion && program !== undefined && song.program !== program) {
+      song.program = program;
+      void this.sendRawToOutput([0xC0 | song.channel, program]);
+    }
+    return song;
+  }
+
+  /** Cancel the id's queued notes, release its sounding notes and free its channel. */
+  private stopSong(id: string): void {
+    const song = this.songs.get(id);
+    if (!song) return;
+    this.songs.delete(id);
+    song.pending.forEach((timer) => clearTimeout(timer));
+    if (song.release) clearTimeout(song.release);
+    for (const note of song.sounding) {
+      void this.handleNoteAsync({ note, velocity: 0, on: false, channel: song.channel });
     }
   }
 
@@ -425,6 +518,11 @@ export class GMCPClientMidi extends GMCPClientMidiBase {
       clearTimeout(timeout);
     });
     this.activeNotes.clear();
+    for (const song of this.songs.values()) {
+      song.pending.forEach((timer) => clearTimeout(timer));
+      if (song.release) clearTimeout(song.release);
+    }
+    this.songs.clear();
   }
 
   async getInputDevices() {

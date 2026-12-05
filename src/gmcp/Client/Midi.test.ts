@@ -103,6 +103,90 @@ describe('GMCPClientMidi Song', () => {
     expect((midi as never as { handleNoteAsync: ReturnType<typeof vi.fn> }).handleNoteAsync).toHaveBeenLastCalledWith(
       { note: 64, velocity: 90, on: true, channel: 9, duration: 250 });
   });
+
+  describe('with an id and a program', () => {
+    let midi: GMCPClientMidi;
+    let events: string[];
+    const song = (data: object) => midi.receiveRegisteredMessage('Song', data as never);
+
+    beforeEach(() => {
+      midi = new GMCPClientMidi(makeClient());
+      events = [];
+      vi.spyOn(midi as never, 'handleNoteAsync').mockImplementation(((n: { note: number; on: boolean; channel: number }) => {
+        events.push(`${n.on ? 'on' : 'off'} ${n.note} ch${n.channel}`);
+        return Promise.resolve();
+      }) as never);
+      vi.spyOn(midi as never, 'sendRawToOutput').mockImplementation(((bytes: number[]) => {
+        events.push(`program ${bytes[1]} ch${bytes[0] & 0x0f}`);
+        return Promise.resolve();
+      }) as never);
+    });
+
+    it('takes a free channel, sends the program on it first, and ignores row channels', async () => {
+      song({ id: '#2254', program: 25, notes: [{ note: 64, offset: 0, duration: 400, channel: 0 }] });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(events).toEqual(['program 25 ch4', 'on 64 ch4']);
+    });
+
+    it('keeps one channel per id and gives a second id its own', async () => {
+      song({ id: '#1', program: 25, notes: [{ note: 60, offset: 0, duration: 1000 }] });
+      song({ id: '#2', program: 73, notes: [{ note: 72, offset: 0, duration: 1000 }] });
+      song({ id: '#1', program: 25, notes: [{ note: 62, offset: 0, duration: 1000 }] });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(events).toEqual(['program 25 ch4', 'program 73 ch5', 'on 60 ch4', 'on 72 ch5', 'on 62 ch4']);
+    });
+
+    it('frees the channel when the last note ends', async () => {
+      song({ id: '#1', program: 25, notes: [{ note: 60, offset: 0, duration: 300 }, { note: 62, offset: 200, duration: 300 }] });
+      await vi.advanceTimersByTimeAsync(499);
+      song({ id: '#2', program: 73, notes: [{ note: 72, offset: 0, duration: 100 }] });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(events.at(-1)).toBe('on 72 ch5');
+      await vi.advanceTimersByTimeAsync(101);
+      song({ id: '#3', program: 0, notes: [{ note: 48, offset: 0, duration: 100 }] });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(events.slice(-2)).toEqual(['program 0 ch4', 'on 48 ch4']);
+    });
+
+    it('stop cancels queued notes, releases sounding ones and frees the channel', async () => {
+      song({ id: '#1', program: 25, notes: [
+        { note: 60, offset: 0, duration: 2000 },
+        { note: 64, offset: 500, duration: 2000 },
+      ] });
+      await vi.advanceTimersByTimeAsync(100);
+      song({ id: '#1', stop: true });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(events).toEqual(['program 25 ch4', 'on 60 ch4', 'off 60 ch4']);
+      song({ id: '#2', program: 73, notes: [{ note: 72, offset: 0, duration: 100 }] });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(events.slice(-2)).toEqual(['program 73 ch4', 'on 72 ch4']);
+    });
+
+    it('stop with notes replaces what the id was playing', async () => {
+      song({ id: '#1', program: 25, notes: [{ note: 60, offset: 0, duration: 2000 }, { note: 67, offset: 900, duration: 100 }] });
+      await vi.advanceTimersByTimeAsync(100);
+      song({ id: '#1', program: 25, stop: true, notes: [{ note: 62, offset: 0, duration: 100 }] });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(events).toEqual(['program 25 ch4', 'on 60 ch4', 'off 60 ch4', 'program 25 ch4', 'on 62 ch4']);
+    });
+
+    it('plays percussion on channel 9 with no program change', async () => {
+      song({ id: '#drum', percussion: true, notes: [{ note: 36, offset: 0, duration: 100 }] });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(events).toEqual(['on 36 ch9']);
+    });
+
+    it('takes the channel of the song ending soonest when all are held', async () => {
+      for (let i = 0; i < 11; i++)
+        song({ id: `#${i}`, program: i, notes: [{ note: 60 + i, offset: 0, duration: 5000 - i * 100 }] });
+      await vi.advanceTimersByTimeAsync(0);
+      events = [];
+      song({ id: '#new', program: 99, notes: [{ note: 90, offset: 0, duration: 100 }] });
+      await vi.advanceTimersByTimeAsync(0);
+      // #10 (channel 15) ends soonest: its note is released and the channel reused.
+      expect(events).toEqual(['off 70 ch15', 'program 99 ch15', 'on 90 ch15']);
+    });
+  });
 });
 
 describe('GMCPClientMidi automatic output', () => {

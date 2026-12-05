@@ -22,7 +22,8 @@ Route the entire browser MIDI output through a named `Client.Media.Chain`:
 { "chain": "room" }
 ```
 
-Use `send` to retain dry output and add an auxiliary feed at a level from 0 to 1:
+Use `send` to retain dry output and add an auxiliary feed. It is a linear level of
+at least 0, the same room send `Client.Media.Play` takes, and is often above 1:
 
 ```json
 { "chain": "room", "send": 0.4 }
@@ -70,6 +71,34 @@ Client to server: report a note received from the selected MIDI input.
 
 `duration` is meaningful on server to client note-on messages. The client sends
 the matching note-off locally after that many milliseconds.
+
+### `Client.Midi.Song`
+
+Server to client: many notes in one message. Each note starts `offset`
+milliseconds after the message arrives and lasts `duration` milliseconds.
+
+```json
+{ "notes": [{ "note": 60, "offset": 0, "duration": 250, "velocity": 64, "channel": 0 }] }
+```
+
+A Song that names what plays it lets the client choose the channel:
+
+```json
+{ "id": "#2254", "program": 25, "notes": [{ "note": 64, "offset": 0, "duration": 450 }] }
+```
+
+- The first Song for an `id` the client is not holding takes a free channel
+  (4–8 or 10–15) and sends `program` on it before its notes. `"percussion": true`
+  takes channel 9 and sends no program.
+- Later Songs with the same `id` play on that channel. The rows' own `channel`
+  is ignored.
+- The channel is freed when the id's last note ends. If every channel is held,
+  the song ending soonest is stopped and its channel reused.
+- `{"id": "#2254", "stop": true}` cancels the id's queued notes, releases its
+  sounding notes and frees its channel. With `notes` as well, those notes start
+  afresh after the stop.
+
+A Song without `id` and `program` plays each row on its own `channel`.
 
 ### `Client.Midi.ControlChange`
 

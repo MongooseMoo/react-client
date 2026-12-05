@@ -14,9 +14,9 @@ export function decodeMidiRoute(raw: unknown): MidiRoute {
     throw new TypeError('Client.Midi.Route.chain must be a string of at most 128 characters');
   if (
     send !== undefined &&
-    (typeof send !== 'number' || !Number.isFinite(send) || send < 0 || send > 1 || !chain)
+    (typeof send !== 'number' || !Number.isFinite(send) || send < 0 || !chain)
   )
-    throw new TypeError('Client.Midi.Route.send requires a chain and a number within 0..1');
+    throw new TypeError('Client.Midi.Route.send requires a chain and a finite number of at least 0');
   return {
     chain: typeof chain === 'string' ? chain || undefined : undefined,
     send: typeof send === 'number' ? send : undefined,
