@@ -63,6 +63,9 @@ describe('MIDI effects routing', () => {
   it('validates the GMCP boundary before anything reaches the graph', () => {
     expect(decodeMidiRoute({ chain: 'room', send: 0 })).toEqual({ chain: 'room', send: 0 });
     expect(decodeMidiRoute({})).toEqual({ chain: undefined, send: undefined });
+    // A room's linear wet send is often above 1 ($room:acoustics gave 11.72 for a real room),
+    // as Client.Media.Play accepts.
+    expect(decodeMidiRoute({ chain: 'room', send: 11.72 })).toEqual({ chain: 'room', send: 11.72 });
     for (const raw of [
       null,
       [],
@@ -70,7 +73,8 @@ describe('MIDI effects routing', () => {
       { chain: 12 },
       { send: 0.5 },
       { chain: 'room', send: NaN },
-      { chain: 'room', send: 2 },
+      { chain: 'room', send: Infinity },
+      { chain: 'room', send: -0.1 },
     ])
       expect(() => decodeMidiRoute(raw)).toThrow();
   });
