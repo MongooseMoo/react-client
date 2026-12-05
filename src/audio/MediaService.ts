@@ -347,8 +347,16 @@ export class MediaService {
   constructor(cacophony: Cacophony = new Cacophony(), options: MediaServiceOptions = {}) {
     this.cacophony = cacophony;
     this.effects = new MediaEffects(this.cacophony, {
-      chainCreated: (id) => { this.voices.chainCreated(id); this.midiAudio.chainCreated(id); },
-      chainDestroying: (id) => { this.voices.chainDestroying(id); this.midiAudio.chainDestroying(id); },
+      chainCreated: (id) => {
+        this.soundsChainCreated(id);
+        this.voices.chainCreated(id);
+        this.midiAudio.chainCreated(id);
+      },
+      chainDestroying: (id) => {
+        this.soundsChainDestroying(id);
+        this.voices.chainDestroying(id);
+        this.midiAudio.chainDestroying(id);
+      },
     });
     this.voices = new MediaVoices(this.cacophony, this.effects, () => this.transitionPlayback(async () => {
       if (!this.playbackPaused) await this.cacophony.resume();
@@ -1514,6 +1522,33 @@ export class MediaService {
   /** Undo the live named route: remove its aux send, or return the primary route to master. */
   private clearNamedRoute(sound: ExtendedSound): void {
     clearNamedRoute(sound, this.cacophony.getBus('master'));
+  }
+
+  /**
+   * A named chain is about to be destroyed: sounds routed to it leave it first
+   * and keep wanting it. Left to the bus drain, an aux send lands on master at
+   * the reverb send's gain (about 11 in a small room) and plays the sound dry
+   * again, ~20 dB louder, and the next Play cannot remove it because the chain
+   * it names is gone. The server stops the old room chains on every room
+   * change, so each move made the playing sounds louder (issue #1287).
+   * A sound with an inline chain feeds the named chain from that bus, which
+   * the drain does not move.
+   */
+  private soundsChainDestroying(id: string): void {
+    for (const sound of Object.values(this.sounds)) {
+      if (sound.namedChain === id && !sound.effectChain) {
+        this.clearNamedRoute(sound);
+      }
+    }
+  }
+
+  /** A named chain is (re)defined: sounds that want it and play dry route to it again. */
+  private soundsChainCreated(id: string): void {
+    for (const sound of Object.values(this.sounds)) {
+      if (sound.namedChain === id && !sound.chainRouted && !sound.effectChain) {
+        this.routeNamedChain(sound, id, sound.namedSend);
+      }
+    }
   }
 
   /** Move a sound off its inline effect bus (back to master) and destroy that bus. */
