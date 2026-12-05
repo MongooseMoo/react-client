@@ -1,8 +1,9 @@
+import { framedParams, placeFramed } from "./mooFrames.fixture";
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { suppliedHexes, TEST_CHARACTERS } from "../avatar/characters.fixture";
-import { figureParams, NEUTRAL_CLOTHING, NEUTRAL_SKIN } from "../avatar/figure";
+import { NEUTRAL_CLOTHING, NEUTRAL_SKIN } from "../avatar/figure";
 import { type LayoutFormPart, materialLook, type MaterialLook, type RoomLayout } from "../gmcp/Room";
 import { EYE_PUPIL, EYE_WHITE } from "./figureMesh";
 import { crowdLayout, livingRoomLayout, translateLayoutThing, withBodyFacings } from "./roomLayout.fixture";
@@ -10,7 +11,7 @@ import laundry from "./roomLayout.sample-1770.json";
 import livingRoom from "./roomLayout.sample-25828.json";
 import measuredLivingRoom from "./roomLayout.measured-25828.sample.json";
 import measuredOrchard from "./roomLayout.measured-46964.sample.json";
-import { placeLabelsOver, placeThings } from "./roomLayout";
+import { placeLabelsOver } from "./roomLayout";
 import {
   animateJoints,
   buildRoomScene,
@@ -64,7 +65,7 @@ import { ev100, exposureFor, FILL_LUX, meteredLuminance } from "./lightUnits";
 import { directionalLight } from "./roomLighting";
 
 const build = (layout: RoomLayout, youId = "#99") =>
-  buildRoomScene({ layout, placed: placeThings(layout), youId });
+  buildRoomScene({ layout, placed: placeFramed(layout), youId });
 
 const meshes = (group: THREE.Object3D | undefined) =>
   (group?.children ?? []).filter((c): c is THREE.Mesh => c instanceof THREE.Mesh);
@@ -127,7 +128,7 @@ describe("picking and the selection in 3D", () => {
 
   it("marks the selected thing by lighting its own shapes and a thin bracket at each corner of its box, never picked", () => {
     const layout = livingRoomLayout();
-    const placed = placeThings(layout);
+    const placed = placeFramed(layout);
     const table = placed.find((p) => p.thing.id === "#1") as (typeof placed)[number];
     const scene = build(layout);
     const drawn = scene.things.get("#1") as THREE.Group;
@@ -175,7 +176,7 @@ describe("buildRoomScene", () => {
   it("keeps shared figure geometry and marker rings until their last occupant leaves", () => {
     const layout = crowdLayout(2, [TEST_CHARACTERS[0]]);
     const figures = new FigureCache();
-    const placed = placeThings(layout);
+    const placed = placeFramed(layout);
     const room = buildRoomScene({ layout, placed, figures, youId: "" });
     const first = room.things.get("#p0")!.children[0] as THREE.Mesh;
     const second = room.things.get("#p1")!.children[0] as THREE.Mesh;
@@ -307,7 +308,7 @@ describe("buildRoomScene", () => {
     const off = { ...lamp, id: "#off", name: "unlit lamp", light: { ...lamp.light, on: false } };
     layout.things = [...layout.things, lamp, spot, off];
     layout.light = { lux: 120 };
-    const scene = buildRoomScene({ layout, placed: placeThings(layout), youId: "#99" });
+    const scene = buildRoomScene({ layout, placed: placeFramed(layout), youId: "#99" });
     const point = scene.root.children.find((c): c is THREE.PointLight => c instanceof THREE.PointLight);
     const cone = scene.root.children.find((c): c is THREE.SpotLight => c instanceof THREE.SpotLight);
     expect(scene.root.children.some((c) => c instanceof THREE.AmbientLight || c instanceof THREE.HemisphereLight)).toBe(false);
@@ -600,7 +601,7 @@ describe("buildRoomScene", () => {
         body_quaternion: [1, 0, 0, 0], box: true, figure_height_m: 1.8, posture: "sitting" } }];
     const scene = build(layout);
     const figure = meshes(scene.things.get("#plain"))[0];
-    const expected = figureParams({ posture: "sitting" }, { height: 1.8, base: hex(PERSON_COLOUR) });
+    const expected = framedParams({ posture: "sitting" }, { height: 1.8, base: hex(PERSON_COLOUR) });
     expect(box(figure).max.z).toBeCloseTo(expected.top, 1);
     // The existing figure's seated crown is 1.8 * (1 - 0.47 + 0.26) = 1.422 m.
     expect(box(figure).max.z).toBeCloseTo(1.422, 2);
@@ -608,7 +609,7 @@ describe("buildRoomScene", () => {
   });
   it("retains meshes and updates world label points during native rigid movement", () => {
     const layout = livingRoomLayout();
-    const placed = placeThings(layout);
+    const placed = placeFramed(layout);
     const scene = buildRoomScene({ layout, placed, youId: "" });
     const seat = scene.things.get("#2");
     if (!seat) throw new Error("missing seat");
@@ -616,7 +617,7 @@ describe("buildRoomScene", () => {
     const point = scene.labelPoints.get("#2")?.[0].clone();
     if (!point) throw new Error("missing label point");
     const moved = translateLayoutThing(layout, "#2", [1, -0.5, 0]);
-    expect(updateRoomBodies(scene, placed, placeThings(moved))).toBe(true);
+    expect(updateRoomBodies(scene, placed, placeFramed(moved))).toBe(true);
     expect(scene.things.get("#2")).toBe(seat);
     expect(meshes(seat)[0].geometry).toBe(geometry);
     expect(scene.labelPoints.get("#2")?.[0].toArray()).toEqual(point.add(new THREE.Vector3(1, -0.5, 0)).toArray());
@@ -741,14 +742,14 @@ describe("buildRoomScene", () => {
     const ch = TEST_CHARACTERS[1];
     layout.things = layout.things.map((t) => (t.id === "#9" ? { ...t, appearance: ch.appearance } : t));
     const faced = withBodyFacings(layout, { "#9": [1, 0, 0] });
-    const scene = buildRoomScene({ layout: faced, placed: placeThings(faced), youId: "#99" });
+    const scene = buildRoomScene({ layout: faced, placed: placeFramed(faced), youId: "#99" });
     const colours = figureColours("#9", scene);
     expect(colours.length).toBeGreaterThan(3);
     // Every colour is one the game supplied, or one the figure derives from them: its outline and face inks, the
     // hair edge, brow and facial hair edge toned off the skin, the eye white and pupil, shades from a hair colour toward
     // its sheen on textured hair, or toward its edge tone where the hairline is drawn on the cap (Bram's coily black
     // cap on very dark skin), and shades from the skin toward its own tone on the ears' front. Nothing else.
-    const fc = figureParams(ch.appearance, { height: 1.7, base: "#000000" }).colours;
+    const fc = framedParams(ch.appearance, { height: 1.7, base: "#000000" }).colours;
     const allowed = new Set([...suppliedHexes(ch.appearance), fc.ink, fc.faceInk, fc.hairEdge, fc.brow, fc.facialHairEdge, EYE_WHITE, EYE_PUPIL].filter((x): x is string => x !== undefined));
     const between = (c: number, a: string | undefined, b: string | undefined) => {
       if (!a || !b) return false;
@@ -795,12 +796,12 @@ describe("buildRoomScene", () => {
     const sceneOf = (appearance: Record<string, unknown>) => {
       const layout = livingRoomLayout();
       layout.things = layout.things.map((t) => (t.id === "#9" ? { ...t, appearance } : t));
-      return buildRoomScene({ layout, placed: placeThings(layout), youId: "#99", figures });
+      return buildRoomScene({ layout, placed: placeFramed(layout), youId: "#99", figures });
     };
     const inkVertices = (appearance: Record<string, unknown>) => {
       const scene = sceneOf(appearance);
       const body = meshes(scene.things.get("#9"))[0];
-      const ink = new THREE.Color(figureParams(appearance, { height: 1.7, base: "#000000" }).colours.faceInk);
+      const ink = new THREE.Color(framedParams(appearance, { height: 1.7, base: "#000000" }).colours.faceInk);
       const colours = body.geometry.getAttribute("color");
       const positions = body.geometry.getAttribute("position");
       const head = box(body);
@@ -845,7 +846,7 @@ describe("buildRoomScene", () => {
   it("rebuilds rooms of 8 and 40 people with unchanged appearances, as while someone moves, reusing their figures", () => {
     const rebuild = (count: number, figures?: FigureCache) => {
       const layout = crowdLayout(count);
-      const placed = placeThings(layout);
+      const placed = placeFramed(layout);
       let scene = buildRoomScene({ layout, placed, youId: "", figures });
       // Fresh builds are slow; fewer rounds keep the suite quick.
       const rounds = figures ? 30 : 5;
@@ -870,7 +871,7 @@ describe("buildRoomScene", () => {
   it("reuses an unchanged figure's geometry, frees it when the person leaves or changes, and moves it on the mesh", () => {
     const figures = new FigureCache();
     const layout = crowdLayout(3);
-    const first = buildRoomScene({ layout, placed: placeThings(layout), youId: "", figures });
+    const first = buildRoomScene({ layout, placed: placeFramed(layout), youId: "", figures });
     const geometryOf = (scene: ReturnType<typeof buildRoomScene>, id: string) => meshes(scene.things.get(id))[0].geometry;
     const kept = geometryOf(first, "#p0");
     const changed = geometryOf(first, "#p1");
@@ -891,7 +892,7 @@ describe("buildRoomScene", () => {
     next = withBodyFacings(translateLayoutThing(next, "#p0", [1, 1, 0]), { "#p0": [1, 0, 0] });
     const second = buildRoomScene({
       layout: next,
-      placed: placeThings(next),
+      placed: placeFramed(next),
       youId: "",
       figures,
     });
@@ -910,7 +911,7 @@ describe("buildRoomScene", () => {
   it("builds forty figures quickly and cheaply", () => {
     const layout = crowdLayout(40);
     const people = layout.things;
-    const placed = placeThings(layout);
+    const placed = placeFramed(layout);
     buildRoomScene({ layout, placed, youId: "" }); // warm-up
     const start = performance.now();
     const scene = buildRoomScene({ layout, placed, youId: "" });
@@ -1042,9 +1043,9 @@ describe("cameras", () => {
         appearance: bram.appearance,
       },
     ];
-    const placed = placeThings(big);
+    const placed = placeFramed(big);
     const faced = withBodyFacings(big, { "#p1": [0, 1, 0] });
-    const scene = buildRoomScene({ layout: faced, placed: placeThings(faced), youId: "" });
+    const scene = buildRoomScene({ layout: faced, placed: placeFramed(faced), youId: "" });
     const camera = new THREE.PerspectiveCamera(DOLLHOUSE_FOV, 4 / 3, 0.05, 200);
     camera.up.set(0, 0, 1);
     const controls = new OrbitControls(camera, document.createElement("div"));
@@ -1115,9 +1116,9 @@ describe("cameras", () => {
       { id: "#p2", name: "Hidden", kind: "person", fixed: true, mounted: false, shapes: [{ box: box(6, 6, 1.7) }] },
       { id: "#cab", name: "cabinet", kind: "object", fixed: true, mounted: false, shapes: [{ box: [[5, 7.5], [3.5, 4.5], [0, 4]] }], classes: ["shelf", "thing"] },
     ];
-    const placed = placeThings(big);
+    const placed = placeFramed(big);
     const faced = withBodyFacings(big, { "#p1": [0, 1, 0] });
-    const scene = buildRoomScene({ layout: faced, placed: placeThings(faced), youId: "" });
+    const scene = buildRoomScene({ layout: faced, placed: placeFramed(faced), youId: "" });
     scene.root.updateMatrixWorld(true);
     const size = { width: 276, height: 207 };
     const camera = new THREE.PerspectiveCamera(DOLLHOUSE_FOV, size.width / size.height, 0.05, 200);
@@ -1186,7 +1187,7 @@ describe("cameras", () => {
 
     /** The room in the dollhouse's whole-room view, walls cut as drawn, and helpers to find people on screen. */
     const dollhouse = (layout: RoomLayout, youId: string) => {
-      const placed = placeThings(layout, {});
+      const placed = placeFramed(layout, {});
       const scene = buildRoomScene({ layout, placed, arrivals: [], youId });
       const camera = new THREE.PerspectiveCamera(DOLLHOUSE_FOV, size.width / size.height, 0.05, 400);
       camera.up.set(0, 0, 1);
@@ -1340,7 +1341,7 @@ describe("cameras", () => {
       const figure = meshes(scene.things.get("#p"))[0];
       const position = figure.geometry.getAttribute("position");
       const points = scene.labelPoints.get("#p") as THREE.Vector3[];
-      const params = figureParams(ch.appearance, { height: ch.height, base: "#000000" });
+      const params = framedParams(ch.appearance, { height: ch.height, base: "#000000" });
       for (const distance of [0.8, 1.5, 4, 20, 80]) {
         for (const [turn, rise] of [[0, 0.1], [Math.PI / 2, 0.5], [Math.PI, 1], [-Math.PI / 4, 1.4]]) {
           const camera = new THREE.PerspectiveCamera(DOLLHOUSE_FOV, 4 / 3, 0.05, 200);
@@ -1387,7 +1388,7 @@ describe("cameras", () => {
       person("#cleo", TEST_CHARACTERS[2], 0.15, 1),
       { id: "#rack", name: "a newspaper rack of The Daily Caption", kind: "object", fixed: true, mounted: false, shapes: [{ box: [[-0.4, 0.4], [1.4, 1.8], [0, 1.3]] }], classes: ["shelf", "thing"] },
     ];
-    const placed = placeThings(layout);
+    const placed = placeFramed(layout);
     const scene = buildRoomScene({ layout, placed, youId: "" });
     scene.root.updateMatrixWorld(true);
     const [w, h] = [276, 207];
@@ -1397,7 +1398,7 @@ describe("cameras", () => {
     const drawnHead = (id: string, camera: THREE.Camera) => {
       const figure = meshes(scene.things.get(id))[0];
       const ch = id === "#bram" ? TEST_CHARACTERS[1] : TEST_CHARACTERS[2];
-      const params = figureParams(ch.appearance, { height: ch.height, base: "#000000" });
+      const params = framedParams(ch.appearance, { height: ch.height, base: "#000000" });
       const chin = params.top - params.headHeight * 1.05;
       const position = figure.geometry.getAttribute("position");
       const box = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
@@ -1607,7 +1608,7 @@ describe("cameras", () => {
 
   it("without a position uses your body, and without a facing looks north", () => {
     const layout = livingRoomLayout();
-    const placed = placeThings(layout);
+    const placed = placeFramed(layout);
     const you = placed.find((p) => p.thing.id === "#99")?.bounds;
     const pose = eyesPose(layout, null, null, you);
     expect(pose.position[0]).toBeCloseTo(1.6);

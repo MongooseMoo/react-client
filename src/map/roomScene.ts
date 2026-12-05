@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { colourHex, hexToNumber } from "../avatar/colour";
 import { type FigureParams, type Footprint, figureParams, UNCOLOURED_GARMENT, wornParts } from "../avatar/figure";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutThing, type LayoutVector, finishSurface, materialLook, type MaterialLook, materialSurface, type MaterialSurface, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, thingColours, thingLight } from "../gmcp/Room";
-import { type BodyFrame, figureFrames, frameMatrix } from "./bodyFrames";
+import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutStand, type LayoutThing, type LayoutVector, finishSurface, materialLook, type MaterialLook, materialSurface, type MaterialSurface, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, thingColours, thingLight } from "../gmcp/Room";
+import { type BodyFrame, figureFrames, frameMatrix, sentFrames } from "./bodyFrames";
 import { FigureCache, figureMesh, headOutline, standParts } from "./figureMesh";
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
 import { kelvinColour, luminance } from "./lightColour";
@@ -532,8 +532,9 @@ class Builder {
 
   /**
    * A person from the floor (z0) to z1 at (x, y), drawn from their appearance
-   * (or, without one, the same figure in `base`), facing `facing`. Returns the
-   * mesh and the points its label sits above: the head's outline (`headOutline`).
+   * (or, without one, the same figure in `base`), facing `facing`, on the body
+   * frames their body form sends (`formParts`, `sentFrames`). Returns the mesh
+   * and the points its label sits above: the head's outline (`headOutline`).
    */
   person(
     appearance: unknown,
@@ -544,6 +545,7 @@ class Builder {
     base: number,
     pose?: LayoutPose,
     footprint?: Footprint,
+    formParts?: LayoutFormPart[],
   ): { mesh: THREE.Mesh; label: THREE.Vector3[]; head: THREE.Vector3[]; animal: boolean } {
     const visible = pose?.posture ? {
       ...(typeof appearance === "object" && appearance !== null && !Array.isArray(appearance) ? appearance : {}),
@@ -552,7 +554,11 @@ class Builder {
     // The box across and front to back: the pose's own when it has one, else the room-frame box (a figure without a
     // pose faces south, so its width and depth are the box's x and y).
     const across = pose ? { width: pose.dimensions_m[0], depth: pose.dimensions_m[1] } : footprint;
-    const params = figureParams(visible, { height: pose?.figure_height_m ?? pose?.dimensions_m[2] ?? (z1 - z0), base: hexString(base), footprint: across });
+    const height = pose?.figure_height_m ?? pose?.dimensions_m[2] ?? (z1 - z0);
+    const options = { height, base: hexString(base), footprint: across };
+    // The frames are read in the posture the figure is drawn in (the pose's, else the appearance's).
+    const posture = figureParams(visible, options).posture;
+    const params = figureParams(visible, { ...options, frames: sentFrames(formParts, pose?.dimensions_m[2] ?? (z1 - z0), height, posture) });
     const crystal = params.plan.kind === "humanoid" && params.plan.covering === "crystal";
     const mesh = figureMesh(params, x, y, z0, undefined, this.figureMaterial(crystal), this.figures);
     if (pose) {
@@ -629,12 +635,15 @@ class Builder {
    * the same path as a person.
    */
   stand(stand: unknown): THREE.Group {
-    const params = figureParams({ build: "average" }, { height: STAND_HEIGHT });
+    const sent = (stand as Partial<LayoutStand> | undefined)?.frames;
+    const frames = sentFrames(Array.isArray(sent) ? sent : undefined, STAND_HEIGHT, STAND_HEIGHT, "standing");
+    const params = figureParams({ build: "average" }, { height: STAND_HEIGHT, frames });
     const group = new THREE.Group();
     group.rotation.z = Math.PI;
     group.userData.part = "stand";
     const material = this.material(STAND_COLOUR);
-    for (const part of standParts(params)) {
+    // Without frames sent there is no figure to draw or dress.
+    for (const part of params.frames ? standParts(params) : []) {
       const mesh = new THREE.Mesh(part.geometry, material);
       mesh.userData.part = "stand";
       group.add(mesh);
@@ -1149,7 +1158,7 @@ export function updateRoomOccupants(room: RoomScene, placed: PlacedThing[], youI
     const [x, y] = centre(p.bounds);
     const { mesh, label, head, animal } = builder.person(p.thing.appearance, x, y, p.bounds.z0, p.bounds.z1,
       id === youId ? YOU_COLOUR : PERSON_COLOUR, isLayoutPose(p.thing.pose) ? p.thing.pose : undefined,
-      { width: p.bounds.x1 - p.bounds.x0, depth: p.bounds.y1 - p.bounds.y0 });
+      { width: p.bounds.x1 - p.bounds.x0, depth: p.bounds.y1 - p.bounds.y0 }, p.thing.form_parts);
     group.userData.animal = animal;
     group.add(mesh);
     setThingShadows(group, Boolean(thingLight(p.thing)?.on));
@@ -1217,6 +1226,14 @@ export function updateTinyMarkers(scene: RoomScene, camera: THREE.PerspectiveCam
   }
 }
 
+/**
+ * Whether two `form_parts` lists hold the same parts. The game sends a moving body's parts afresh with each step; a
+ * person's sit in their own frame and do not change as they walk, so they are compared by value, not by identity.
+ */
+function sameParts(a: LayoutFormPart[] | undefined, b: LayoutFormPart[] | undefined): boolean {
+  return a === b || (a !== undefined && b !== undefined && JSON.stringify(a) === JSON.stringify(b));
+}
+
 /** Move existing rigid bodies without replacing meshes, materials or figure geometry. */
 export function updateRoomBodies(room: RoomScene, before: PlacedThing[], after: PlacedThing[]): boolean {
   if (before.length !== after.length) return false;
@@ -1231,7 +1248,7 @@ export function updateRoomBodies(room: RoomScene, before: PlacedThing[], after: 
       !isLayoutPose(a) || !isLayoutPose(b) || (!b.box && !isPerson(next.thing)) ||
       a.box !== b.box || a.figure_height_m !== b.figure_height_m || a.posture !== b.posture ||
       a.dimensions_m.some((n, axis) => n !== b.dimensions_m[axis]) ||
-      old.thing.appearance !== next.thing.appearance || old.thing.stand !== next.thing.stand || old.thing.state !== next.thing.state || old.thing.form_parts !== next.thing.form_parts ||
+      old.thing.appearance !== next.thing.appearance || old.thing.stand !== next.thing.stand || old.thing.state !== next.thing.state || !sameParts(old.thing.form_parts, next.thing.form_parts) ||
       old.thing.light !== next.thing.light ||
       old.thing.material !== next.thing.material || old.thing.classes !== next.thing.classes ||
       JSON.stringify(old.thing.front?.axis) !== JSON.stringify(next.thing.front?.axis)) return false;

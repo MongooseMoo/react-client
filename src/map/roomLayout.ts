@@ -143,11 +143,12 @@ export type PartFootprint =
 
 /**
  * Each of a posed thing's form parts seen from above where its joint has it now, lowest top first so higher parts
- * are drawn over lower ones.
+ * are drawn over lower ones. None for a person: their body form is where their figure stands (bodyFrames.ts), and
+ * the plan shows a person as their token.
  */
 export function partFootprints(thing: LayoutThing): Array<{ part: LayoutFormPart; footprint: PartFootprint }> {
   const pose = thing.pose;
-  if (!isLayoutPose(pose) || !thing.form_parts?.length) return [];
+  if (!isLayoutPose(pose) || !thing.form_parts?.length || isPerson(thing)) return [];
   const rotate = (v: LayoutVector) => bodyDirection(thing, v) as LayoutVector;
   const drawn = thing.form_parts.map((part) => {
     const posed = posedPart(part);
