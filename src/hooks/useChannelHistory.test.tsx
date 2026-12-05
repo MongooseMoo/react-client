@@ -319,6 +319,26 @@ describe("useChannelHistory", () => {
     expect(result.current.buffers.get("all")?.currentIndex).toBe(2);
   });
 
+  it("reads history with top-row Alt+digits but leaves Alt+numpad digits to Windows Alt codes", async () => {
+    renderHook(() => useChannelHistory());
+
+    act(() => {
+      addChannelText("gossip", "Reader", "one");
+    });
+
+    let topRow = dispatchKeyboardEvent({});
+    let numpad = dispatchKeyboardEvent({});
+    act(() => {
+      topRow = dispatchKeyboardEvent({ altKey: true, key: "1", code: "Digit1" });
+    });
+    act(() => {
+      numpad = dispatchKeyboardEvent({ altKey: true, key: "1", code: "Numpad1" });
+    });
+
+    expect(topRow.defaultPrevented).toBe(true);
+    expect(numpad.defaultPrevented).toBe(false);
+  });
+
   it("steps the current channel's reading rule with Alt+Shift+R", async () => {
     usePreferences.setState({ channels: {} });
     const { result } = renderHook(() => useChannelHistory());

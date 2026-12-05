@@ -16,8 +16,14 @@ import {
   type LocalStorageSchema,
 } from "../persistence";
 
-/** The digit 0-9 a key event means (Shift and Mac Option type punctuation on digit keys), or null. */
+/**
+ * The digit 0-9 a key event means (Shift and Mac Option type punctuation on digit keys), or null.
+ * Numpad digits are not shortcuts: on Windows, Alt plus numpad digits types a character by its
+ * code (Alt+0233 is é), and Windows inserts it when Alt is released even if the keydown was
+ * prevented, so reading history there would also type a stray character.
+ */
 function getDigit(e: KeyboardEvent): number | null {
+  if (e.code.startsWith("Numpad")) return null;
   const key = eventKey(e);
   return /^[0-9]$/.test(key) ? Number(key) : null;
 }
