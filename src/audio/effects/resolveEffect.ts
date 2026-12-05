@@ -262,6 +262,25 @@ const SIMPLE_FACTORY: Partial<Record<string, WorkletFactory>> = {
 };
 
 /**
+ * The 1 kHz reverberation time (s) of a reverb effect: the fourth of its
+ * `decayTimes` (125 Hz to 16 kHz), or its `decayTime` when it has only that,
+ * after its preset; clamped like the FDN's bands. `undefined` for an effect
+ * that is not a reverb or has neither.
+ */
+export function reverbTimeAt1k(spec: EffectSpec): number | undefined {
+  if (spec.type !== 'reverb') {
+    return undefined;
+  }
+  const p = mergedParams(spec);
+  const decayTimes = p.decayTimes;
+  const t =
+    Array.isArray(decayTimes) && decayTimes.length === FDN_DECAY_BANDS && Number.isFinite(decayTimes[3])
+      ? (decayTimes[3] as number)
+      : num(p, 'decayTime');
+  return t === undefined ? undefined : clamp(t, 0.001, 20);
+}
+
+/**
  * Translate one wire {@link EffectSpec} into a cacophony build plan, or `null`
  * if the `type` is unknown (the caller skips it and the sound still plays dry).
  *

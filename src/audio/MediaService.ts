@@ -23,6 +23,7 @@ import {
   distanceBetween,
   distanceCompensatedSend,
   profileDistanceGain,
+  reverbOnsetSendFactor,
   type SpatialProfile,
 } from './distanceModel';
 import {
@@ -346,8 +347,16 @@ export class MediaService {
   constructor(cacophony: Cacophony = new Cacophony(), options: MediaServiceOptions = {}) {
     this.cacophony = cacophony;
     this.effects = new MediaEffects(this.cacophony, {
-      chainCreated: (id) => { this.voices.chainCreated(id); this.midiAudio.chainCreated(id); },
-      chainDestroying: (id) => { this.voices.chainDestroying(id); this.midiAudio.chainDestroying(id); },
+      chainCreated: (id) => {
+        this.soundsChainCreated(id);
+        this.voices.chainCreated(id);
+        this.midiAudio.chainCreated(id);
+      },
+      chainDestroying: (id) => {
+        this.soundsChainDestroying(id);
+        this.voices.chainDestroying(id);
+        this.midiAudio.chainDestroying(id);
+      },
     });
     this.voices = new MediaVoices(this.cacophony, this.effects, () => this.transitionPlayback(async () => {
       if (!this.playbackPaused) await this.cacophony.resume();
@@ -473,12 +482,27 @@ export class MediaService {
    * ratio is how a listener hears distance: so the distance gain is divided
    * back out of the send ({@link distanceCompensatedSend}) and the chain gets
    * volume × send wherever the source is. Band gains sit before the tap and
-   * still dims direct and reverb alike.
+   * still dims direct and reverb alike. For an HRTF point source the send then
+   * falls with distance as the room's decay starts later
+   * ({@link reverbOnsetSendFactor}, from `chain`'s 1 kHz reverberation time);
+   * a chain with no reverb decay time, or a sound that is not a point source,
+   * is unchanged.
    */
-  private sendGain(sound: ExtendedSound, send: number | undefined): number | undefined {
-    return send === undefined
-      ? undefined
-      : distanceCompensatedSend(send, this.levelDistanceGain(sound));
+  private sendGain(
+    sound: ExtendedSound,
+    chain: string | undefined,
+    send: number | undefined,
+  ): number | undefined {
+    if (send === undefined) {
+      return undefined;
+    }
+    const compensated = distanceCompensatedSend(send, this.levelDistanceGain(sound));
+    if (!sound.pointSource || sound.upmix === 'ambisonic' || !chain) {
+      return compensated;
+    }
+    const reverbTime = this.effects.getChain(chain)?.reverbTimeAt1k;
+    const distance = distanceBetween(this.cacophony.listenerPosition, sound.mediaPosition);
+    return compensated * reverbOnsetSendFactor(distance, reverbTime);
   }
 
   /**
@@ -491,7 +515,11 @@ export class MediaService {
       return;
     }
     if (sound.effectChain) {
-      this.pointInlineChain(sound.effectChain, sound.namedChain, this.sendGain(sound, sound.namedSend));
+      this.pointInlineChain(
+        sound.effectChain,
+        sound.namedChain,
+        this.sendGain(sound, sound.namedChain, sound.namedSend),
+      );
     } else if (sound.chainRouted) {
       this.routeNamedChain(sound, sound.namedChain, sound.namedSend);
     }
@@ -1480,7 +1508,7 @@ export class MediaService {
       chain,
       send,
       this.cacophony.getBus('master'),
-      this.sendGain(sound, send),
+      this.sendGain(sound, chain, send),
     );
     if (error) {
       console.warn(`Client.Media: chain '${chain}' unavailable; playing dry`, error);
@@ -1494,6 +1522,33 @@ export class MediaService {
   /** Undo the live named route: remove its aux send, or return the primary route to master. */
   private clearNamedRoute(sound: ExtendedSound): void {
     clearNamedRoute(sound, this.cacophony.getBus('master'));
+  }
+
+  /**
+   * A named chain is about to be destroyed: sounds routed to it leave it first
+   * and keep wanting it. Left to the bus drain, an aux send lands on master at
+   * the reverb send's gain (about 11 in a small room) and plays the sound dry
+   * again, ~20 dB louder, and the next Play cannot remove it because the chain
+   * it names is gone. The server stops the old room chains on every room
+   * change, so each move made the playing sounds louder (issue #1287).
+   * A sound with an inline chain feeds the named chain from that bus, which
+   * the drain does not move.
+   */
+  private soundsChainDestroying(id: string): void {
+    for (const sound of Object.values(this.sounds)) {
+      if (sound.namedChain === id && !sound.effectChain) {
+        this.clearNamedRoute(sound);
+      }
+    }
+  }
+
+  /** A named chain is (re)defined: sounds that want it and play dry route to it again. */
+  private soundsChainCreated(id: string): void {
+    for (const sound of Object.values(this.sounds)) {
+      if (sound.namedChain === id && !sound.chainRouted && !sound.effectChain) {
+        this.routeNamedChain(sound, id, sound.namedSend);
+      }
+    }
   }
 
   /** Move a sound off its inline effect bus (back to master) and destroy that bus. */
@@ -1546,7 +1601,7 @@ export class MediaService {
       // Update without effects: keep the inline chain, re-point what it feeds.
       sound.namedChain = chain;
       sound.namedSend = send;
-      this.pointInlineChain(sound.effectChain, chain, this.sendGain(sound, send));
+      this.pointInlineChain(sound.effectChain, chain, this.sendGain(sound, chain, send));
       return;
     }
     this.routeNamedChain(sound, chain, send);
@@ -1611,7 +1666,7 @@ export class MediaService {
     if (!inline) {
       return;
     }
-    this.pointInlineChain(inline, data.chain, this.sendGain(sound, data.send));
+    this.pointInlineChain(inline, data.chain, this.sendGain(sound, data.chain, data.send));
     try {
       sound.routeTo(inline.bus);
     } catch (error) {

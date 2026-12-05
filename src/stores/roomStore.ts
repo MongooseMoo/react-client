@@ -12,6 +12,17 @@ import type { GMCPMessageRoomInfo, RoomLayout, RoomLayoutUpdate, RoomPlayer } fr
 const sortByFullname = (players: RoomPlayer[]): RoomPlayer[] =>
   [...players].sort((a, b) => a.fullname.localeCompare(b.fullname));
 
+/** Compare decoded wire values, including records whose JSON keys arrived in a different order. */
+export function sameRoomData(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) return false;
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length &&
+    keys.every(key => Object.hasOwn(right, key) && sameRoomData(left[key], right[key]));
+}
+
 interface RoomState {
   roomInfo: GMCPMessageRoomInfo | null;
   roomPlayers: RoomPlayer[];
@@ -39,7 +50,7 @@ export const useRoomStore = create<RoomState>((set) => ({
         : { roomInfo: info, roomPlayers: [], roomLayout: null }
     ),
   setRoomLayout: (layout) => set((state) =>
-    state.roomInfo && state.roomInfo.num !== layout.num ? state : { roomLayout: layout }),
+    (state.roomInfo && state.roomInfo.num !== layout.num) || sameRoomData(state.roomLayout, layout) ? state : { roomLayout: layout }),
   updateRoomLayout: (update) => set((state) => {
     const layout = state.roomLayout;
     if (!layout || layout.num !== update.num || layout.room_lifetime !== update.room_lifetime) return state;

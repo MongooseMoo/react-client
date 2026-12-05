@@ -351,9 +351,21 @@ sole, a pack behind the back, a shield on the outside of the forearm).
 | `left_foot`, `right_foot` | sole | ankle | the foot |
 
 The elbow is halfway along the arm and, standing, the knee halfway along the leg; sitting, the thigh runs forward to
-the knee and the shin down to the floor. There is no separate back frame: the torso frame holds packs and capes. The
-client works out every frame from the figure's own proportions (`src/map/bodyFrames.ts`, `figureFrames`); the game
-stores no frame sizes.
+the knee and the shin down to the floor. There is no separate back frame: the torso frame holds packs and capes.
+
+**The game owns the frames.** A person whose anatomy has a body form (`$mw_body:form_for`: the human body form for
+a body with arms, legs and hands) sends it as the person's `form_parts`, placed on that person's own frames
+(`$mw_body:body_frames`: height, build, age, posture and, in a humanoid shape form such as a werewolf, that form's
+lean, legs and reach). One part per frame is the frame itself: its `role` is the frame's name (the `head`'s is
+`head/skull`, the `torso`'s `torso/trunk`), `center` and `size` in metres from the centre of the person's box
+(`pose.dimensions_m`), `basis` the frame's unit x, y and z. A lying person's frames are already laid down: head toward
++y in the body frame, the lowest part resting on the floor. Other parts (eyes, ears, mouth, heart, lungs) sit in
+their frames and are not drawn as boxes. The client reads the frames (`src/map/bodyFrames.ts`, `sentFrames`) and
+builds the figure on them; a human or humanoid person sent no frames is drawn as the plain placeholder. The plan
+shows a person as their token, not their parts.
+
+A stand's `stand` carries `frames`, its neutral figure's (1.75 m, average build, standing) in the same form, centred
+in a 1.75 m box; a stand without them is drawn with no figure.
 
 `garments[i].form_parts` is a list of parts as for a thing ("Inspecting a construction", below: every `shape` with
 its own fields, `colour`, `material`, `role`, `label`), each with `frame`, one of the names above, and with `center`,

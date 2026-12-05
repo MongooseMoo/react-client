@@ -1,11 +1,12 @@
+import { framedParams } from "./mooFrames.fixture";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
 import { BODY_PLANS } from "../avatar/bodyPlan";
 import { GAME_LOOKS, LIVE_FORM_CHARACTERS, PLAN_CHARACTERS, REAL_SIZE_FORM_CHARACTERS, TAXON_FORMS } from "../avatar/bodyPlans.fixture";
 import { contrast, INK_DARK } from "../avatar/colour";
-import { figureParams, NEUTRAL_CLOTHING } from "../avatar/figure";
-import { HOCK, KNEE } from "./bodyFrames";
+import { type figureParams, NEUTRAL_CLOTHING } from "../avatar/figure";
+import { type BodyFrames, frameEnd } from "./bodyFrames";
 import { FACET_SHADES, planParts } from "./bodyPlanMesh";
 import { figureGeometry, headOutline } from "./figureMesh";
 import { placeThings } from "./roomLayout";
@@ -36,7 +37,7 @@ const params = (name: string) => {
   const ch = PLAN_CHARACTERS.find((c) => c.name === name);
   if (!ch) throw new Error(name);
   const [width, depth] = ch.box ?? [0.4, 0.4];
-  return figureParams(ch.appearance, { height: ch.height, base: "#3a7bd5", footprint: { width, depth } });
+  return framedParams(ch.appearance, { height: ch.height, base: "#3a7bd5", footprint: { width, depth } });
 };
 const names = (name: string) => planParts(params(name)).map((part) => part.name);
 const bounds = (p: ReturnType<typeof figureParams>) => {
@@ -49,7 +50,7 @@ describe("body plan figures", () => {
   it("builds every plan's figure within the 5,000-triangle budget", () => {
     for (const ch of [...PLAN_CHARACTERS, ...LIVE_FORM_CHARACTERS]) {
       const [width, depth] = ch.box ?? [0.4, 0.4];
-      const { g } = bounds(figureParams(ch.appearance, { height: ch.height, footprint: { width, depth } }));
+      const { g } = bounds(framedParams(ch.appearance, { height: ch.height, footprint: { width, depth } }));
       const triangles = (g.getIndex()?.count ?? 0) / 3;
       expect(triangles, ch.name).toBeGreaterThan(20);
       expect(triangles, ch.name).toBeLessThan(5000);
@@ -83,7 +84,7 @@ describe("body plan figures", () => {
 
   it("gives a fur covering a bushy tail and others a thin one", () => {
     const tail = (appearance: Record<string, unknown>) => {
-      const part = planParts(figureParams(appearance, { height: 2 })).find((x) => x.name === "tail");
+      const part = planParts(framedParams(appearance, { height: 2 })).find((x) => x.name === "tail");
       const box = new THREE.Box3().setFromBufferAttribute(part?.geometry.getAttribute("position") as THREE.BufferAttribute);
       return box.max.x - box.min.x;
     };
@@ -135,10 +136,13 @@ describe("body plan figures", () => {
   });
 
   it("stands the werewolf on its toes with shallow bends, not in a squat: the knee bent no tighter than 120 degrees, set high", () => {
-    const H = 2.1;
-    const hip = new THREE.Vector3(0, 0, BODY_PLANS.werewolf.kind === "humanoid" ? BODY_PLANS.werewolf.legShare * H : 0);
-    const knee = new THREE.Vector3(0, KNEE.y * H, KNEE.z * hip.z);
-    const hock = HOCK.clone().multiplyScalar(H);
+    // The werewolf's frames as the MOO sends them ($mw_body.plan_shapes digitigrade legs).
+    const p = params("werewolf");
+    const H = p.height;
+    const f = p.frames as BodyFrames;
+    const hip = frameEnd(f.left_thigh);
+    const knee = f.left_thigh.origin;
+    const hock = f.left_shin.origin;
     const bend = (hip.clone().sub(knee).angleTo(hock.clone().sub(knee)) * 180) / Math.PI;
     expect(bend).toBeGreaterThanOrEqual(120);
     expect(knee.z).toBeGreaterThan(H * 0.28);
@@ -204,7 +208,7 @@ describe("body plan figures", () => {
 
   it("gives a label point above an animal fitted lower than its box (guard)", () => {
     // A duck in a tall narrow box: fitted by its width, it stands well below the box's top.
-    const p = figureParams({ body_plan: "mallard duck" }, { height: 1.5, footprint: { width: 0.2, depth: 0.5 } });
+    const p = framedParams({ body_plan: "mallard duck" }, { height: 1.5, footprint: { width: 0.2, depth: 0.5 } });
     const g = figureGeometry(p);
     const outline = headOutline(g, p.top - p.headHeight * 1.05);
     expect(outline.length).toBeGreaterThan(1);
@@ -253,7 +257,7 @@ describe("forms in the boxes the game sends (live check of 2026-11-20)", () => {
   it("draws a snake with a body 3 cm in radius or more, a raised head and bands of the sent brown, in any of these boxes", () => {
     const brown = GAME_LOOKS.snake.covering.colours[0].hex;
     for (const [what, [w, d, h]] of SNAKE_BOXES) {
-      const parts = planParts(figureParams(live("snake, as sent").appearance, { height: h, footprint: { width: w, depth: d } }));
+      const parts = planParts(framedParams(live("snake, as sent").appearance, { height: h, footprint: { width: w, depth: d } }));
       const boxOf = (part: { geometry: THREE.BufferGeometry }) => new THREE.Box3().setFromBufferAttribute(part.geometry.getAttribute("position") as THREE.BufferAttribute);
       const segments = parts.filter((x) => x.name === "segment");
       // The body's thickness: the median segment's height, as a segment lying on the floor stands its diameter high.
@@ -321,13 +325,13 @@ describe("forms in the boxes the game sends (live check of 2026-11-20)", () => {
   });
 
   it("dresses the shark-headed person in the neutral clothing when no garments are sent, as a person with none", () => {
-    const p = figureParams(live("shark head, no garments").appearance, { height: 1.75 });
+    const p = framedParams(live("shark head, no garments").appearance, { height: 1.75 });
     for (const area of ["torso", "arms", "hips", "legs", "feet"] as const) expect(p.colours[area], area).toBe(NEUTRAL_CLOTHING);
     expect(p.colours.neck).toBe(p.colours.skin);
     expect(p.colours.hands).toBe(p.colours.skin);
     // Garments sent are drawn as sent; other plans get no clothing they were not sent.
-    expect(figureParams(PLAN_CHARACTERS.find((c) => c.name === "shark head, game look")?.appearance, { height: 1.85 }).colours.torso).toBe("#e8c547");
-    expect(figureParams({ body_plan: "zombie" }, { height: 1.75 }).colours.torso).toBe(BODY_PLANS.zombie.skin);
+    expect(framedParams(PLAN_CHARACTERS.find((c) => c.name === "shark head, game look")?.appearance, { height: 1.85 }).colours.torso).toBe("#e8c547");
+    expect(framedParams({ body_plan: "zombie" }, { height: 1.75 }).colours.torso).toBe(BODY_PLANS.zombie.skin);
   });
 });
 
@@ -368,7 +372,7 @@ describe("animal forms at their real size (second live check of 2026-11-20)", ()
   });
 
   it("gives the song bird a breast, beak, eyes, wings, tail and legs that show outside its body", () => {
-    const p = figureParams(real("song bird, real size").appearance, { height: 0.12, footprint: { width: 0.08, depth: 0.06 } });
+    const p = framedParams(real("song bird, real size").appearance, { height: 0.12, footprint: { width: 0.08, depth: 0.06 } });
     const parts = planParts(p);
     const boxOf = (name: string) => {
       const b = new THREE.Box3();
@@ -471,7 +475,7 @@ describe("the taxa's body plans (body_plan from each $taxon anatomy)", () => {
     const form = TAXON_FORMS.find((f) => f.plan === plan);
     if (!form) throw new Error(plan);
     const [width, depth, height] = form.box;
-    return figureParams({ label: `a ${plan}`, body_plan: plan, posture: "standing" }, { height, footprint: { width, depth } });
+    return framedParams({ label: `a ${plan}`, body_plan: plan, posture: "standing" }, { height, footprint: { width, depth } });
   };
   const partNames = (plan: string) => planParts(taxonParams(plan)).map((x) => x.name);
 

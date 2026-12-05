@@ -1,5 +1,6 @@
 import preact from '@preact/preset-vite';
-import { defineConfig, loadEnv } from 'vite';
+import MagicString from 'magic-string';
+import { type BuildOptions, defineConfig, loadEnv, type Plugin } from 'vite';
 import { CommitHashPlugin } from 'vite-plugin-commit-hash';
 import { VitePWA } from 'vite-plugin-pwa';
 import { lazyPackagesAtStartup, optionalChunks } from './src/build/optionalChunks';
@@ -7,12 +8,48 @@ import { webAppManifest } from './src/build/webAppManifest';
 
 let deferredChunks = new Set<string>();
 
+const productionOutput: NonNullable<BuildOptions['rollupOptions']>['output'] = {
+  onlyExplicitManualChunks: true,
+  manualChunks(id, { getModuleInfo }) {
+    const path = id.replaceAll('\\', '/');
+    if (path.endsWith('/node_modules/three/build/three.core.js')) return 'three-core';
+    if (path.endsWith('/node_modules/three/build/three.module.js')) return 'three-webgl';
+    if (path.endsWith('/node_modules/livekit-client/dist/livekit-client.esm.mjs')) return 'livekit';
+
+    // Keep the bundler helpers with their vendor consumers to avoid imports back into the entry.
+    const isBundlerHelper = path === '\0commonjsHelpers.js' || path === '\0vite/preload-helper.js';
+    if (!isBundlerHelper && !path.includes('/node_modules/')) return;
+
+    // Follow static importers only. Optional worklets and features keep their existing lazy boundaries.
+    const staticImporters = new Set([id]);
+    for (const importer of staticImporters) {
+      const info = getModuleInfo(importer);
+      if (info?.isEntry) return 'startup-vendor';
+      info?.importers.forEach((parent) => staticImporters.add(parent));
+    }
+  },
+};
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const upstreamCommitHash = CommitHashPlugin();
+  const commitHash: Plugin = upstreamCommitHash;
+  const prependCommitComment = upstreamCommitHash.transform;
+  commitHash.configResolved = ({ command, build }) => {
+    if (command === 'build' && build.minify === 'esbuild' && build.cssMinify && !build.sourcemap) {
+      // Keep the commit comment and diagnostic locations without mapping every character.
+      commitHash.transform = (code, id) => {
+        const comment = prependCommitComment('', id);
+        if (!comment) return null;
+        const source = new MagicString(code).prepend(comment.code);
+        return { code: source.toString(), map: source.generateMap({ source: id, hires: 'boundary' }) };
+      };
+    }
+  };
   return {
     plugins: [
       preact(),
-      CommitHashPlugin(),
+      commitHash,
       {
         name: 'optional-feature-precache',
         apply: 'build',
@@ -52,6 +89,7 @@ export default defineConfig(({ mode }) => {
     ],
     build: {
       manifest: true,
+      rollupOptions: { output: productionOutput },
     },
     server: {
       proxy: {

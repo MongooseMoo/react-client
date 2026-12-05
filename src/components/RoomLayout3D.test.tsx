@@ -1,6 +1,10 @@
 import { fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { sampleLayout } from "../map/roomLayout.fixture";
+import { crowdLayout, sampleLayout } from "../map/roomLayout.fixture";
+import { placeThings } from "../map/roomLayout";
+import { type BufferGeometry, type Mesh, type MeshStandardMaterial, Texture } from "three";
+import { useRoomStore } from "../stores/roomStore";
+import { lightRoom } from "../map/roomBounce";
 import * as roomScene from "../map/roomScene";
 import RoomLayout3D from "./RoomLayout3D";
 
@@ -17,18 +21,74 @@ vi.mock("../map/roomPost", () => ({
   roomPost: () => ({ setRoom: vi.fn(), setSize: vi.fn(), render: draw, dispose: vi.fn() }),
 }));
 vi.mock("../map/roomBounce", () => ({
-  lightRoom: () => ({
+  lightRoom: vi.fn(() => ({
+    environment: new Texture(),
     bake: () => {
       bake();
       return new Promise<void>((resolve) => { finishBake = resolve; });
     },
     dispose: vi.fn(),
-  }),
+  })),
 }));
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+it("keeps the room, environment and unchanged people through occupant snapshots; emitting lights invalidate the bake", () => {
+  vi.stubGlobal("requestAnimationFrame", () => 1);
+  vi.stubGlobal("cancelAnimationFrame", vi.fn());
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as WebGL2RenderingContext);
+  vi.mocked(lightRoom).mockClear();
+  const layout = crowdLayout(2);
+  const picture = (data: typeof layout, selectedId: string | null) => <RoomLayout3D layout={data} placed={placeThings(data)}
+    youId="" label="Room" mode="dollhouse" selectedId={selectedId} onSelect={vi.fn()} onExit={vi.fn()} onFitting={vi.fn()} onInspect={vi.fn()} />;
+  const view = render(picture(layout, "#p1"));
+  const room = vi.mocked(lightRoom).mock.calls[0][2];
+  const light = vi.mocked(lightRoom).mock.results[0].value;
+  const original = room.things.get("#p0");
+  const marker = room.markers.get("#p0");
+  const label = view.container.querySelector(".rl3d-label-person");
+  const fewer = structuredClone(layout);
+  fewer.things.pop();
+  view.rerender(picture(fewer, "#p1"));
+  expect(room.things.has("#p1")).toBe(false);
+  expect(room.heads.has("#p1")).toBe(false);
+  expect(room.markers.has("#p1")).toBe(false);
+  expect(room.things.get("#p0")).toBe(original);
+  expect(room.markers.get("#p0")).toBe(marker);
+  expect(label?.isConnected).toBe(true);
+  view.rerender(picture(structuredClone(layout), "#p1"));
+  expect(view.container.querySelector(".rl3d-label-selected")?.textContent).toBeTruthy();
+  const added = room.things.get("#p1")!.children[0] as Mesh<BufferGeometry, MeshStandardMaterial>;
+  expect(added.material.envMap).toBe(light.environment);
+  expect(lightRoom).toHaveBeenCalledTimes(1);
+  expect(light.dispose).not.toHaveBeenCalled();
+  const lit = structuredClone(layout);
+  lit.things[1].light = { on: true, lumens: 500, cct: 2700, shape: "point" };
+  view.rerender(picture(lit, "#p1"));
+  expect(lightRoom).toHaveBeenCalledTimes(2);
+  expect(light.dispose).toHaveBeenCalledOnce();
+  view.rerender(picture(fewer, null));
+  expect(lightRoom).toHaveBeenCalledTimes(3);
+  view.unmount();
+});
+
+it("retains the stored layout for an identical decoded snapshot", () => {
+  const layout = crowdLayout(2);
+  useRoomStore.getState().reset();
+  useRoomStore.getState().setRoomLayout(layout);
+  const updated = vi.fn();
+  const unsubscribe = useRoomStore.subscribe(updated);
+  try {
+    useRoomStore.getState().setRoomLayout(structuredClone(layout));
+    expect(updated).not.toHaveBeenCalled();
+    expect(useRoomStore.getState().roomLayout).toBe(layout);
+  } finally {
+    unsubscribe();
+    useRoomStore.getState().reset();
+  }
 });
 
 it("combines wheel events into one room draw and cancels the last request on unmount", async () => {

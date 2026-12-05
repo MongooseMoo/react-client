@@ -1,15 +1,14 @@
+import { framedParams, placeFramed } from "./mooFrames.fixture";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { figureParams } from "../avatar/figure";
 import type { LayoutGarment, LayoutThing, RoomLayout } from "../gmcp/Room";
 import { ARMOUR, armouredPerson, armourStand, CUIRASS, HELM, SHIELD, SWORD } from "./bodyFrames.fixture";
 import { figureFrames } from "./bodyFrames";
-import { placeThings } from "./roomLayout";
 import { buildRoomScene, HELD_CLEARANCE, LAYER_GAP, scenePick, STAND_HEIGHT } from "./roomScene";
 
 const room = (things: LayoutThing[]) => {
   const layout: RoomLayout = { num: 1, size: [8, 8, 3], exits: [], things };
-  return buildRoomScene({ layout, placed: placeThings(layout), youId: "#none" });
+  return buildRoomScene({ layout, placed: placeFramed(layout), youId: "#none" });
 };
 
 /** Each mesh drawn for a thing whose part name starts with `prefix`, with its box in the room. */
@@ -23,7 +22,7 @@ function drawn(scene: ReturnType<typeof room>, id: string, prefix: string): Arra
 
 /** A frame point in the room for a person drawn at the origin facing south (`armouredPerson` with no yaw). */
 function roomPoint(posture: "standing" | "sitting" | "reclining", frame: "head" | "right_hand", t: number): THREE.Vector3 {
-  const p = figureParams({ posture }, { height: 1.75 });
+  const p = framedParams({ posture }, { height: 1.75 });
   const f = figureFrames(p)?.[frame];
   if (!f) throw new Error("no frame");
   // The figure is its own frame turned half round about z.
@@ -65,9 +64,9 @@ describe("worn and held things on figures", () => {
     const scene = room([armouredPerson("#1", 0, { garments: [SHIELD], held: [] })]);
     expect(drawn(scene, "#1", `worn ${SHIELD.name}`)).toHaveLength(2);
     const bare = { hair: { length_cm: 30, hex: "#222222" } };
-    expect(figureParams(bare, { height: 1.75 }).hair).not.toBe("none");
+    expect(framedParams(bare, { height: 1.75 }).hair).not.toBe("none");
     const helmOnly = { ...bare, garments: [{ ...HELM, areas: [] }] };
-    expect(figureParams(helmOnly, { height: 1.75 })).toMatchObject({ hair: "none", headCovered: true });
+    expect(framedParams(helmOnly, { height: 1.75 })).toMatchObject({ hair: "none", headCovered: true });
   });
 
   it("holds a thing with its grip across the palm, its long end forward and 45 degrees down, rigid at its own size", () => {

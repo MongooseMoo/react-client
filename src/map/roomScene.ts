@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { colourHex, hexToNumber } from "../avatar/colour";
 import { type FigureParams, type Footprint, figureParams, UNCOLOURED_GARMENT, wornParts } from "../avatar/figure";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutThing, type LayoutVector, finishSurface, materialLook, type MaterialLook, materialSurface, type MaterialSurface, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, thingColours, thingLight } from "../gmcp/Room";
-import { type BodyFrame, figureFrames, frameMatrix } from "./bodyFrames";
+import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutStand, type LayoutThing, type LayoutVector, finishSurface, materialLook, type MaterialLook, materialSurface, type MaterialSurface, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, thingColours, thingLight } from "../gmcp/Room";
+import { type BodyFrame, figureFrames, frameMatrix, sentFrames } from "./bodyFrames";
 import { FigureCache, figureMesh, headOutline, standParts } from "./figureMesh";
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
 import { kelvinColour, luminance } from "./lightColour";
@@ -532,8 +532,9 @@ class Builder {
 
   /**
    * A person from the floor (z0) to z1 at (x, y), drawn from their appearance
-   * (or, without one, the same figure in `base`), facing `facing`. Returns the
-   * mesh and the points its label sits above: the head's outline (`headOutline`).
+   * (or, without one, the same figure in `base`), facing `facing`, on the body
+   * frames their body form sends (`formParts`, `sentFrames`). Returns the mesh
+   * and the points its label sits above: the head's outline (`headOutline`).
    */
   person(
     appearance: unknown,
@@ -544,6 +545,7 @@ class Builder {
     base: number,
     pose?: LayoutPose,
     footprint?: Footprint,
+    formParts?: LayoutFormPart[],
   ): { mesh: THREE.Mesh; label: THREE.Vector3[]; head: THREE.Vector3[]; animal: boolean } {
     const visible = pose?.posture ? {
       ...(typeof appearance === "object" && appearance !== null && !Array.isArray(appearance) ? appearance : {}),
@@ -552,7 +554,11 @@ class Builder {
     // The box across and front to back: the pose's own when it has one, else the room-frame box (a figure without a
     // pose faces south, so its width and depth are the box's x and y).
     const across = pose ? { width: pose.dimensions_m[0], depth: pose.dimensions_m[1] } : footprint;
-    const params = figureParams(visible, { height: pose?.figure_height_m ?? pose?.dimensions_m[2] ?? (z1 - z0), base: hexString(base), footprint: across });
+    const height = pose?.figure_height_m ?? pose?.dimensions_m[2] ?? (z1 - z0);
+    const options = { height, base: hexString(base), footprint: across };
+    // The frames are read in the posture the figure is drawn in (the pose's, else the appearance's).
+    const posture = figureParams(visible, options).posture;
+    const params = figureParams(visible, { ...options, frames: sentFrames(formParts, pose?.dimensions_m[2] ?? (z1 - z0), height, posture) });
     const crystal = params.plan.kind === "humanoid" && params.plan.covering === "crystal";
     const mesh = figureMesh(params, x, y, z0, undefined, this.figureMaterial(crystal), this.figures);
     if (pose) {
@@ -629,12 +635,15 @@ class Builder {
    * the same path as a person.
    */
   stand(stand: unknown): THREE.Group {
-    const params = figureParams({ build: "average" }, { height: STAND_HEIGHT });
+    const sent = (stand as Partial<LayoutStand> | undefined)?.frames;
+    const frames = sentFrames(Array.isArray(sent) ? sent : undefined, STAND_HEIGHT, STAND_HEIGHT, "standing");
+    const params = figureParams({ build: "average" }, { height: STAND_HEIGHT, frames });
     const group = new THREE.Group();
     group.rotation.z = Math.PI;
     group.userData.part = "stand";
     const material = this.material(STAND_COLOUR);
-    for (const part of standParts(params)) {
+    // Without frames sent there is no figure to draw or dress.
+    for (const part of params.frames ? standParts(params) : []) {
       const mesh = new THREE.Mesh(part.geometry, material);
       mesh.userData.part = "stand";
       group.add(mesh);
@@ -1025,101 +1034,72 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
   const labelPoints = new Map<string, THREE.Vector3[]>();
   const heads = new Map<string, THREE.Vector3[]>();
   for (const p of placed) {
+    if (isPerson(p.thing)) continue;
     const group = new THREE.Group();
     group.name = p.thing.id;
     group.userData.thingId = p.thing.id;
     const [x, y] = centre(p.bounds);
-    if (isPerson(p.thing)) {
-      group.userData.form = "person";
-      const base = p.thing.id === youId ? YOU_COLOUR : PERSON_COLOUR;
-      const { mesh, label, head, animal } = builder.person(p.thing.appearance, x, y, p.bounds.z0, p.bounds.z1, base, isLayoutPose(p.thing.pose) ? p.thing.pose : undefined, {
-        width: p.bounds.x1 - p.bounds.x0,
-        depth: p.bounds.y1 - p.bounds.y0,
-      });
-      group.add(mesh);
-      // An animal form is drawn smaller than its box or beside it: a zoom onto it frames the figure (`personFocus`).
-      group.userData.animal = animal;
-      labelPoints.set(p.thing.id, label);
-      heads.set(p.thing.id, head);
-    } else {
-      group.userData.form = thingForm(p.thing);
-      const pose = p.thing.pose;
-      if (p.thing.stand) {
-        // A stand is drawn as its figure wearing what is on it, in place of its own form.
-        group.userData.form = "stand";
-        const figure = builder.stand(p.thing.stand);
-        group.add(figure);
-        if (isLayoutPose(pose)) {
-          figure.position.z = -pose.dimensions_m[2] / 2;
-          group.quaternion.copy(bodyQuaternion(pose));
-          group.position.fromArray(pose.centre_m);
-        } else figure.position.set(x, y, p.bounds.z0);
-        group.updateMatrixWorld(true);
-        const drawn = new THREE.Box3().setFromObject(group);
-        labelPoints.set(p.thing.id, [new THREE.Vector3(x, y, Math.max(p.bounds.z1, drawn.max.z))]);
-        root.add(group);
-        things.set(p.thing.id, group);
-        continue;
-      }
-      if (isLayoutPose(pose) && (pose.box || p.thing.form_parts?.length)) {
-        const [w, d, h] = pose.dimensions_m;
-        const local: PlacedThing = { ...p, bounds: { x0: -w / 2, x1: w / 2, y0: -d / 2, y1: d / 2, z0: -h / 2, z1: h / 2 } };
-        if (p.thing.form_parts?.length) {
-          const thing = thingLook(p.thing);
-          // A lit thing glows from the parts that say they emit, when any does; else, as before, all over.
-          const glow = thingGlow(p.thing);
-          const emitting = p.thing.form_parts.some(partEmits);
-          for (const part of p.thing.form_parts) {
-            const { role, fitting } = part;
-            const look = partLook(part, thing);
-            // A drawer's face without a colour of its own is a shade darker than what it is made of, so it shows.
-            const colour = fitting && !colourHex(part.colour) ? new THREE.Color(look.colour).multiplyScalar(0.78).getHex() : look.colour;
-            const geometry = partGeometry(part);
-            // An open skin (a loft with an opening and no wall) shows its inside through the opening.
-            const material = builder.material(colour, { surface: look.surface, doubleSided: geometry.userData.open === true, glow: !emitting || partEmits(part) ? glow : undefined, thickness: partThickness(part), detail: materialSurface(part.material) });
-            const mesh = new THREE.Mesh(geometry, material);
-            mesh.userData.part = fitting?.name ?? role ?? "form";
-            mesh.matrixAutoUpdate = false;
-            placePart(mesh, part);
-            const key = role ?? fitting?.lifetime;
-            if (part.joint && key) mesh.userData.joint = { key: JSON.stringify([p.thing.id, key]), part };
-            if (fitting) mesh.userData.fitting = fitting.lifetime;
-            if (role && p.thing.lifetime) mesh.userData.inspect = [p.thing.id, p.thing.lifetime, role];
-            group.add(mesh);
-          }
-        } else if (thingForm(p.thing) === "box") {
-          const look = wholeThingLook(p.thing);
-          group.add(builder.box(local.bounds, builder.material(look.colour, { surface: look.surface, glow: thingGlow(p.thing), thickness: boundsThickness(local.bounds), detail: thingSurface(p.thing) }), "box"));
-        }
-        else for (const mesh of thingMeshes(builder, local, screenGlow)) group.add(mesh);
+    group.userData.form = thingForm(p.thing);
+    const pose = p.thing.pose;
+    if (p.thing.stand) {
+      // A stand is drawn as its figure wearing what is on it, in place of its own form.
+      group.userData.form = "stand";
+      const figure = builder.stand(p.thing.stand);
+      group.add(figure);
+      if (isLayoutPose(pose)) {
+        figure.position.z = -pose.dimensions_m[2] / 2;
         group.quaternion.copy(bodyQuaternion(pose));
         group.position.fromArray(pose.centre_m);
-      } else if (isLayoutPose(pose)) {
-        for (const mesh of collisionMeshes(builder, p)) group.add(mesh);
-      } else {
-        for (const mesh of thingMeshes(builder, p, screenGlow)) group.add(mesh);
-      }
-      labelPoints.set(p.thing.id, [new THREE.Vector3(x, y, p.bounds.z1)]);
+      } else figure.position.set(x, y, p.bounds.z0);
+      group.updateMatrixWorld(true);
+      const drawn = new THREE.Box3().setFromObject(group);
+      labelPoints.set(p.thing.id, [new THREE.Vector3(x, y, Math.max(p.bounds.z1, drawn.max.z))]);
+      root.add(group);
+      things.set(p.thing.id, group);
+      continue;
     }
+    if (isLayoutPose(pose) && (pose.box || p.thing.form_parts?.length)) {
+      const [w, d, h] = pose.dimensions_m;
+      const local: PlacedThing = { ...p, bounds: { x0: -w / 2, x1: w / 2, y0: -d / 2, y1: d / 2, z0: -h / 2, z1: h / 2 } };
+      if (p.thing.form_parts?.length) {
+        const thing = thingLook(p.thing);
+        // A lit thing glows from the parts that say they emit, when any does; else, as before, all over.
+        const glow = thingGlow(p.thing);
+        const emitting = p.thing.form_parts.some(partEmits);
+        for (const part of p.thing.form_parts) {
+          const { role, fitting } = part;
+          const look = partLook(part, thing);
+          // A drawer's face without a colour of its own is a shade darker than what it is made of, so it shows.
+          const colour = fitting && !colourHex(part.colour) ? new THREE.Color(look.colour).multiplyScalar(0.78).getHex() : look.colour;
+          const geometry = partGeometry(part);
+          // An open skin (a loft with an opening and no wall) shows its inside through the opening.
+          const material = builder.material(colour, { surface: look.surface, doubleSided: geometry.userData.open === true, glow: !emitting || partEmits(part) ? glow : undefined, thickness: partThickness(part), detail: materialSurface(part.material) });
+          const mesh = new THREE.Mesh(geometry, material);
+          mesh.userData.part = fitting?.name ?? role ?? "form";
+          mesh.matrixAutoUpdate = false;
+          placePart(mesh, part);
+          const key = role ?? fitting?.lifetime;
+          if (part.joint && key) mesh.userData.joint = { key: JSON.stringify([p.thing.id, key]), part };
+          if (fitting) mesh.userData.fitting = fitting.lifetime;
+          if (role && p.thing.lifetime) mesh.userData.inspect = [p.thing.id, p.thing.lifetime, role];
+          group.add(mesh);
+        }
+      } else if (thingForm(p.thing) === "box") {
+        const look = wholeThingLook(p.thing);
+        group.add(builder.box(local.bounds, builder.material(look.colour, { surface: look.surface, glow: thingGlow(p.thing), thickness: boundsThickness(local.bounds), detail: thingSurface(p.thing) }), "box"));
+      }
+      else for (const mesh of thingMeshes(builder, local, screenGlow)) group.add(mesh);
+      group.quaternion.copy(bodyQuaternion(pose));
+      group.position.fromArray(pose.centre_m);
+    } else if (isLayoutPose(pose)) {
+      for (const mesh of collisionMeshes(builder, p)) group.add(mesh);
+    } else {
+      for (const mesh of thingMeshes(builder, p, screenGlow)) group.add(mesh);
+    }
+    labelPoints.set(p.thing.id, [new THREE.Vector3(x, y, p.bounds.z1)]);
     root.add(group);
     things.set(p.thing.id, group);
   }
-  // Figures of people who left, or whose look changed, are freed now.
-  figures?.sweep();
-  // A floor ring for each person, hidden until `updateTinyMarkers` finds their figure too small to see.
-  const markers = new Map<string, THREE.Mesh>();
-  const rings = new THREE.Group();
-  rings.name = "tiny figure markers";
-  const ring = new THREE.RingGeometry(MARKER_INNER, 1, 40);
-  for (const [id, group] of things) {
-    if (group.userData.form !== "person") continue;
-    const marker = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ color: MARKER_COLOUR, transparent: true, opacity: 0, depthWrite: false }));
-    marker.name = `marker ${id}`;
-    marker.visible = false;
-    rings.add(marker);
-    markers.set(id, marker);
-  }
-  root.add(rings);
   // Things and people cast shadows and take them; the floor, walls and ceiling take them. Walls and ceiling cast none:
   // the wire gives no windows, so the sun and sky light reach in as the MOO says they do rather than being shut out.
   // Nothing see-through casts one, nor does a thing that sends a light: the light sits at its body's centre, inside
@@ -1128,15 +1108,77 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
   for (const object of [ceiling, ...Object.values(walls)]) object.traverse((o) => { o.receiveShadow = true; });
   const emitting = new Set(placedLights(placed).filter((l) => l.light.on).map((l) => l.thingId));
   for (const [id, group] of things) {
-    group.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return;
-      object.receiveShadow = true;
-      object.castShadow = !emitting.has(id) && (object.material as THREE.Material).userData.castsShadow !== false;
-    });
+    setThingShadows(group, emitting.has(id));
   }
   markSurfaceGrain(root);
   root.updateMatrixWorld(true);
-  return { root, walls, ceiling, exits, things, labelPoints, heads, markers, lights, exposure };
+  const room = { root, walls, ceiling, exits, things, labelPoints, heads, markers: new Map<string, THREE.Mesh>(), lights, exposure };
+  updateRoomOccupants(room, placed, youId, figures);
+  return room;
+}
+
+function setThingShadows(group: THREE.Group, emits: boolean): void {
+  group.traverse(object => {
+    if (!(object instanceof THREE.Mesh)) return;
+    object.receiveShadow = true;
+    object.castShadow = !emits && (object.material as THREE.Material).userData.castsShadow !== false;
+  });
+}
+
+/** Reconcile the people excluded from the lighting capture. Unchanged IDs keep their meshes, markers and geometry. */
+export function updateRoomOccupants(room: RoomScene, placed: PlacedThing[], youId: string, figures?: FigureCache, environment?: THREE.Texture, kept = new Set<string>()): void {
+  let ring = room.markers.values().next().value?.geometry;
+  const retained = new Set<THREE.BufferGeometry>();
+  for (const [id, marker] of room.markers) {
+    const group = room.things.get(id)!;
+    if (kept.has(id)) {
+      group.traverse(object => {
+        if (object instanceof THREE.Mesh && object.userData.keptGeometry) retained.add(object.geometry);
+      });
+      continue;
+    }
+    disposeMeshes(group);
+    group.removeFromParent();
+    (marker.material as THREE.Material).dispose();
+    marker.removeFromParent();
+    room.markers.delete(id);
+    room.things.delete(id);
+    room.heads.delete(id);
+    room.labelPoints.delete(id);
+  }
+  for (const p of placed) {
+    if (!isPerson(p.thing) || kept.has(p.thing.id)) continue;
+    const id = p.thing.id;
+    // A person's materials leave with them. Figure geometry is shared through the room's cache.
+    const builder = new Builder(figures, room.exposure);
+    const group = new THREE.Group();
+    group.name = id;
+    group.userData.thingId = id;
+    group.userData.form = "person";
+    const [x, y] = centre(p.bounds);
+    const { mesh, label, head, animal } = builder.person(p.thing.appearance, x, y, p.bounds.z0, p.bounds.z1,
+      id === youId ? YOU_COLOUR : PERSON_COLOUR, isLayoutPose(p.thing.pose) ? p.thing.pose : undefined,
+      { width: p.bounds.x1 - p.bounds.x0, depth: p.bounds.y1 - p.bounds.y0 }, p.thing.form_parts);
+    group.userData.animal = animal;
+    group.add(mesh);
+    setThingShadows(group, Boolean(thingLight(p.thing)?.on));
+    if (environment) group.traverse(object => {
+      if (object instanceof THREE.Mesh && object.material instanceof THREE.MeshStandardMaterial) object.material.envMap = environment;
+    });
+    markSurfaceGrain(group);
+    room.things.set(id, group);
+    room.labelPoints.set(id, label);
+    room.heads.set(id, head);
+    ring ??= new THREE.RingGeometry(MARKER_INNER, 1, 40);
+    const marker = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ color: MARKER_COLOUR, transparent: true, opacity: 0, depthWrite: false }));
+    marker.name = `marker ${id}`;
+    marker.visible = false;
+    room.markers.set(id, marker);
+    room.root.add(group, marker);
+    group.updateMatrixWorld(true);
+  }
+  if (!room.markers.size) ring?.dispose();
+  figures?.sweep(retained);
 }
 
 /** A figure shorter than this on screen, CSS pixels, gets its floor ring; from MARKER_FULL_PX down the ring is at full strength. */
@@ -1184,6 +1226,14 @@ export function updateTinyMarkers(scene: RoomScene, camera: THREE.PerspectiveCam
   }
 }
 
+/**
+ * Whether two `form_parts` lists hold the same parts. The game sends a moving body's parts afresh with each step; a
+ * person's sit in their own frame and do not change as they walk, so they are compared by value, not by identity.
+ */
+function sameParts(a: LayoutFormPart[] | undefined, b: LayoutFormPart[] | undefined): boolean {
+  return a === b || (a !== undefined && b !== undefined && JSON.stringify(a) === JSON.stringify(b));
+}
+
 /** Move existing rigid bodies without replacing meshes, materials or figure geometry. */
 export function updateRoomBodies(room: RoomScene, before: PlacedThing[], after: PlacedThing[]): boolean {
   if (before.length !== after.length) return false;
@@ -1198,7 +1248,7 @@ export function updateRoomBodies(room: RoomScene, before: PlacedThing[], after: 
       !isLayoutPose(a) || !isLayoutPose(b) || (!b.box && !isPerson(next.thing)) ||
       a.box !== b.box || a.figure_height_m !== b.figure_height_m || a.posture !== b.posture ||
       a.dimensions_m.some((n, axis) => n !== b.dimensions_m[axis]) ||
-      old.thing.appearance !== next.thing.appearance || old.thing.stand !== next.thing.stand || old.thing.state !== next.thing.state || old.thing.form_parts !== next.thing.form_parts ||
+      old.thing.appearance !== next.thing.appearance || old.thing.stand !== next.thing.stand || old.thing.state !== next.thing.state || !sameParts(old.thing.form_parts, next.thing.form_parts) ||
       old.thing.light !== next.thing.light ||
       old.thing.material !== next.thing.material || old.thing.classes !== next.thing.classes ||
       JSON.stringify(old.thing.front?.axis) !== JSON.stringify(next.thing.front?.axis)) return false;
@@ -1720,8 +1770,12 @@ export function eyesPose(
 
 /** Frees every geometry and material in the scene. */
 export function disposeRoomScene(scene: RoomScene): void {
+  disposeMeshes(scene.root);
+}
+
+function disposeMeshes(root: THREE.Object3D): void {
   const materials = new Set<THREE.Material>();
-  scene.root.traverse((object) => {
+  root.traverse((object) => {
     if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) {
       // A kept figure geometry belongs to its FigureCache, which frees it.
       if (!object.userData.keptGeometry) object.geometry.dispose();

@@ -25,6 +25,6 @@ Eight-person fixture, 1920 × 1080, headless Edge on a GTX 1050 Ti. Three fresh 
 
 Fresh-entry gains were larger than repeat-entry gains. The first probe began after the first draw on all six changed entries. Browser composition can overlap the next frame's callback. Full lighting completed later in the median trial for both entry types.
 
-## Next step
+## Merge resolution
 
-Publish the branch, open the PR and follow the repository checks.
+The room test mock exposes both the deferred bake from PR #292 and the environment and call tracking used by PR #295. The live render starts the bake after drawing a new scene. Occupant-only updates that reuse the scene also reuse its lighting.

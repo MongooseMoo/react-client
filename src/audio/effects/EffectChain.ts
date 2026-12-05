@@ -19,7 +19,7 @@
 import type { Bus, Cacophony, FadeType } from 'cacophony';
 
 import { buildEffect } from './buildEffect';
-import { resolveEffect } from './resolveEffect';
+import { resolveEffect, reverbTimeAt1k } from './resolveEffect';
 import type { EffectParams, EffectSpec } from './types';
 
 /** The live node type `Bus.addFilter` returns / the bus methods accept. */
@@ -62,6 +62,8 @@ export class EffectChain {
   private sendTarget: Bus | null = null;
   /** The gain of the feed into {@link sendTarget}. */
   private sendGain = 1;
+  /** 1 kHz reverberation time (s) of the chain's first reverb that has one. */
+  private reverbTime: number | undefined;
 
   private constructor(cacophony: Cacophony, id: string | null, bus: Bus, mode: ChainMode) {
     this.cacophony = cacophony;
@@ -142,6 +144,14 @@ export class EffectChain {
       this.sendTarget = target;
       this.sendGain = gain;
     }
+  }
+
+  /**
+   * The 1 kHz reverberation time (s) of the first built reverb in this chain
+   * that carries a decay time, or `undefined` when it has none.
+   */
+  get reverbTimeAt1k(): number | undefined {
+    return this.reverbTime;
   }
 
   /** Replace the effect graph in place (re-`Chain`), gain-dipped to mask the click. */
@@ -232,6 +242,7 @@ export class EffectChain {
       try {
         const built = buildEffect(this.cacophony, resolved);
         const node = await this.bus.addFilter(built);
+        this.reverbTime ??= reverbTimeAt1k(spec);
         this.entries.push({
           id: spec.id,
           type: spec.type === 'echo' ? 'delay' : spec.type,
@@ -266,6 +277,7 @@ export class EffectChain {
       }
     }
     this.entries = [];
+    this.reverbTime = undefined;
   }
 
   private setGain(gain: number | undefined, fadein?: number): void {

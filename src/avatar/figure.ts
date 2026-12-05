@@ -1,3 +1,4 @@
+import type { BodyFrames, FigureFrames } from "../map/bodyFrames";
 import { type ResolvedPlan, resolvePlan } from "./bodyPlan";
 import { colourHex, contrast, hexOrUndefined, inkFor, MIN_CONTRAST, sheenFor, toneOff } from "./colour";
 import { HAIR_LENGTHS } from "./hairLengths";
@@ -166,6 +167,13 @@ export interface FigureParams {
   plan: ResolvedPlan;
   /** Width (x) and depth (y) of the person's box, metres, when known: an animal plan is sized to fit it. */
   footprint?: Footprint;
+  /**
+   * Where each segment of a human or humanoid figure is, as it is built (before a reclining figure is laid down), from
+   * the body form the MOO sends (`sentFrames`). A human or humanoid figure without them is drawn as the placeholder.
+   */
+  frames?: BodyFrames;
+  /** Reclining: how high the hips lie above the floor (`reclineMatrix`), from the sent frames. */
+  reclineLift?: number;
 }
 
 /** A box's width across (x) and depth front to back (y), metres. */
@@ -346,15 +354,21 @@ export interface FigureOptions {
   base?: string;
   /** The person's box across and front to back, metres: sizes an animal plan and an unknown plan's placeholder. */
   footprint?: Footprint;
+  /** The figure's body frames as the MOO sends them (`sentFrames`): where a human or humanoid figure's segments are. */
+  frames?: FigureFrames;
 }
+
+/** A figure's `frames` and `reclineLift` fields from the sent frames, when there are any. */
+const framed = (sent: FigureFrames | undefined): Pick<FigureParams, "frames" | "reclineLift"> =>
+  sent ? { frames: sent.frames, ...(sent.reclineLift !== undefined ? { reclineLift: sent.reclineLift } : {}) } : {};
 
 /** Seat height for a sitting figure, as a share of standing height. */
 const SEAT_SHARE = 0.26;
 
-export function figureParams(appearance: unknown, { height: rawHeight, base, footprint }: FigureOptions): FigureParams {
+export function figureParams(appearance: unknown, { height: rawHeight, base, footprint, frames }: FigureOptions): FigureParams {
   const record = appearanceRecord(appearance) ?? {};
   const plan = resolvePlan(record);
-  if (plan.kind !== "human") return planParams(record, plan, rawHeight, base, footprint);
+  if (plan.kind !== "human") return { ...planParams(record, plan, rawHeight, base, footprint), ...(plan.kind === "humanoid" ? framed(frames) : {}) };
   const height = Math.min(4, Math.max(0.5, Number.isFinite(rawHeight) ? rawHeight : 1.75));
   const scale = height / 1.75;
   const buildName = vocabKey(record.build);
@@ -471,6 +485,7 @@ export function figureParams(appearance: unknown, { height: rawHeight, base, foo
     features,
     outlined,
     plan,
+    ...framed(frames),
   };
 }
 

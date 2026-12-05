@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { contrast, INK_DARK, overlayHex, toneOff } from "../avatar/colour";
 import { type Ears, type FigureParams, HANGS_LOOSE, type HairTexture, HORN_TONE, type Seam, STUBBLE_OPACITY } from "../avatar/figure";
-import { type BodyFrames, builtFrames, frameEnd, reclineMatrix } from "./bodyFrames";
-import { planParts } from "./bodyPlanMesh";
+import { type BodyFrames, frameEnd, reclineMatrix } from "./bodyFrames";
+import { placeholderParts, planParts } from "./bodyPlanMesh";
 
 /**
  * A person's 3D figure from `figureParams`: three.js primitives, each painted
@@ -677,8 +677,8 @@ export function figureParts(p: FigureParams): Part[] {
   const s = H / 1.75;
   const out: Part[] = [];
   const sitting = p.posture === "sitting";
-  // Where every segment is: the body frames (bodyFrames.ts), as the figure is built before it may lie down.
-  const f = builtFrames(p) as BodyFrames;
+  // Where every segment is: the body frames the MOO sent (bodyFrames.ts), as the figure is built before it may lie down.
+  const f = p.frames as BodyFrames;
   const hipZ = frameEnd(f.left_thigh).z;
   const neckBase = frameEnd(f.torso).z;
   const headR = f.head.size.z / 2;
@@ -1666,7 +1666,7 @@ export function figureParts(p: FigureParams): Part[] {
  * frame; one colour, so the parts carry none.
  */
 export function standParts(p: FigureParams): Part[] {
-  const f = builtFrames(p) as BodyFrames;
+  const f = p.frames as BodyFrames;
   const s = p.height / 1.75;
   const neckBase = frameEnd(f.torso).z;
   const headR = f.head.size.z / 2;
@@ -1687,7 +1687,9 @@ export function standParts(p: FigureParams): Part[] {
 export function figureGeometry(p: FigureParams): THREE.BufferGeometry {
   const colour = new THREE.Color();
   const toward = new THREE.Color();
-  const geometries = (p.plan.kind === "human" ? figureParts(p) : planParts(p)).map(({ geometry: g, colour: hex, shade, tone }) => {
+  // A human or humanoid figure stands on the body frames the MOO sends; without them it is the placeholder.
+  const parts = p.plan.kind !== "animal" && p.plan.kind !== "unknown" && !p.frames ? placeholderParts(p) : p.plan.kind === "human" ? figureParts(p) : planParts(p);
+  const geometries = parts.map(({ geometry: g, colour: hex, shade, tone }) => {
     g.deleteAttribute("uv");
     colour.set(hex);
     if (tone) toward.set(tone);
@@ -1736,9 +1738,9 @@ export class FigureCache {
   }
 
   /** Frees every geometry not asked for since the last sweep: people who left or whose look changed. */
-  sweep(): void {
+  sweep(retained?: Set<THREE.BufferGeometry>): void {
     for (const [key, geometry] of this.geometries) {
-      if (this.used.has(key)) continue;
+      if (this.used.has(key) || retained?.has(geometry)) continue;
       geometry.dispose();
       this.geometries.delete(key);
     }

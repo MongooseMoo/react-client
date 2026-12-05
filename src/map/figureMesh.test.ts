@@ -1,15 +1,16 @@
+import { framedParams } from "./mooFrames.fixture";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
 import { PLAN_CHARACTERS } from "../avatar/bodyPlans.fixture";
 import { TEST_CHARACTERS } from "../avatar/characters.fixture";
 import { contrast, INK_DARK, INK_LIGHT, MIN_CONTRAST, overlayHex } from "../avatar/colour";
-import { figureParams, HORN_TONE, STUBBLE_OPACITY } from "../avatar/figure";
+import { type figureParams, HORN_TONE, STUBBLE_OPACITY } from "../avatar/figure";
 import { BAND_HEIGHT, CAP_LEAN, EYE_WHITE, figureGeometry, figureParts, HAIRLINE_WIDTH, LIDDED_BELOW } from "./figureMesh";
 
 /** A standing figure's parameters (in its own frame: facing +y, z up) and its head's measurements. */
 const standing = (appearance: Record<string, unknown>) => {
-  const p = figureParams(appearance, { height: 1.75, base: "#888888" });
+  const p = framedParams(appearance, { height: 1.75, base: "#888888" });
   const headR = p.headHeight / 2;
   return { p, headR, headZ: p.height - headR };
 };
@@ -344,7 +345,7 @@ describe("figure face", () => {
   it("keeps the heaviest stubbled figure under the 5,000-triangle budget", () => {
     // The stipple adds points; with the bulkiest hair and every feature the figure must still fit.
     for (const style of ["loose", "braided", "voluminous", "dreadlocks"]) {
-      const p = figureParams(
+      const p = framedParams(
         { build: "muscular", skin: { hex: "#292420" }, hair: { length_cm: 75, texture: "coily", style, hex: "#1b1612" }, facial_hair: { kind: "stubble", hex: "#1b1612" }, features: ["glasses", "earrings", "eyepatch", "sunglasses", "freckles", "dimples", "beauty_mark"] },
         { height: 1.75 },
       );
@@ -472,7 +473,7 @@ describe("figure face", () => {
   });
 
   it("draws no face on a hidden face, nor on the plain figure of someone without appearance", () => {
-    for (const p of [standing({ ...lightHair, face_hidden: true }).p, figureParams(undefined, { height: 1.75, base: "#4ade80" })]) {
+    for (const p of [standing({ ...lightHair, face_hidden: true }).p, framedParams(undefined, { height: 1.75, base: "#4ade80" })]) {
       expect(figureParts(p).filter((x) => x.name === "mouth" || x.name === "brow" || x.name === "eye")).toEqual([]);
     }
   });
@@ -679,7 +680,7 @@ describe("hair styles in 3D", () => {
     for (const [style, skin] of styles.flatMap((s) => ["#292420", "#f6ede4"].map((k) => [s, k]))) {
       for (const ears of ["average", "large", "pointed"]) {
         for (const traits of [[], ["tail", "wings", "antlers", "horns"]]) {
-          const p = figureParams(
+          const p = framedParams(
             {
               build: "muscular",
               skin: { hex: skin },
@@ -1574,7 +1575,7 @@ describe("finite figures", () => {
   it("gives every fixture character, in every posture, finite positions and a finite bounding box", () => {
     for (const ch of [...TEST_CHARACTERS, ...PLAN_CHARACTERS]) {
       for (const posture of ["standing", "sitting", "reclining"]) {
-        const g = figureGeometry(figureParams({ ...ch.appearance, posture }, { height: ch.height, footprint: ch.box ? { width: ch.box[0], depth: ch.box[1] } : undefined }));
+        const g = figureGeometry(framedParams({ ...ch.appearance, posture }, { height: ch.height, footprint: ch.box ? { width: ch.box[0], depth: ch.box[1] } : undefined }));
         const position = g.getAttribute("position");
         const bad = Array.from(position.array).filter((n) => !Number.isFinite(n)).length;
         expect(bad, `${ch.name} ${posture}`).toBe(0);

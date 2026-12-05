@@ -20,6 +20,7 @@ assert.ok(audio.some(([id]) => id.endsWith('/webCodecsStream.mjs')), 'Build must
 const optionalPaths = new Set(audio.map(([, chunk]) => `/${chunk.file}`));
 const featureIds = [
   'src/components/audioChat.tsx',
+  'src/components/RoomLayout3D.tsx',
   'src/components/editor/editorWindow.tsx',
   'src/components/MidiStatus.tsx',
   'src/midi/SoundfontOutput.ts',
