@@ -159,7 +159,7 @@ describe("eyepatch", () => {
     expect(Math.max(...strap.map((v) => v.y))).toBeGreaterThan(0.95 * front);
     expect(Math.min(...strap.map((v) => v.y))).toBeLessThan(-0.95 * front);
     // It passes the patch over the left eye (x -0.32, at eye height).
-    const nearPatch = strap.filter((v) => Math.abs(v.x + 0.32 * headR) < 0.1 * headR && v.y > 0.84 * front);
+    const nearPatch = strap.filter((v) => Math.abs(v.x + 0.38 * shapeOf(p).x * headR) < 0.1 * headR && v.y > 0.84 * front);
     expect(nearPatch.length).toBeGreaterThan(0);
   });
 });
@@ -450,7 +450,9 @@ describe("figure face", () => {
         expect(Math.min(...brows.map((v) => v.z)), label).toBeGreaterThan(headZ + headR * 0.22);
         // In front of the brows (x within their span), the cap's lowest point and the hairline line's lowest point stand
         // clear above the brows' top by at least the brow's own thickness, so the brows read as their own strokes.
-        const front = (name: string) => vertices(p, name).filter((v) => v.y > headR * 0.5 && Math.abs(v.x) > headR * 0.14 && Math.abs(v.x) < headR * 0.5);
+        // (Across the face by the head's half width, forward by its half depth: the head frame's.)
+        const [half, ahead] = [shapeOf(p).x * headR, shapeOf(p).y * headR];
+        const front = (name: string) => vertices(p, name).filter((v) => v.y > ahead * 0.53 && Math.abs(v.x) > half * 0.17 && Math.abs(v.x) < half * 0.6);
         // (The hairline is drawn on the cap itself.)
         for (const name of ["cap", "fringe"]) {
           const edge = front(name);
@@ -802,7 +804,7 @@ describe("round five: eyes, hair length, texture, hairline and the back of long 
         const parts = figureParts(p);
         const label = `${eyes ? "brown eyes" : "no eye colour"} on ${skin}`;
         for (const side of [-1, 1]) {
-          const [x, z] = [side * headR * 0.32, headZ + headR * 0.12];
+          const [x, z] = [side * shapeOf(p).x * headR * 0.38, headZ + headR * 0.12];
           const step = headR / 100;
           const cells = picture(parts, "front", [x - headR * 0.15, z - headR * 0.15, x + headR * 0.15, z + headR * 0.15], step).flat();
           const disc = Math.PI * (headR * 0.1) ** 2;
@@ -900,8 +902,8 @@ describe("round five: eyes, hair length, texture, hairline and the back of long 
         expect(contrast(cap?.tone as string, skin), label).toBeGreaterThanOrEqual(MIN_CONTRAST);
         const pos = cap?.geometry.getAttribute("position") as THREE.BufferAttribute;
         const shade = cap?.shade as Float32Array;
-        // The cap's front, over the forehead: the lowest points there are its rim.
-        const front = [...Array(pos.count).keys()].filter((i) => pos.getY(i) > headR * 0.55 && Math.abs(pos.getX(i)) < headR * 0.5);
+        // The cap's front, over the forehead (forward of 0.58 of the head's half depth): the lowest points there are its rim.
+        const front = [...Array(pos.count).keys()].filter((i) => pos.getY(i) > shapeOf(p).y * headR * 0.58 && Math.abs(pos.getX(i)) < headR * 0.5);
         const rim = Math.min(...front.map((i) => pos.getZ(i)));
         const near = front.filter((i) => pos.getZ(i) < rim + headR * 0.12);
         // Along the rim some vertices go well toward the tone; on straight hair, strands, so others stay near the hair's
@@ -1028,7 +1030,7 @@ describe("round six: coily and curly masses, temples, eyes on pale skin, waves, 
         const { p, headR, headZ } = standing({ skin: { hex: skin }, ...(eyes ? { eyes } : {}), hair: { length_cm: 3, texture: "straight", hex: "#653700" } });
         const label = `${eyes ? "green" : "no colour"} on ${skin}`;
         for (const side of [-1, 1]) {
-          const [x, z] = [side * headR * 0.32, headZ + headR * 0.12];
+          const [x, z] = [side * shapeOf(p).x * headR * 0.38, headZ + headR * 0.12];
           const step = headR / 100;
           const half = 20;
           const grid = picture(figureParts(p), "front", [x - half * step, z - half * step, x + half * step, z + half * step], step, true);
@@ -1093,13 +1095,15 @@ describe("round six: coily and curly masses, temples, eyes on pale skin, waves, 
         const cap = figureParts(p).find((x) => x.name === "cap");
         const pos = cap?.geometry.getAttribute("position") as THREE.BufferAttribute;
         const shade = cap?.shade as Float32Array;
-        // The cap's columns (its lines from crown to rim: one azimuth round its own axis, which leans back by CAP_LEAN)
-        // over the forehead, each from the rim up (its polar angle round that axis, largest first).
+        // The cap's columns (its lines from crown to rim: one azimuth round its own axis, which leans back by CAP_LEAN,
+        // before the cap is stretched to the head's shape) over the forehead, each from the rim up (its polar angle round
+        // that axis, largest first).
         const unturn = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 + CAP_LEAN, 0, 0)).invert();
+        const shape = shapeOf(p);
         const columns = new Map<number, Array<[number, number]>>();
         for (let i = 0; i < pos.count; i++) {
           if (pos.getY(i) < headR * 0.3 || Math.abs(pos.getX(i)) > headR * 0.7) continue;
-          const local = new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i) - headZ).applyQuaternion(unturn);
+          const local = new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i) - headZ).divide(shape).applyQuaternion(unturn);
           const key = Math.round(Math.atan2(local.x, local.z) * 100);
           columns.set(key, [...(columns.get(key) ?? []), [Math.acos(local.y / local.length()), shade[i]]]);
         }

@@ -762,18 +762,20 @@ export function figureParts(p: FigureParams): Part[] {
   // The head fills its frame: as wide and deep as it, in head radii (half its height).
   const headScale = headShape(f.head);
   out.push(named(ball(new THREE.Vector3(0, 0, headCentreZ), headR, c.skin, headScale, 14), "head"));
-  // Nose: which way the person faces.
-  out.push(placed(new THREE.ConeGeometry(headR * 0.13, headR * 0.3, 6), c.skin, new THREE.Vector3(0, headR * 0.98, headCentreZ - headR * 0.08), new THREE.Euler(0, 0, 0)));
-
   // The face's surface: how far forward (y) the head ellipsoid is at a point (x, z) on it, z from the head's centre.
   const faceY = (x: number, z: number) =>
     headR * headScale.y * Math.sqrt(Math.max(0, 1 - (x / (headR * headScale.x)) ** 2 - (z / (headR * headScale.z)) ** 2));
+  // Across the face, features are set by the head's half width (the head frame's), so they keep their places on a
+  // narrow head or a broad one.
+  const half = headR * headScale.x;
+  // Nose: which way the person faces, standing out of the face.
+  out.push(placed(new THREE.ConeGeometry(headR * 0.13, headR * 0.3, 6), c.skin, new THREE.Vector3(0, faceY(0, -headR * 0.08) + headR * 0.033, headCentreZ - headR * 0.08), new THREE.Euler(0, 0, 0)));
   // A face only for a described person; the plain figure of someone without appearance stays plain.
   if (p.described && !p.faceHidden) {
     const eyeR = headR * 0.1;
     const lidTone = contrast(c.skin, EYE_WHITE) < LIDDED_BELOW ? toneOff(c.skin, EYE_WHITE) : undefined;
     for (const side of [-1, 1]) {
-      const ex = side * headR * 0.32;
+      const ex = side * half * 0.38;
       const ez = headR * 0.12;
       // Seated in the head: the eye stands out of the face by less than half its radius. Its white, with the
       // iris in the eye's colour at its front: an eye in its colour alone vanished on skin of its own darkness.
@@ -781,7 +783,8 @@ export function figureParts(p: FigureParams): Part[] {
       // without one had no eyes in 3D, only brows.
       // Where the eye sits on the face, and which way the face looks there (the head ellipsoid's normal at the eye).
       const onFace = new THREE.Vector3(ex, faceY(ex, ez), headCentreZ + ez);
-      const outward = new THREE.Vector3(side * 0.47, 1, 0.12).normalize();
+      // The head ellipsoid's normal there, so the eye sits square on a narrow head as on a round one.
+      const outward = new THREE.Vector3(ex / headScale.x ** 2, onFace.y / headScale.y ** 2, ez / headScale.z ** 2).normalize();
       const turned = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), outward);
       // The white is a shallow dome on the face, round (twelve facets round it) and standing a third of its radius
       // proud; the iris or pupil a smaller dome on it, on a sphere just outside the white's. Balls of six facets read as
@@ -810,8 +813,8 @@ export function figureParts(p: FigureParams): Part[] {
         out.push(named({ geometry: lid, colour: lidTone }, "eyelid"));
       }
       // A brow over each eye, in the hair colour toned off the skin (`brow`), as in the portrait, following the face.
-      const inner = side * headR * 0.16;
-      const outer = side * headR * 0.48;
+      const inner = side * half * 0.19;
+      const outer = side * half * 0.57;
       const bz = headR * 0.285;
       const brow = c.brow;
       const browInner = new THREE.Vector3(inner, faceY(inner, bz), headCentreZ + bz);
@@ -820,7 +823,7 @@ export function figureParts(p: FigureParams): Part[] {
     }
     // The mouth: a shallow smile across the lower face, in the face ink.
     const mz = -headR * 0.45;
-    const corner = headR * 0.24;
+    const corner = half * 0.29;
     const middle = new THREE.Vector3(0, faceY(0, mz - headR * 0.04), headCentreZ + mz - headR * 0.04);
     for (const side of [-1, 1]) {
       const end = new THREE.Vector3(side * corner, faceY(corner, mz), headCentreZ + mz);
@@ -1597,7 +1600,7 @@ export function figureParts(p: FigureParams): Part[] {
       const top = -headR * 0.32;
       const middle = new THREE.Vector3(0, faceY(0, top) + headR * 0.02, headCentreZ + top);
       for (const side of [-1, 1]) {
-        const end = new THREE.Vector3(side * headR * 0.28, faceY(headR * 0.28, -headR * 0.43) + headR * 0.02, headCentreZ - headR * 0.43);
+        const end = new THREE.Vector3(side * half * 0.33, faceY(half * 0.33, -headR * 0.43) + headR * 0.02, headCentreZ - headR * 0.43);
         out.push(named(stroke(middle, end, headR * 0.06, fh), "moustache"));
       }
     }
@@ -1607,7 +1610,8 @@ export function figureParts(p: FigureParams): Part[] {
   // portrait. Freckles, a beauty mark and dimples are left to the portrait.
   const fi = c.faceInk;
   const eyeZ = headCentreZ + headR * 0.12;
-  const lensY = headR * 1.0;
+  // Just in front of the face's front.
+  const lensY = headR * (headScale.y + 0.05);
   const lensR = headR * 0.2;
   const rim = headR * 0.04;
   // The ellipsoid head's half width at height z: temples, straps and earrings end on its surface.
@@ -1615,7 +1619,7 @@ export function figureParts(p: FigureParams): Part[] {
   for (const feature of p.features) {
     if (feature === "glasses" || feature === "sunglasses") {
       for (const side of [-1, 1]) {
-        const lens = new THREE.Vector3(side * headR * 0.32, lensY, eyeZ);
+        const lens = new THREE.Vector3(side * half * 0.38, lensY, eyeZ);
         if (feature === "glasses") {
           // A torus lies across z; turn it to face forward (+y).
           out.push(placed(new THREE.TorusGeometry(lensR, rim, 4, 12), fi, lens, new THREE.Euler(Math.PI / 2, 0, 0)));
@@ -1625,12 +1629,12 @@ export function figureParts(p: FigureParams): Part[] {
         }
         // Temple: from the lens's outer edge back to above the ear.
         // A thin stroke, a few pixels wide like the brows: a fine capsule cost 140 triangles each.
-        out.push(stroke(new THREE.Vector3(side * (headR * 0.32 + lensR), lensY - rim, eyeZ), new THREE.Vector3(side * headSide(eyeZ), 0, eyeZ), rim * 0.8, fi));
+        out.push(stroke(new THREE.Vector3(side * (half * 0.38 + lensR), lensY - rim, eyeZ), new THREE.Vector3(side * headSide(eyeZ), 0, eyeZ), rim * 0.8, fi));
       }
-      out.push(stroke(new THREE.Vector3(-headR * 0.32 + lensR, lensY, eyeZ), new THREE.Vector3(headR * 0.32 - lensR, lensY, eyeZ), rim * 0.8, fi));
+      out.push(stroke(new THREE.Vector3(-half * 0.38 + lensR, lensY, eyeZ), new THREE.Vector3(half * 0.38 - lensR, lensY, eyeZ), rim * 0.8, fi));
     } else if (feature === "eyepatch") {
       // Over the left eye (-x, as the portrait draws it on the viewer's right), with a strap to above the right ear.
-      const patch = new THREE.Vector3(-headR * 0.32, lensY, eyeZ);
+      const patch = new THREE.Vector3(-half * 0.38, lensY, eyeZ);
       out.push(placed(new THREE.CylinderGeometry(lensR * 1.15, lensR * 1.15, rim * 1.5, 12), fi, patch));
       // The strap: a ring lying on the head, through the patch and up over the right temple, round the back.
       // Built on a unit sphere (where the head is round), then stretched to the head's half widths.
