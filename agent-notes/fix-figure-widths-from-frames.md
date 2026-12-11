@@ -5,6 +5,10 @@ When the MOO sends #2955:body_frames, every drawn width (trunk, waist, each limb
 
 ## State
 Widths drawn from frames; fixtures recaptured live. Round 2: shield, hair wall and wavy crown pass; "nothing shows through from behind" fails on 2 single pixels after the cap-thickness fix (see end). Not pushed.
+Round 2 result sent to the lead 2026-12-11: touched files 245/246, tsc and biome clean; asked the lead to choose (a) keep the cap thickness and keep working the 2 pixels (curly 30 az 140 el 0; coily 50 az 160 el 30) or (b) another direction. Temporary baseline worktree rcf-base removed. Open for the game: worn parts written in limb units shrink with the thinner de Leva limbs (a shield 29% smaller).
+
+## Next step
+Wait for the lead's choice on the 2 pixels.
 
 ## Findings
 - npm ci: first run failed (see below).
