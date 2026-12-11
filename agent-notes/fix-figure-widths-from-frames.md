@@ -4,7 +4,7 @@
 When the MOO sends #2955:body_frames, every drawn width (trunk, waist, each limb segment, hands, feet, neck, head) comes from that frame's size. Delete the client's duplicated proportion constants on that path. Update mooFrames.fixture.ts to the MOO's de Leva 1996 frames. Tests assert drawn widths equal sent frame sizes. No push/PR (lead does).
 
 ## State
-Sample JSON regenerated from live MOO; client code next.
+Widths drawn from frames; fixtures recaptured live; 3 tests still failing (see end). Not pushed.
 
 ## Findings
 - npm ci: first run failed (see below).
@@ -28,3 +28,11 @@ Sample JSON regenerated from live MOO; client code next.
 - Long hair's front-edge turn 0.3 -> 0.34 rad (figureMesh.ts ~:1270); the cheek-reach test now measures forward reach in the head's half depth (shapeOf(p).y), not absolute head radii: with turn 0.34-0.36 and the old absolute threshold it still failed (0.178-0.187 < 0.2) because forward distances shrink with the shallower real head. This is a unit change in a test; flagged for the lead.
 - Tried measuring hair angles on the head ellipsoid (atan2(x/hs.x, -y/hs.y)) for fallTopAt/towardBack/capRimZ: 5 failures instead of 3, reverted.
 - Still failing, marginal: temple "wall" (1-2 pixels, coily/curly 30-75 cm at az -40/-25/25 el 15) and wavy 30 cm crown outline mean 0.03402 vs < 0.034 (both pass with the old cap; caused by the cap now being the exact head ellipsoid). Not loosened.
+- Tests rewritten off the deleted fields: figure.test (build widths, crown heights and the character key read the MOO frames via framedParams), bodyPlan.test (shark head's own build widens its frames), vocabulary.test (each build's frames differ; long beard lies past half the torso frame's depth), bodyFrames.test (limb ends use each segment's radius). New bodyFrames.test case: every segment drawn as wide/deep as its sent frame (hips, torso, neck, hands, feet, upper arm, forearm, thigh, shin, head), four builds.
+- bodyFrames.wire.sample.json is Claude #13505's own body form (1.83 m, average, black 8 cm hair) as `$gmcp_room:layout_form_parts(me, me, me:dimensions())` gives it in each posture (found by matching its appearance live). It still holds the old frames; recapturing it live (29 KB of JSON).
+- bodyFrames.wire.sample.json recaptured live 2026-12-11 from #13505 in each posture (pos set and restored to 0 in the same eval; 16 frame parts, 5 decimals, as before). bodyFrames.test passes.
+- bodyPlanMesh.test werewolf: the thigh's lowest point was checked against 0.25 H; with the MOO's real thigh (0.168 m x 1.3 limbs) it is 0.503 < 0.525 though the knee frame is still above 0.28 H. Now asserts the thigh bottom is the knee less half the thigh frame's width.
+- roomScene.test seated crown: dropped the hard-coded 1.8 * (1 - 0.47 + 0.26) = 1.422 (a third copy of legShare); it asserts the head frame's end (`top`).
+- roomScene.worn.test "turns a forearm's shield over the arm, face up" fails (face.z 0.616 < 0.7) at the data-only commit too (checked in a temporary worktree at that commit, removed after): caused by the MOO's new frames (arms now hang straight), not by the widths. Not loosened; for the lead.
+- docs/room-layout.md: the figure's widths are the frames' sizes (new paragraph), build line says widths come through the frames. mooFrames.fixture.ts doc: read date and method.
+- Pre-commit lint (staged files) failed on four existing `render(<svg>...)` calls in bodyPlan.test.tsx (noSvgWithoutTitle); marked those test SVGs aria-hidden. A scratch debug test (src/__scratch/debug.test.ts) had slipped into an earlier commit; deleted in this one.

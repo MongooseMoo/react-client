@@ -2,6 +2,7 @@ import { framedParams } from "../map/mooFrames.fixture";
 import { render } from "@testing-library/react";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { type BodyFrames, frameEnd } from "../map/bodyFrames";
 import { figureGeometry, figureParts } from "../map/figureMesh";
 import AvatarPortrait from "./portrait";
 import { GAME_BEARD_LENGTHS, GAME_HAIR_LENGTHS, GAME_HAIR_STYLE_MIN_CM, GAME_PALETTE, GAME_VOCABULARY, type VocabularyField, VOCABULARY_BASE, withValue } from "./vocabulary.fixture";
@@ -67,10 +68,8 @@ describe("the game's vocabulary", () => {
   }
 
   it("gives the 3D figure every build, texture and facial hair kind, and the features big enough to see", () => {
-    const shape = (build: string) => {
-      const p = params(withValue("build", build));
-      return JSON.stringify([p.shoulderHalf, p.waistHalf, p.hipHalf, p.limbRadius]);
-    };
+    // Each build's widths: the frames the MOO sends for it.
+    const shape = (build: string) => JSON.stringify(Object.values(params(withValue("build", build)).frames as BodyFrames).map((f) => f.size.toArray()));
     expect(new Set(GAME_VOCABULARY.build.map(shape)).size).toBe(GAME_VOCABULARY.build.length);
     for (const texture of GAME_VOCABULARY["hair.texture"]) expect(params(withValue("hair.texture", texture)).hairTexture).toBe(texture);
     for (const kind of GAME_VOCABULARY["facial_hair.kind"]) expect(params(withValue("facial_hair.kind", kind)).facialHair).toBe(kind);
@@ -219,9 +218,10 @@ describe("beard length", () => {
   it("lays a long beard over the chest, not through it", () => {
     for (const build of ["thin", "average", "muscular"]) {
       const p = params({ ...beard(40), build });
-      const neckBase = p.height - p.headHeight - 0.045 * p.height;
-      // The torso is widest at its top, reaching 0.92 x 0.55 of the shoulder half width forward.
-      const chest = p.shoulderHalf * 0.92 * 0.55;
+      const torso = (p.frames as BodyFrames).torso;
+      const neckBase = frameEnd(torso).z;
+      // The torso reaches half its frame's depth forward.
+      const chest = torso.size.y / 2;
       for (const part of figureParts(p).filter((x) => x.name === "beard")) {
         const positions = part.geometry.getAttribute("position");
         for (let i = 0; i < positions.count; i++) {

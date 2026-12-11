@@ -1,7 +1,9 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import type { BodyFrames } from "../map/bodyFrames";
 import { planParts } from "../map/bodyPlanMesh";
+import { framedParams } from "../map/mooFrames.fixture";
 import { BODY_PLANS, HUMAN_PLAN, resolvePlan } from "./bodyPlan";
 import { GAME_LOOKS, PLAN_CHARACTERS, TAXON_FORMS } from "./bodyPlans.fixture";
 import { TEST_CHARACTERS } from "./characters.fixture";
@@ -93,7 +95,7 @@ describe("body plans: figure parameters", () => {
       const spec = p.plan.kind === "animal" ? p.plan : undefined;
       const marks = new Set([spec?.eyes, spec?.beak, spec?.feet, INK_DARK, PORTRAIT_BACKDROP, p.colours.ink, "none"]);
       const threeD = planParts(p).map((x) => x.colour).filter((c) => !marks.has(c));
-      const { container, unmount } = render(<svg>{portraitElements(form(plan, look))}</svg>);
+      const { container, unmount } = render(<svg aria-hidden="true">{portraitElements(form(plan, look))}</svg>);
       const portrait = [...container.querySelectorAll("[fill]")].map((e) => e.getAttribute("fill") ?? "").filter((c) => !marks.has(c));
       unmount();
       for (const c of [...threeD, ...portrait]) expect(isToneOf(c, main), `${plan}: ${c}`).toBe(true);
@@ -104,7 +106,7 @@ describe("body plans: figure parameters", () => {
     for (const appearance of [form("song bird"), form("song bird", GAME_LOOKS["song bird"])]) {
       const p = figureParams(appearance, { height: 0.3, footprint: { width: 0.1, depth: 0.2 } });
       const breast3d = planParts(p).find((x) => x.name === "breast")?.colour;
-      const { container, unmount } = render(<svg>{portraitElements(appearance)}</svg>);
+      const { container, unmount } = render(<svg aria-hidden="true">{portraitElements(appearance)}</svg>);
       const breast = container.querySelector(".avatar-breast")?.getAttribute("fill");
       unmount();
       expect(breast).toBe(breast3d);
@@ -152,14 +154,17 @@ describe("body plans: figure parameters", () => {
   });
 
   it("draws the shark head's human body from the person's own skin, build and garments, and only its head from the form", () => {
-    const p = figureParams(PLAN_CHARACTERS.find((ch) => ch.name === "shark head, game look")?.appearance, { height: 1.85 });
+    const appearance = PLAN_CHARACTERS.find((ch) => ch.name === "shark head, game look")?.appearance as Record<string, unknown>;
+    const p = figureParams(appearance, { height: 1.85 });
     expect(p.colours.skin).toBe("#3a312a");
     expect(p.colours.neck).toBe("#3a312a");
     expect(p.colours.torso).toBe("#e8c547");
     expect(p.colours.head).toBe("#9a9893");
     expect(p.colours.eyes).toBe("#3a2412");
     expect(p.build).toBe("muscular");
-    expect(p.shoulderHalf).toBeCloseTo(0.2 * (1.85 / 1.75) * 1.25, 5);
+    // Its widths are the frames the MOO sends for the person's own build.
+    const torso = (build: string) => (framedParams({ ...appearance, build }, { height: 1.85 }).frames as BodyFrames).torso.size.x;
+    expect(torso("muscular")).toBeGreaterThan(torso("average"));
     expect(p.hair).toBe("none");
     // Other plans ignore a record build.
     expect(figureParams(form("zombie", { build: "muscular" }), { height: 1.75 }).build).toBe("average");
@@ -213,7 +218,7 @@ describe("body plans: portraits", () => {
 
   it("draws animals with their own parts and an unknown plan as a plain silhouette", () => {
     const classes = (appearance: unknown) => {
-      const { container, unmount } = render(<svg>{portraitElements(appearance)}</svg>);
+      const { container, unmount } = render(<svg aria-hidden="true">{portraitElements(appearance)}</svg>);
       const found = [...container.querySelectorAll("[class]")].map((e) => e.getAttribute("class"));
       unmount();
       return found;
@@ -228,7 +233,7 @@ describe("body plans: portraits", () => {
 
   it("draws the shark-headed person's shoulders and neck by their own build", () => {
     const shoulders = (build: string) => {
-      const { container, unmount } = render(<svg>{portraitElements(form("human with a transfigured shark head", { build }))}</svg>);
+      const { container, unmount } = render(<svg aria-hidden="true">{portraitElements(form("human with a transfigured shark head", { build }))}</svg>);
       const d = container.querySelector(".avatar-garment")?.getAttribute("d");
       const neck = container.querySelector(".avatar-neck")?.getAttribute("width");
       unmount();

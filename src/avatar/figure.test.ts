@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { BodyFrames } from "../map/bodyFrames";
+import { framedParams } from "../map/mooFrames.fixture";
 import { suppliedHexes, TEST_CHARACTERS } from "./characters.fixture";
 import { colourHex, contrast, hexOrUndefined, INK_DARK, INK_LIGHT, inkFor, MIN_CONTRAST } from "./colour";
 import {
@@ -16,6 +18,10 @@ import {
 
 const BASE = "#4ade80";
 const params = (appearance: unknown, height = 1.75) => figureParams(appearance, { height, base: BASE });
+/** `params` with the body frames the MOO sends for that figure. */
+const framed = (appearance: unknown, height = 1.75) => framedParams(appearance, { height, base: BASE });
+/** Each frame's width, depth and length, metres: what the figure draws its widths from. */
+const frameSizes = (p: ReturnType<typeof params>) => Object.values(p.frames as BodyFrames).map((f) => f.size.toArray());
 
 describe("colour", () => {
   it("accepts only #rrggbb", () => {
@@ -108,7 +114,9 @@ describe("figureParams branches", () => {
     for (const build of Object.keys(BUILDS)) expect(params({ build }).build).toBe(build);
     expect(params({ build: "Muscular" }).build).toBe("average");
     expect(params({ build: "gelatinous" }).build).toBe("average");
-    expect(params({ build: "muscular" }).shoulderHalf).toBeGreaterThan(params({ build: "thin" }).shoulderHalf);
+    // Its widths are the frames the MOO sends for it.
+    const torso = (build: string) => (framed({ build }).frames as BodyFrames).torso.size.x;
+    expect(torso("muscular")).toBeGreaterThan(torso("thin"));
   });
 
   it("sorts hair by length and bulks it by texture", () => {
@@ -204,11 +212,11 @@ describe("figureParams branches", () => {
     expect(params({ face_hidden: true, features: ["glasses"] }).features).toEqual([]);
   });
 
-  it("lowers the crown for sitting and reclining", () => {
-    const standing = params({}, 1.8);
-    const sitting = params({ posture: "sitting" }, 1.8);
-    const reclining = params({ posture: "reclining" }, 1.8);
-    expect(standing.top).toBe(1.8);
+  it("lowers the crown for sitting and reclining, where the head frame the MOO sends is", () => {
+    const standing = framed({}, 1.8);
+    const sitting = framed({ posture: "sitting" }, 1.8);
+    const reclining = framed({ posture: "reclining" }, 1.8);
+    expect(standing.top).toBeCloseTo(1.8, 6);
     expect(sitting.top).toBeLessThan(standing.top);
     expect(sitting.top).toBeGreaterThan(1);
     expect(reclining.top).toBeLessThan(0.5);
@@ -289,8 +297,9 @@ describe("the test characters", () => {
   });
 
   it("(b) characters differing in height, build or hair differ in figure parameters", () => {
-    const key = (p: ReturnType<typeof params>) =>
-      JSON.stringify([p.height, p.shoulderHalf, p.waistHalf, p.hipHalf, p.limbRadius, p.hair, p.hairVolume, p.colours.hair]);
+    // The widths as drawn: the frames the MOO sends for each character.
+    const key = (p: ReturnType<typeof params>, ch: (typeof all)[number]["ch"]) =>
+      JSON.stringify([p.height, frameSizes(framed(ch.appearance, ch.height)), p.hair, p.hairVolume, p.colours.hair]);
     for (let i = 0; i < all.length; i++) {
       for (let j = i + 1; j < all.length; j++) {
         const a = all[i];
@@ -299,7 +308,7 @@ describe("the test characters", () => {
           a.ch.height !== b.ch.height ||
           a.ch.appearance.build !== b.ch.appearance.build ||
           JSON.stringify(a.ch.appearance.hair) !== JSON.stringify(b.ch.appearance.hair);
-        if (differ) expect(key(a.p), `${a.ch.name} vs ${b.ch.name}`).not.toBe(key(b.p));
+        if (differ) expect(key(a.p, a.ch), `${a.ch.name} vs ${b.ch.name}`).not.toBe(key(b.p, b.ch));
       }
     }
   });
