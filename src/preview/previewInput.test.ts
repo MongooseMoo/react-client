@@ -66,7 +66,7 @@ describe("the decoder's reasons", () => {
       [{ ...base, shape: "extrude", outline: [[0, 0], [1, 0], [1, 1], [0.5, 0], [0, 1]] }, /"outline" crosses or touches itself/],
       [{ ...base, shape: "extrude", outline: [[0, 0], [1, 0], [0.5, 1]], bevel: [0.01, 0.15] }, /depth at most half the height \(0.1\)/],
       [{ ...base, shape: "sweep", path: [[0, 0.5, 0.5], [1, 0.5, 0.5]], radius: [0.02] }, /one positive number of metres per path point \(2\)/],
-      [{ ...base, shape: "sweep", path: [[0, 0.5, 0.5], [1, 0.5, 0.5]], radius: [0.02, 0.02], wall: [0.01, 0.01, 0.01] }, /solid: it takes no "wall"/],
+      [{ ...base, shape: "sweep", path: [[0, 0.5, 0.5], [1, 0.5, 0.5]], radius: [0.02, 0.02], wall: [0.02, 0.02, 0.02] }, /a sweep's "wall" \(its thinnest, 0.02\) must be more than 0 and less than its smallest radius \(0.02\)/],
       [{ ...base, shape: "loft", sections: [{ z: 0, outline: square }, { z: 1, outline: square.slice(0, 3) }] }, /section 1 has 3 points; every section must have 4/],
       [{ ...base, shape: "loft", sections: [{ z: 0.5, outline: square }, { z: 0.5, outline: square }] }, /section 1's z \(0.5\) must be above section 0's \(0.5\)/],
       [{ ...base, shape: "loft", sections: [{ z: 0, outline: square }, { z: 1, outline: [...square].reverse() }] }, /section 1's outline runs clockwise/],
