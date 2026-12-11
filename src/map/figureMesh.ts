@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { contrast, INK_DARK, overlayHex, toneOff } from "../avatar/colour";
 import { type Ears, type FigureParams, HANGS_LOOSE, type HairTexture, HORN_TONE, type Seam, STUBBLE_OPACITY } from "../avatar/figure";
-import { type BodyFrames, frameEnd, reclineMatrix } from "./bodyFrames";
+import { type BodyFrame, type BodyFrames, frameEnd, frameMatrix, reclineMatrix } from "./bodyFrames";
 import { placeholderParts, planParts } from "./bodyPlanMesh";
 
 /**
@@ -78,6 +78,8 @@ const WAVY_FALL_CLOSE = 1.45;
  */
 const SIDE_RAISE = 0.15;
 const SIDE_REACH = 1.8;
+/** How far inside the cap's drawn surface a fall's top edge lies, in head radii, so the cap's outline covers it. */
+const TOP_INSET = 0.005;
 /**
  * Raises the surface of a hair part outward from `centre(vertex)`, never inward, so the
  * texture shows: wavy hair in ripples across its fall, curly in bumps, coily in small
@@ -423,13 +425,13 @@ export function limb(a: THREE.Vector3, b: THREE.Vector3, radius: number, colour:
 
 /**
  * A straight limb from `a` to `b` bent at `joint` on the line between them, drawn as two parts (`names`, the upper
- * then the lower): together the same capsule `limb(a, b)` draws, each half a tube rounded at its outer end and open at
- * the joint, where the other half goes on. Two whole capsules cost 400 more triangles a figure, and their caps at the
+ * then the lower), each `radii` thick in turn (each segment's own frame): together the capsule `limb(a, b)` draws, each
+ * half a tube rounded at its outer end and open at the joint, where the other half goes on. Two whole capsules cost 400 more triangles a figure, and their caps at the
  * joint are inside the other half anyway.
  */
-export function jointedLimb(a: THREE.Vector3, joint: THREE.Vector3, b: THREE.Vector3, radius: number, colour: string, names: [string, string], fine = true): Part[] {
+export function jointedLimb(a: THREE.Vector3, joint: THREE.Vector3, b: THREE.Vector3, radii: [number, number], colour: string, names: [string, string], fine = true): Part[] {
   const caps = fine ? 2 : 1;
-  const half = (end: THREE.Vector3, name: string): Part => {
+  const half = (end: THREE.Vector3, name: string, radius: number): Part => {
     const length = joint.distanceTo(end);
     // Up from the joint: the tube, then the rounded end, a quarter circle in `caps` steps.
     const outline = [new THREE.Vector2(radius, 0), new THREE.Vector2(radius, length)];
@@ -442,7 +444,7 @@ export function jointedLimb(a: THREE.Vector3, joint: THREE.Vector3, b: THREE.Vec
     geometry.applyMatrix4(new THREE.Matrix4().compose(joint, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction), new THREE.Vector3(1, 1, 1)));
     return named({ geometry, colour }, name);
   };
-  return [half(a, names[0]), half(b, names[1])];
+  return [half(a, names[0], radii[0]), half(b, names[1], radii[1])];
 }
 
 /** An upright cylinder (along z) from z0 to z1, its depth (y) squashed by `depth`. */
@@ -450,6 +452,29 @@ export function trunk(z0: number, z1: number, rBottom: number, rTop: number, dep
   const geometry = new THREE.CylinderGeometry(rTop, rBottom, Math.max(0.001, z1 - z0), sides);
   return placed(geometry, colour, new THREE.Vector3(0, y, (z0 + z1) / 2), new THREE.Euler(Math.PI / 2, 0, 0), new THREE.Vector3(1, 1, depth));
 }
+
+/**
+ * A body segment filling its frame (bodyFrames.ts): an upright cylinder from the frame's lower end to its upper one,
+ * as wide (x) and deep (y) as the frame, along the frame's own axes. `out` widens it (a seam band just outside it).
+ */
+export function segment(f: BodyFrame, colour: string, sides = RADIAL * 2, out = 1): Part {
+  const geometry = new THREE.CylinderGeometry(0.5 * out, 0.5 * out, 1, sides);
+  geometry.rotateX(Math.PI / 2);
+  geometry.translate(0, 0, 0.5);
+  geometry.applyMatrix4(frameMatrix(f));
+  return { geometry, colour };
+}
+
+/** An ellipsoid filling a body segment's frame (a hand, a paw): its half widths the frame's, along its axes. */
+export function segmentBall(f: BodyFrame, colour: string, segments = RADIAL): Part {
+  const geometry = new THREE.SphereGeometry(0.5, segments, Math.max(4, segments - 2));
+  geometry.translate(0, 0, 0.5);
+  geometry.applyMatrix4(frameMatrix(f));
+  return { geometry, colour };
+}
+
+/** The head ellipsoid's half widths across (x), front to back (y) and up (z), in head radii (half the head frame's length): the head frame's. */
+export const headShape = (head: BodyFrame): THREE.Vector3 => new THREE.Vector3(head.size.x / head.size.z, head.size.y / head.size.z, 1);
 
 export function ball(at: THREE.Vector3, radius: number, colour: string, scale?: THREE.Vector3, segments = RADIAL): Part {
   return placed(new THREE.SphereGeometry(radius, segments, Math.max(4, segments - 2)), colour, at, undefined, scale);
@@ -683,7 +708,6 @@ export function figureParts(p: FigureParams): Part[] {
   const neckBase = frameEnd(f.torso).z;
   const headR = f.head.size.z / 2;
   const headCentreZ = f.head.origin.z + headR;
-  const legR = f.left_thigh.size.x / 2;
   const ankleZ = f.left_foot.size.z;
   const outlined = new Set<Seam>(p.outlined);
 
@@ -693,59 +717,67 @@ export function figureParts(p: FigureParams): Part[] {
     const shin = f[`${name}_shin`];
     const foot = f[`${name}_foot`];
     const x = foot.origin.x;
+    // Each segment as thick as its frame.
+    const legR = thigh.size.x / 2;
+    const shinR = shin.size.x / 2;
     if (sitting) {
       out.push(named(limb(frameEnd(thigh), thigh.origin, legR, c.legs), "thigh"));
-      out.push(named(limb(thigh.origin, shin.origin, shin.size.x / 2, c.legs), "shin"));
+      out.push(named(limb(thigh.origin, shin.origin, shinR, c.legs), "shin"));
     } else {
-      out.push(...jointedLimb(frameEnd(thigh).addScaledVector(thigh.z, -legR * 0.5), thigh.origin, shin.origin, legR, c.legs, ["thigh", "shin"]));
+      out.push(...jointedLimb(frameEnd(thigh).addScaledVector(thigh.z, -legR * 0.5), thigh.origin, shin.origin, [legR, shinR], c.legs, ["thigh", "shin"]));
     }
-    out.push(block(new THREE.Vector3(x, foot.origin.y, ankleZ / 2), foot.size.clone(), c.feet));
-    if (outlined.has("ankles")) out.push(named(band(x, shin.origin.y, ankleZ + 0.02 * s, legR * BAND_OUT, 1, c.ink), "band"));
+    out.push(named(block(new THREE.Vector3(x, foot.origin.y, ankleZ / 2), foot.size.clone(), c.feet), "foot"));
+    if (outlined.has("ankles")) out.push(named(band(x, shin.origin.y, ankleZ + 0.02 * s, shinR * BAND_OUT, 1, c.ink), "band"));
     // Just below the hips' lower edge, where the legs come out, so it shows.
     if (outlined.has("hips")) out.push(named(band(x, sitting ? 0.06 * s : 0, f.waist.origin.z - BAND_HEIGHT, legR * BAND_OUT, 1, c.ink), "band"));
   }
 
-  // Hips, torso, shoulders.
+  // Hips (the waist frame), torso and the shoulders: a bar between the shoulder joints (the upper arms' upper ends), as
+  // thick as the upper arms, rounding the torso's top into them.
   const waistZ = f.torso.origin.z;
-  out.push(trunk(f.waist.origin.z, waistZ, p.hipHalf, p.waistHalf, 0.62, c.hips));
-  out.push(trunk(waistZ, neckBase, p.waistHalf, p.shoulderHalf * 0.92, 0.55, c.torso));
+  out.push(named(segment(f.waist, c.hips), "hips"));
+  out.push(named(segment(f.torso, c.torso), "torso"));
   const shoulderZ = frameEnd(f.left_upper_arm).z;
-  out.push(limb(new THREE.Vector3(-p.shoulderHalf * 0.9, 0, shoulderZ), new THREE.Vector3(p.shoulderHalf * 0.9, 0, shoulderZ), p.limbRadius * 1.35, c.torso));
-  if (outlined.has("waist")) out.push(named(band(0, 0, waistZ, p.waistHalf * BAND_OUT, 0.62, c.ink), "band"));
+  const shoulderR = f.left_upper_arm.size.x / 2;
+  out.push(named(limb(frameEnd(f.right_upper_arm), frameEnd(f.left_upper_arm), shoulderR, c.torso), "shoulders"));
+  if (outlined.has("waist")) out.push(named(band(0, 0, waistZ, (f.waist.size.x / 2) * BAND_OUT, f.waist.size.y / f.waist.size.x, c.ink), "band"));
 
-  // Arms and hands, hanging a little away from the body, bent at the elbow (the arm's middle).
+  // Arms and hands, hanging from the shoulders, bent at the elbow; each segment as thick as its frame, the hand filling its own.
   for (const name of ["left", "right"] as const) {
     const upper = f[`${name}_upper_arm`];
     const fore = f[`${name}_forearm`];
     const hand = f[`${name}_hand`];
     const wrist = fore.origin;
-    out.push(...jointedLimb(frameEnd(upper), upper.origin, wrist, p.limbRadius, c.arms, ["upper arm", "forearm"]));
+    out.push(...jointedLimb(frameEnd(upper), upper.origin, wrist, [upper.size.x / 2, fore.size.x / 2], c.arms, ["upper arm", "forearm"]));
     // Eight facets round: ten cost 120 more triangles for two hands a few pixels across, which the long falls' coils need.
-    out.push(ball(hand.origin.clone().addScaledVector(hand.z, p.limbRadius * 1.25), p.limbRadius * 1.25, c.hands, undefined, 8));
-    if (outlined.has("wrists")) out.push(named(band(wrist.x, wrist.y, wrist.z, p.limbRadius * BAND_OUT, 1, c.ink), "band"));
+    out.push(named(segmentBall(hand, c.hands, 8), "hand"));
+    if (outlined.has("wrists")) out.push(named(band(wrist.x, wrist.y, wrist.z, (fore.size.x / 2) * BAND_OUT, 1, c.ink), "band"));
   }
 
   // Neck and head.
   const neckR = f.neck.size.x / 2;
-  out.push(trunk(f.neck.origin.z, frameEnd(f.neck).z, neckR, neckR, 1, c.neck));
-  // Just above the torso's top and the shoulder bar (which rises 0.15 limb radii over the neck's base), so it shows.
-  const collarZ = neckBase + p.limbRadius * 0.15 + BAND_HEIGHT;
+  out.push(named(segment(f.neck, c.neck), "neck"));
+  // Just above the torso's top and the shoulder bar, so it shows.
+  const collarZ = Math.max(neckBase, shoulderZ + shoulderR) + BAND_HEIGHT;
   // In the clothing's tone off the neck (`collarEdge`): in the ink, a dark neck over dark clothing wore a white ring.
   if (outlined.has("neck")) out.push(named(band(0, 0, collarZ, neckR * BAND_OUT, 1, c.collarEdge), "band"));
-  const headScale = new THREE.Vector3(0.84, 0.95, 1);
-  out.push(ball(new THREE.Vector3(0, 0, headCentreZ), headR, c.skin, headScale, 14));
-  // Nose: which way the person faces.
-  out.push(placed(new THREE.ConeGeometry(headR * 0.13, headR * 0.3, 6), c.skin, new THREE.Vector3(0, headR * 0.98, headCentreZ - headR * 0.08), new THREE.Euler(0, 0, 0)));
-
+  // The head fills its frame: as wide and deep as it, in head radii (half its height).
+  const headScale = headShape(f.head);
+  out.push(named(ball(new THREE.Vector3(0, 0, headCentreZ), headR, c.skin, headScale, 14), "head"));
   // The face's surface: how far forward (y) the head ellipsoid is at a point (x, z) on it, z from the head's centre.
   const faceY = (x: number, z: number) =>
     headR * headScale.y * Math.sqrt(Math.max(0, 1 - (x / (headR * headScale.x)) ** 2 - (z / (headR * headScale.z)) ** 2));
+  // Across the face, features are set by the head's half width (the head frame's), so they keep their places on a
+  // narrow head or a broad one.
+  const half = headR * headScale.x;
+  // Nose: which way the person faces, standing out of the face.
+  out.push(placed(new THREE.ConeGeometry(headR * 0.13, headR * 0.3, 6), c.skin, new THREE.Vector3(0, faceY(0, -headR * 0.08) + headR * 0.033, headCentreZ - headR * 0.08), new THREE.Euler(0, 0, 0)));
   // A face only for a described person; the plain figure of someone without appearance stays plain.
   if (p.described && !p.faceHidden) {
     const eyeR = headR * 0.1;
     const lidTone = contrast(c.skin, EYE_WHITE) < LIDDED_BELOW ? toneOff(c.skin, EYE_WHITE) : undefined;
     for (const side of [-1, 1]) {
-      const ex = side * headR * 0.32;
+      const ex = side * half * 0.38;
       const ez = headR * 0.12;
       // Seated in the head: the eye stands out of the face by less than half its radius. Its white, with the
       // iris in the eye's colour at its front: an eye in its colour alone vanished on skin of its own darkness.
@@ -753,7 +785,8 @@ export function figureParts(p: FigureParams): Part[] {
       // without one had no eyes in 3D, only brows.
       // Where the eye sits on the face, and which way the face looks there (the head ellipsoid's normal at the eye).
       const onFace = new THREE.Vector3(ex, faceY(ex, ez), headCentreZ + ez);
-      const outward = new THREE.Vector3(side * 0.47, 1, 0.12).normalize();
+      // The head ellipsoid's normal there, so the eye sits square on a narrow head as on a round one.
+      const outward = new THREE.Vector3(ex / headScale.x ** 2, onFace.y / headScale.y ** 2, ez / headScale.z ** 2).normalize();
       const turned = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), outward);
       // The white is a shallow dome on the face, round (twelve facets round it) and standing a third of its radius
       // proud; the iris or pupil a smaller dome on it, on a sphere just outside the white's. Balls of six facets read as
@@ -782,8 +815,8 @@ export function figureParts(p: FigureParams): Part[] {
         out.push(named({ geometry: lid, colour: lidTone }, "eyelid"));
       }
       // A brow over each eye, in the hair colour toned off the skin (`brow`), as in the portrait, following the face.
-      const inner = side * headR * 0.16;
-      const outer = side * headR * 0.48;
+      const inner = side * half * 0.19;
+      const outer = side * half * 0.57;
       const bz = headR * 0.285;
       const brow = c.brow;
       const browInner = new THREE.Vector3(inner, faceY(inner, bz), headCentreZ + bz);
@@ -792,7 +825,7 @@ export function figureParts(p: FigureParams): Part[] {
     }
     // The mouth: a shallow smile across the lower face, in the face ink.
     const mz = -headR * 0.45;
-    const corner = headR * 0.24;
+    const corner = half * 0.29;
     const middle = new THREE.Vector3(0, faceY(0, mz - headR * 0.04), headCentreZ + mz - headR * 0.04);
     for (const side of [-1, 1]) {
       const end = new THREE.Vector3(side * corner, faceY(corner, mz), headCentreZ + mz);
@@ -928,16 +961,15 @@ export function figureParts(p: FigureParams): Part[] {
     const capAt = new THREE.Vector3(0, 0, headCentreZ);
     // Brushed hair's cap sits as high, its fringe sweeping lower across the forehead from the parting.
     const capTurn = new THREE.Euler(Math.PI / 2 + CAP_LEAN + (style === "swept_back" || style === "brushed" ? 0.3 : 0), 0, 0);
-    // The cap's own depth axis, once turned, points down and back; it takes the head's extent along that direction,
-    // so a cap leaning far enough back to clear the brows still covers the head behind.
-    const depth = new THREE.Vector3(0, 0, 1).applyEuler(capTurn);
-    const depthExtent = 1 / Math.hypot(depth.x / headScale.x, depth.y / headScale.y, depth.z / headScale.z);
-    const capScale = new THREE.Vector3(headScale.x * v, v, depthExtent * v);
-    const unturn = new THREE.Quaternion().setFromEuler(capTurn).invert();
-    onCap = (d) => {
-      const local = d.clone().applyQuaternion(unturn);
-      return d.clone().multiplyScalar((headR / Math.hypot(local.x / capScale.x, local.y / capScale.y, local.z / capScale.z)) * bulge(d));
-    };
+    // The cap is the head's own ellipsoid with the hair's bulk on it, `v - 1` head radii thick all round, the sphere's
+    // segment turned before it is stretched, so it covers the head behind. (Its bulk as a share of each half width
+    // instead left the hair a third thinner at the sides than at the back on a narrow head, and the falling hair's top
+    // stood off the thin cap there, the wall showing between them at the temples from a little to one side.)
+    const capMatrix = new THREE.Matrix4().makeScale(headScale.x + v - 1, headScale.y + v - 1, headScale.z + v - 1).multiply(new THREE.Matrix4().makeRotationFromEuler(capTurn));
+    const capInverse = capMatrix.clone().invert();
+    /** A direction from the cap's centre in the unturned, unstretched sphere's terms (its length 1 on a sphere of radius 1 head radius). */
+    const toCap = (q: THREE.Vector3) => q.clone().applyMatrix4(capInverse);
+    onCap = (d) => d.clone().multiplyScalar((headR / toCap(d).length()) * bulge(d));
     /** Each vertex of a part placed round the cap moved out by the cap's bulge in its direction. */
     const bulged = (g: THREE.BufferGeometry) => {
       if (crownV === v) return;
@@ -958,7 +990,8 @@ export function figureParts(p: FigureParams): Part[] {
       return smooth((d.z / d.length() - 0.05) / 0.45);
     };
     const capColour = shaved ? overlayHex(c.skin, c.head, STUBBLE_OPACITY) : c.head;
-    const capPart = named(placed(cap, capColour, capAt, capTurn, capScale), "cap");
+    cap.applyMatrix4(capMatrix);
+    const capPart = named(placed(cap, capColour, capAt), "cap");
     bulged(capPart.geometry);
     // The cap's last rows come in to lie on the head (`tuck`, 0 over the crown to 1 at the rim), so the hairline meets
     // the scalp. Standing out at its rim by the hair's bulk (a third of the head's size for coils), the cap's open
@@ -967,7 +1000,7 @@ export function figureParts(p: FigureParams): Part[] {
     // tuck and texture all leave as it is.
     /** How far from the cap's crown (0) to its rim (1) a point is: its polar angle in the unturned cap over the cap's reach. */
     const rimward = (at: THREE.Vector3) => {
-      const local = at.clone().sub(capAt).applyQuaternion(unturn).divide(capScale);
+      const local = toCap(at.clone().sub(capAt));
       return Math.acos(Math.max(-1, Math.min(1, local.y / (local.length() || 1)))) / capReach;
     };
     const tuckAt = (at: THREE.Vector3) => (p.headCovered ? 0 : smooth((rimward(at) - 0.6) / 0.4));
@@ -1011,22 +1044,19 @@ export function figureParts(p: FigureParams): Part[] {
     // horizontal ray from the head's middle line at height z, the far crossing of the turned, scaled sphere, drawn in by
     // its tuck. Laid outside the untucked sphere, the falling hair stood off the tucked sides of the head: from the side
     // a step where it started, and coils to the jaw flaring at the ears.
-    const turnQ = new THREE.Quaternion().setFromEuler(capTurn).invert();
     capAcross = (x, y, z) => {
       const r = Math.hypot(x, y) || 1;
-      const a = new THREE.Vector3(x / r, y / r, 0).applyQuaternion(turnQ).divide(capScale);
-      const b = new THREE.Vector3(0, 0, z - capAt.z).applyQuaternion(turnQ).divide(capScale);
+      const a = toCap(new THREE.Vector3(x / r, y / r, 0));
+      const b = toCap(new THREE.Vector3(0, 0, z - capAt.z));
       const [qa, qb, qc] = [a.dot(a), 2 * a.dot(b), b.dot(b) - headR * headR];
       const disc = qb * qb - 4 * qa * qc;
       if (disc < 0) return 0;
       const far = (-qb + Math.sqrt(disc)) / (2 * qa);
       return far * tuckScale(new THREE.Vector3((x / r) * far, (y / r) * far, z));
     };
-    const turnFwd = new THREE.Quaternion().setFromEuler(capTurn);
-    capNormal = (q) => {
-      const local = q.clone().sub(capAt).applyQuaternion(turnQ).divide(capScale).divide(capScale);
-      return local.applyQuaternion(turnFwd).normalize();
-    };
+    // The ellipsoid's normal: the inverse's transpose of the cap's point in sphere terms.
+    const capNormalMatrix = new THREE.Matrix3().setFromMatrix4(capInverse).transpose();
+    capNormal = (q) => toCap(q.clone().sub(capAt)).applyMatrix3(capNormalMatrix).normalize();
     seamNormals(capPart.geometry, across);
     if (p.headCovered) out.push(capPart);
     else {
@@ -1161,11 +1191,13 @@ export function figureParts(p: FigureParams): Part[] {
     fall.rotateX(Math.PI / 2);
     fall.translate(0, 0, (top + bottom) / 2);
     // A long fall's rows closer together near the top, where it lies round the curve of the head: evenly spaced, its
-    // first facet cut straight across the back of the head and the cap showed through it. A wavy, curly or coily fall
-    // less so, so its lowest waves and curls are not stretched past what its rows can show.
+    // first facet cut straight across the back of the head and the cap showed through it. A wavy fall, or curls or coils
+    // to the jaw, less so, so their lowest waves and curls are not stretched past what their rows can show. Long curls
+    // and coils as close as straight hair: their top row lies flush on the cap's curls (`TOP_INSET`), and with the next
+    // row 0.18 head radii lower a curl just under the edge stood over the facet between them.
     if (long) {
       const at = fall.getAttribute("position");
-      const close = carried && p.hairTexture === "wavy" ? WAVY_FALL_CLOSE : fine ? 1.25 : 1.6;
+      const close = carried && p.hairTexture === "wavy" ? WAVY_FALL_CLOSE : fine && !ringed ? 1.25 : 1.6;
       // (Floored at 0: the top row comes out of the cylinder a rounding error above `top`, and a negative number to a
       // fractional power is NaN, which emptied the fall's top rows and its bounding box.)
       for (let i = 0; i < at.count; i++) at.setZ(i, top - (top - bottom) * Math.max(0, (top - at.getZ(i)) / (top - bottom)) ** close);
@@ -1228,7 +1260,7 @@ export function figureParts(p: FigureParams): Part[] {
       const k = across(z);
       // Straight hair's ends uneven: every other strand a little longer.
       const ragged = !fine && Math.abs(z - bottom) < 1e-5 && (i % (columns + 1)) % 2 ? -0.012 * s : 0;
-      // Long hair's front edges follow the face: brought forward round the head beside the cheek and jaw (up to 0.3
+      // Long hair's front edges follow the face: brought forward round the head beside the cheek and jaw (up to 0.34
       // radians, the front column most), then back in toward the neck below the jaw, each edge column by its own share so
       // the edge is uneven. Hanging straight down from the temple, the fall's front edge ran behind the cheek and jaw as a
       // plain straight line, seen from the side.
@@ -1241,7 +1273,7 @@ export function figureParts(p: FigureParams): Part[] {
         // the front and to one side it narrowed to a point there.
         const [backFrom, backOver] = ringed ? [1.1, 0.25] : [0.85, 0.45];
         const cheek = smooth((headCentreZ - headR * 0.05 - z) / (headR * 0.35)) * (1 - smooth((headCentreZ - headR * backFrom - z) / (headR * backOver)));
-        const turn = 0.3 * toFront * cheek * Math.sign(gx);
+        const turn = 0.34 * toFront * cheek * Math.sign(gx);
         // Turned toward +y (the face) on each side: counter-clockwise on the +x side, clockwise on the -x side.
         [gx, gy] = [gx * Math.cos(turn) - gy * Math.sin(turn), gx * Math.sin(turn) + gy * Math.cos(turn)];
       }
@@ -1270,7 +1302,14 @@ export function figureParts(p: FigureParams): Part[] {
         // Down to where the cap under it has gone smooth (`keptOver`), it never lies inside the cap's curls.
         // (Only round the back, where it carries the cap's relief on: at the sides it keeps its old place and shade.)
         const hit = z > columnTop - headR * 0.3 && towardBack(x, y) > 0 ? capSurface(x, y, z) : undefined;
-        if (hit && z > Math.min(columnTop, top) - headR * 0.01) {
+        // (And all the way down where long curls and coils start up the crown at the sides, `sideRaise`: lying on the
+        // cap there below the fall's top too, their chords passed under the cap's curls just under it.)
+        // Its top row is the edge where it goes in under the cap: on the cap's own surface as drawn there, curls and
+        // all, a fixed `TOP_INSET` inside it, so the cap's outline covers the edge. (Lying a margin out over the highest
+        // curl across its facets, the edge stood off the cap where the curl under it was lower, and on the head's
+        // outline the wall showed between them.)
+        const topRow = ringedFall && Math.floor(i / (columns + 1)) === 0;
+        if (hit && !topRow && (sideRaise(fromBack) > 0 || z > Math.min(columnTop, top) - headR * 0.01)) {
           // Its top edge and where it lies up the crown, straight chords between vertices, passed under the cap's curls
           // that crest between them, and the cap showed through: there it lies on the highest of the cap across its two
           // facets.
@@ -1291,7 +1330,9 @@ export function figureParts(p: FigureParams): Part[] {
           // curls there: coming down to the plain cap by the sides, the cap's curls came through their top.
           const backward = ringedFall ? 1 : towardBack(x, y);
           const below = smooth((columnTop - z) / (headR * 0.06)) * (1 - takenOver[i]);
-          cap = Math.max(cap, cap + (Math.max(hit.r, hit.r + (hit.fullR - hit.r) * below) * out - cap) * backward);
+          cap = topRow
+            ? cap + (hit.r - headR * TOP_INSET - cap) * backward
+            : Math.max(cap, cap + (Math.max(hit.r, hit.r + (hit.fullR - hit.r) * below) * out - cap) * backward);
           carriedShade[i] = hit.shade + (hit.fullShade - hit.shade) * smooth((columnTop - z) / (headR * 0.06));
           carriedNormal[i] = hit.normal;
           drawnCap = hit.r * out;
@@ -1347,7 +1388,9 @@ export function figureParts(p: FigureParams): Part[] {
         // Only below where the cap under it is drawn in (`underFall`): higher, between its vertices it passed under the
         // cap's last curls.
         const held = takenOver[i] * smooth((fallTopAt(x, y) - headR * 0.06 - z) / (headR * 0.1)) * (1 - smooth((columnTop - headR * 0.45 - z) / (headR * 0.3)));
-        settled = Math.max(want - (want - Math.min(want, crown * 1.012) + headR * WAVE_RISE * 0.5) * held, cap > 0 ? Math.max(capAcross(x, y, z) * out, drawnCap) : onHead);
+        // Never inside the cap, its margin over the cap going as its waves lie in: kept at the full margin, on the
+        // head's upright ellipsoid (as wide at the fall's top as the crown above it) the waves could not lie in at all.
+        settled = Math.max(want - (want - Math.min(want, crown * 1.012) + headR * WAVE_RISE * 0.5) * held, cap > 0 ? Math.max(capAcross(x, y, z) * (1 + (out - 1) * (1 - held)), drawnCap) : onHead);
       }
       if (r > 0) [x, y] = [(x * Math.min(want, settled)) / r, (y * Math.min(want, settled)) / r];
       positions.setXYZ(i, x, y, z + ragged);
@@ -1548,8 +1591,8 @@ export function figureParts(p: FigureParams): Part[] {
         const chinZ = headCentreZ - headR * k * drop;
         // Its wide end starts inside the jaw beard, so the two read as one.
         const top = new THREE.Vector3(0, headR * 0.75, chinZ + headR * 0.6);
-        // It lies on the chest: the torso's top reaches 0.92 x 0.55 of the shoulder half width forward.
-        const end = new THREE.Vector3(0, p.shoulderHalf * 0.92 * 0.55 + headR * 0.3, chinZ - hang);
+        // It lies on the chest: the torso reaches half its frame's depth forward.
+        const end = new THREE.Vector3(0, f.torso.size.y / 2 + headR * 0.3, chinZ - hang);
         const segments = 10;
         const cone = new THREE.ConeGeometry(headR * 0.62, top.distanceTo(end), segments, 1, true);
         // A cone points along +y, its wide end at -y: turn it to point from the jaw down to the end, flattened front to back.
@@ -1574,7 +1617,7 @@ export function figureParts(p: FigureParams): Part[] {
       const top = -headR * 0.32;
       const middle = new THREE.Vector3(0, faceY(0, top) + headR * 0.02, headCentreZ + top);
       for (const side of [-1, 1]) {
-        const end = new THREE.Vector3(side * headR * 0.28, faceY(headR * 0.28, -headR * 0.43) + headR * 0.02, headCentreZ - headR * 0.43);
+        const end = new THREE.Vector3(side * half * 0.33, faceY(half * 0.33, -headR * 0.43) + headR * 0.02, headCentreZ - headR * 0.43);
         out.push(named(stroke(middle, end, headR * 0.06, fh), "moustache"));
       }
     }
@@ -1584,7 +1627,8 @@ export function figureParts(p: FigureParams): Part[] {
   // portrait. Freckles, a beauty mark and dimples are left to the portrait.
   const fi = c.faceInk;
   const eyeZ = headCentreZ + headR * 0.12;
-  const lensY = headR * 1.0;
+  // Just in front of the face's front.
+  const lensY = headR * (headScale.y + 0.05);
   const lensR = headR * 0.2;
   const rim = headR * 0.04;
   // The ellipsoid head's half width at height z: temples, straps and earrings end on its surface.
@@ -1592,7 +1636,7 @@ export function figureParts(p: FigureParams): Part[] {
   for (const feature of p.features) {
     if (feature === "glasses" || feature === "sunglasses") {
       for (const side of [-1, 1]) {
-        const lens = new THREE.Vector3(side * headR * 0.32, lensY, eyeZ);
+        const lens = new THREE.Vector3(side * half * 0.38, lensY, eyeZ);
         if (feature === "glasses") {
           // A torus lies across z; turn it to face forward (+y).
           out.push(placed(new THREE.TorusGeometry(lensR, rim, 4, 12), fi, lens, new THREE.Euler(Math.PI / 2, 0, 0)));
@@ -1602,12 +1646,12 @@ export function figureParts(p: FigureParams): Part[] {
         }
         // Temple: from the lens's outer edge back to above the ear.
         // A thin stroke, a few pixels wide like the brows: a fine capsule cost 140 triangles each.
-        out.push(stroke(new THREE.Vector3(side * (headR * 0.32 + lensR), lensY - rim, eyeZ), new THREE.Vector3(side * headSide(eyeZ), 0, eyeZ), rim * 0.8, fi));
+        out.push(stroke(new THREE.Vector3(side * (half * 0.38 + lensR), lensY - rim, eyeZ), new THREE.Vector3(side * headSide(eyeZ), 0, eyeZ), rim * 0.8, fi));
       }
-      out.push(stroke(new THREE.Vector3(-headR * 0.32 + lensR, lensY, eyeZ), new THREE.Vector3(headR * 0.32 - lensR, lensY, eyeZ), rim * 0.8, fi));
+      out.push(stroke(new THREE.Vector3(-half * 0.38 + lensR, lensY, eyeZ), new THREE.Vector3(half * 0.38 - lensR, lensY, eyeZ), rim * 0.8, fi));
     } else if (feature === "eyepatch") {
       // Over the left eye (-x, as the portrait draws it on the viewer's right), with a strap to above the right ear.
-      const patch = new THREE.Vector3(-headR * 0.32, lensY, eyeZ);
+      const patch = new THREE.Vector3(-half * 0.38, lensY, eyeZ);
       out.push(placed(new THREE.CylinderGeometry(lensR * 1.15, lensR * 1.15, rim * 1.5, 12), fi, patch));
       // The strap: a ring lying on the head, through the patch and up over the right temple, round the back.
       // Built on a unit sphere (where the head is round), then stretched to the head's half widths.
@@ -1640,9 +1684,11 @@ export function figureParts(p: FigureParams): Part[] {
   // feature and trait the heaviest figure went over the 5,000-triangle budget).
   for (const extra of p.extras) {
     if (extra === "tail") {
-      out.push(limb(new THREE.Vector3(0, -p.hipHalf * 0.55, hipZ - 0.02 * H), new THREE.Vector3(0, -p.hipHalf * 0.55 - 0.35 * s, sitting ? 0.03 : hipZ - 0.3 * H), p.limbRadius * 0.6, accent, false));
+      // From the back of the hips (half the waist frame's depth behind), 0.6 of an upper arm thick.
+      const back = -f.waist.size.y / 2;
+      out.push(named(limb(new THREE.Vector3(0, back, hipZ - 0.02 * H), new THREE.Vector3(0, back - 0.35 * s, sitting ? 0.03 : hipZ - 0.3 * H), shoulderR * 0.6, accent, false), "tail"));
     } else if (extra === "wings") {
-      for (const side of [-1, 1]) out.push(named(wing(side, s, new THREE.Vector3(side * p.shoulderHalf * 0.45, -0.1 * s, shoulderZ - 0.04 * H), accent), "wing"));
+      for (const side of [-1, 1]) out.push(named(wing(side, s, new THREE.Vector3(side * (f.torso.size.x / 2) * 0.45, -0.1 * s, shoulderZ - 0.04 * H), accent), "wing"));
     } else if (extra === "antlers") {
       for (const side of [-1, 1]) {
         const base = new THREE.Vector3(side * headR * 0.45, 0, crown);
@@ -1668,18 +1714,15 @@ export function figureParts(p: FigureParams): Part[] {
 export function standParts(p: FigureParams): Part[] {
   const f = p.frames as BodyFrames;
   const s = p.height / 1.75;
-  const neckBase = frameEnd(f.torso).z;
   const headR = f.head.size.z / 2;
-  const shoulderZ = frameEnd(f.left_upper_arm).z;
-  const neckR = f.neck.size.x / 2;
   return [
     trunk(0, 0.03 * s, 0.17 * s, 0.19 * s, 1, ""),
     limb(new THREE.Vector3(0, 0, 0.03 * s), new THREE.Vector3(0, 0, f.waist.origin.z + 0.02 * s), 0.025 * s, ""),
-    trunk(f.waist.origin.z, f.torso.origin.z, p.hipHalf, p.waistHalf, 0.62, ""),
-    trunk(f.torso.origin.z, neckBase, p.waistHalf, p.shoulderHalf * 0.92, 0.55, ""),
-    limb(new THREE.Vector3(-p.shoulderHalf * 0.9, 0, shoulderZ), new THREE.Vector3(p.shoulderHalf * 0.9, 0, shoulderZ), p.limbRadius * 1.35, ""),
-    trunk(f.neck.origin.z, frameEnd(f.neck).z, neckR, neckR, 1, ""),
-    ball(new THREE.Vector3(0, 0, f.head.origin.z + headR), headR, "", new THREE.Vector3(0.84, 0.95, 1), 14),
+    named(segment(f.waist, ""), "hips"),
+    named(segment(f.torso, ""), "torso"),
+    named(limb(frameEnd(f.right_upper_arm), frameEnd(f.left_upper_arm), f.left_upper_arm.size.x / 2, ""), "shoulders"),
+    named(segment(f.neck, ""), "neck"),
+    named(ball(new THREE.Vector3(0, 0, f.head.origin.z + headR), headR, "", headShape(f.head), 14), "head"),
   ];
 }
 

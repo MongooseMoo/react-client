@@ -8,7 +8,7 @@ import { isPerson, placeThings } from "./roomLayout";
  * Body frames as the MOO sends them, for tests that draw figures without a game behind them. `bodyFrames.moo.sample.json`
  * is `$mw_body:frame_parts($mw_body:body_frames(1.75, build, age, posture, plan), 0)` for the human figure (every build,
  * ages 8, 15 and 30), the shark head (every build) and each other humanoid plan in `$mw_body.plan_shapes`, in the three
- * postures, read live 2026-12-05. Every length in body_frames is proportional to the height, so a figure's frames are
+ * postures, read live 2026-12-11 (de Leva 1996 proportions; from a checkpoint, as `generate_json` of the table). Every length in body_frames is proportional to the height, so a figure's frames are
  * the 1.75 m ones scaled.
  */
 const FRAMES = TABLE as unknown as Record<string, LayoutFormPart[]>;

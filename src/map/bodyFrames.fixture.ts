@@ -94,9 +94,11 @@ export const PACK: LayoutGarment = madeOf({
 export const SHIELD: LayoutGarment = madeOf({
   name: "a round shield", areas: [], layer: 6, colour: oak,
   form_parts: [
-    // The board lies across the forearm's outside (+u): its face's axis along u.
-    part("left_forearm", { shape: "cylinder", center: [0.8, 0, 0.5], size: [5.6, 2.0, 0.35], basis: ACROSS }),
-    part("left_forearm", { shape: "sphere", center: [1.05, 0, 0.5], size: [1.3, 0.45, 0.6], basis: ACROSS, colour: steel }),
+    // The board lies across the forearm's outside (+u): its face's axis along u. In forearm units, so it fits every
+    // wearer; on the neutral 1.75 m figure (the forearm 0.071 m thick and 0.27 m long, de Leva 1996) the board is a
+    // 0.56 x 0.59 m round shield 3.5 cm thick, as it was authored on the old 0.1 x 0.296 m forearm.
+    part("left_forearm", { shape: "cylinder", center: [1.13, 0, 0.5], size: [7.9, 2.2, 0.49], basis: ACROSS }),
+    part("left_forearm", { shape: "sphere", center: [1.48, 0, 0.5], size: [1.83, 0.49, 0.85], basis: ACROSS, colour: steel }),
   ],
 }, { species: "oak", family: "wood" });
 

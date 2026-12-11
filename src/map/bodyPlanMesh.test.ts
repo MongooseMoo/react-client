@@ -147,10 +147,11 @@ describe("body plan figures", () => {
     expect(bend).toBeGreaterThanOrEqual(120);
     expect(knee.z).toBeGreaterThan(H * 0.28);
     expect(hock.z).toBeGreaterThan(H * 0.1);
-    // The figure built from them: the thigh's lowest point (the knee) is that high.
+    // The figure built from them: the thigh's lowest point is the knee, less the thigh's own radius (half its frame's
+    // width): the knee is drawn where the frames put it, as thick as the MOO's thigh.
     const thigh = planParts(params("werewolf")).find((x) => x.name === "thigh");
     const box = new THREE.Box3().setFromBufferAttribute(thigh?.geometry.getAttribute("position") as THREE.BufferAttribute);
-    expect(box.min.z).toBeGreaterThan(H * 0.25);
+    expect(box.min.z).toBeCloseTo(knee.z - f.left_thigh.size.x / 2, 2);
   });
 
   it("sets the shark's eyes standing out of its snout, far enough forward to be seen face-on, and tapers the head into the neck", () => {

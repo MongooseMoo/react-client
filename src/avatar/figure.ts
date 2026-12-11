@@ -125,16 +125,13 @@ export interface FigureParams {
   /** Floor to crown, metres, standing. */
   height: number;
   posture: Posture;
-  /** Crown height above the floor in this posture, metres. */
+  /**
+   * Crown height above the floor in this posture, metres: the head frame's top when frames are sent; without them the
+   * placeholder's, the height (lying, 0.16 of it).
+   */
   top: number;
+  /** The head's height, metres: the head frame's length when frames are sent. */
   headHeight: number;
-  /** Half widths, metres. */
-  shoulderHalf: number;
-  waistHalf: number;
-  hipHalf: number;
-  limbRadius: number;
-  /** Legs' share of the height (floor to hip). */
-  legShare: number;
   build: string;
   colours: FigureColours;
   hair: HairShape;
@@ -358,22 +355,35 @@ export interface FigureOptions {
   frames?: FigureFrames;
 }
 
-/** A figure's `frames` and `reclineLift` fields from the sent frames, when there are any. */
-const framed = (sent: FigureFrames | undefined): Pick<FigureParams, "frames" | "reclineLift"> =>
-  sent ? { frames: sent.frames, ...(sent.reclineLift !== undefined ? { reclineLift: sent.reclineLift } : {}) } : {};
+/**
+ * A figure's `frames` and `reclineLift` from the sent frames, with the crown height and head height they give: the head
+ * frame's upper end, or lying (laid down by `reclineMatrix`, face up), the front of the head frame above the lift.
+ * Nothing when no frames are sent.
+ */
+function framed(sent: FigureFrames | undefined, posture: Posture): Partial<Pick<FigureParams, "frames" | "reclineLift" | "top" | "headHeight">> {
+  if (!sent) return {};
+  const head = sent.frames.head;
+  const lift = sent.reclineLift ?? 0;
+  // Lying, a point's height is its y as built plus the lift; the head box's highest y is its centre's plus its half reach in y.
+  const reachY = (Math.abs(head.x.y) * head.size.x + Math.abs(head.y.y) * head.size.y + Math.abs(head.z.y) * head.size.z) / 2;
+  const top =
+    posture === "reclining" ? lift + head.origin.y + (head.z.y * head.size.z) / 2 + reachY : head.origin.z + head.z.z * head.size.z;
+  return { frames: sent.frames, ...(sent.reclineLift !== undefined ? { reclineLift: sent.reclineLift } : {}), top, headHeight: head.size.z };
+}
 
-/** Seat height for a sitting figure, as a share of standing height. */
-const SEAT_SHARE = 0.26;
+/** Crown height without frames: the placeholder pillar stands the full height in any posture and lies at 0.16 of it. */
+const placeholderTop = (posture: Posture, height: number): number => (posture === "reclining" ? height * 0.16 : height);
 
 export function figureParams(appearance: unknown, { height: rawHeight, base, footprint, frames }: FigureOptions): FigureParams {
   const record = appearanceRecord(appearance) ?? {};
   const plan = resolvePlan(record);
-  if (plan.kind !== "human") return { ...planParams(record, plan, rawHeight, base, footprint), ...(plan.kind === "humanoid" ? framed(frames) : {}) };
+  if (plan.kind !== "human") {
+    const params = planParams(record, plan, rawHeight, base, footprint);
+    return { ...params, ...(plan.kind === "humanoid" ? framed(frames, params.posture) : {}) };
+  }
   const height = Math.min(4, Math.max(0.5, Number.isFinite(rawHeight) ? rawHeight : 1.75));
-  const scale = height / 1.75;
   const buildName = vocabKey(record.build);
   const build = buildName !== undefined && Object.hasOwn(BUILDS, buildName) ? buildName : "average";
-  const shape = BUILDS[build];
   const age = finite(record.age_years);
   // Children carry a bigger head for their height.
   const headShare = age !== undefined && age < 13 ? 1 / 5.8 : age !== undefined && age < 17 ? 1 / 6.8 : 1 / 7.5;
@@ -454,21 +464,13 @@ export function figureParams(appearance: unknown, { height: rawHeight, base, foo
   }
 
   const posture = POSTURES.includes(word(record.posture) as Posture) ? (word(record.posture) as Posture) : "standing";
-  const legShare = 0.47;
-  const top =
-    posture === "standing" ? height : posture === "sitting" ? height * (1 - legShare) + height * SEAT_SHARE : height * 0.16;
 
   return {
     described,
     height,
     posture,
-    top,
+    top: placeholderTop(posture, height),
     headHeight,
-    shoulderHalf: 0.2 * scale * shape.shoulders,
-    waistHalf: 0.14 * scale * shape.waist,
-    hipHalf: 0.16 * scale * shape.hips,
-    limbRadius: 0.05 * scale * shape.limbs,
-    legShare,
     build,
     colours,
     hair,
@@ -485,7 +487,7 @@ export function figureParams(appearance: unknown, { height: rawHeight, base, foo
     features,
     outlined,
     plan,
-    ...framed(frames),
+    ...framed(frames, posture),
   };
 }
 
@@ -530,7 +532,6 @@ function outlineSeams(colours: FigureColours, jaw: string | undefined): Seam[] {
  */
 function planParams(record: Record<string, unknown>, plan: Exclude<ResolvedPlan, { kind: "human" }>, rawHeight: number, base: string | undefined, footprint: Footprint | undefined): FigureParams {
   const height = Math.min(4, Math.max(0.05, Number.isFinite(rawHeight) ? rawHeight : 1.75));
-  const scale = height / 1.75;
   const humanoid = plan.kind === "humanoid" ? plan : undefined;
   // An unknown plan has no colour of its own: the placeholder takes the plain person colour (you in blue).
   const main = plan.kind === "unknown" ? (hexOrUndefined(base) ?? UNCOLOURED_GARMENT) : plan.skin;
@@ -564,25 +565,17 @@ function planParams(record: Record<string, unknown>, plan: Exclude<ResolvedPlan,
   const outlined = humanoid ? outlineSeams(colours, undefined).filter((seam) => seam !== "hairline") : [];
   if (!humanoid) colours.ink = inkFor(main);
   const posture = humanoid && POSTURES.includes(word(record.posture) as Posture) ? (word(record.posture) as Posture) : "standing";
-  const legShare = humanoid?.legShare ?? 0.47;
-  const top = posture === "standing" ? height : posture === "sitting" ? height * (1 - legShare) + height * SEAT_SHARE : height * 0.16;
   // A plan covering only the head (the shark head) keeps the person's own build; the head stays the form's, so
   // `age_years`, which only sizes a human head, changes nothing here.
   const buildName = vocabKey(record.build);
   const ownBuild = humanoid?.covers === "head" && buildName !== undefined && Object.hasOwn(BUILDS, buildName) ? buildName : undefined;
-  const shape = ownBuild ? BUILDS[ownBuild] : (humanoid?.shape ?? BUILDS.average);
   return {
     described: true,
     height,
     posture,
-    top,
+    top: placeholderTop(posture, height),
     // Animals and placeholders: the top 45% counts as the head, so the label sits over the whole of a small body.
     headHeight: humanoid ? height * humanoid.headShare : height * 0.45,
-    shoulderHalf: 0.2 * scale * shape.shoulders,
-    waistHalf: 0.14 * scale * shape.waist,
-    hipHalf: 0.16 * scale * shape.hips,
-    limbRadius: 0.05 * scale * shape.limbs,
-    legShare,
     build: ownBuild ?? "average",
     colours,
     hair: "none",

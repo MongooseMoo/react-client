@@ -56,17 +56,60 @@ describe("body frames", () => {
       const f = p.frames as BodyFrames;
       const parts = figureParts(p);
       const box = (name: string) => parts.filter((x) => x.name === name).map((x) => new THREE.Box3().setFromBufferAttribute(x.geometry.getAttribute("position") as THREE.BufferAttribute));
-      // Each side's forearm reaches the wrist (its lower end, rounded by the arm's radius) and stops at the elbow.
+      // Each side's forearm reaches the wrist (its lower end, rounded by the forearm's own radius, half its frame's
+      // width) and stops at the elbow; the upper arm, rounded by its own, reaches the shoulder.
       for (const [i, name] of [[0, "left"], [1, "right"]] as const) {
         const fore = box("forearm")[i];
+        const foreR = f[`${name}_forearm`].size.x / 2;
+        const upperR = f[`${name}_upper_arm`].size.x / 2;
         const wrist = f[`${name}_forearm`].origin;
-        expect(fore.min.z).toBeCloseTo(wrist.z - p.limbRadius, 2);
+        expect(fore.min.z).toBeCloseTo(wrist.z - foreR, 2);
         const elbow = f[`${name}_upper_arm`].origin;
         expect(fore.max.z).toBeGreaterThanOrEqual(elbow.z - 1e-5);
-        expect(fore.max.z).toBeLessThan(elbow.z + p.limbRadius * 0.2);
-        expect(box("upper arm")[i].max.z).toBeCloseTo(frameEnd(f[`${name}_upper_arm`]).z + p.limbRadius, 2);
+        expect(fore.max.z).toBeLessThan(elbow.z + foreR * 0.2);
+        expect(box("upper arm")[i].max.z).toBeCloseTo(frameEnd(f[`${name}_upper_arm`]).z + upperR, 2);
         expect(box("shin")[i].min.z).toBeCloseTo(f[`${name}_shin`].origin.z - f[`${name}_shin`].size.x / 2, 2);
       }
+    }
+  });
+
+  it("draws every segment as wide and deep as the frame the MOO sends for it, for every build", () => {
+    for (const build of ["thin", "average", "muscular", "pudgy"]) {
+      const p = framedParams({ build }, { height: 1.75 });
+      const f = p.frames as BodyFrames;
+      const parts = figureParts(p);
+      // A part's extent across and front to back (the figure's x and y), and up (z).
+      const size = (name: string, i = 0) => new THREE.Box3().setFromBufferAttribute(parts.filter((x) => x.name === name)[i].geometry.getAttribute("position") as THREE.BufferAttribute).getSize(new THREE.Vector3());
+      const across = (name: string, frame: keyof BodyFrames, i = 0) => {
+        const got = size(name, i);
+        const want = f[frame].size;
+        // Within the facets' shortfall from a true circle (20 sides: under 2%).
+        expect(got.x / want.x, `${build} ${name} width`).toBeGreaterThan(0.97);
+        expect(got.x / want.x, `${build} ${name} width`).toBeLessThan(1.001);
+        expect(got.y / want.y, `${build} ${name} depth`).toBeGreaterThan(0.97);
+        expect(got.y / want.y, `${build} ${name} depth`).toBeLessThan(1.001);
+      };
+      across("hips", "waist");
+      across("torso", "torso");
+      across("neck", "neck");
+      // Hands fill their frames (hanging straight, a hand frame's axes are the figure's, turned half round).
+      across("hand", "left_hand", 0);
+      across("hand", "right_hand", 1);
+      for (const [i, side] of [[0, "left"], [1, "right"]] as const) {
+        expect(size("foot", i).toArray(), `${build} ${side} foot`).toEqual(f[`${side}_foot`].size.toArray().map((n) => expect.closeTo(n, 6)));
+        // Each limb segment as thick as its own frame (within its ten facets' shortfall from a circle, cos 18 degrees).
+        for (const [name, frame] of [["upper arm", `${side}_upper_arm`], ["forearm", `${side}_forearm`], ["thigh", `${side}_thigh`], ["shin", `${side}_shin`]] as const) {
+          const ratio = size(name, i).y / f[frame].size.y;
+          expect(ratio, `${build} ${side} ${name}`).toBeGreaterThan(0.95);
+          expect(ratio, `${build} ${side} ${name}`).toBeLessThan(1.001);
+        }
+      }
+      // The head as wide, deep and tall as its frame.
+      const head = size("head");
+      expect(head.x / f.head.size.x, `${build} head width`).toBeGreaterThan(0.97);
+      expect(head.y / f.head.size.y, `${build} head depth`).toBeGreaterThan(0.97);
+      expect(head.z / f.head.size.z, `${build} head height`).toBeGreaterThan(0.97);
+      for (const [k, n] of [[head.x, f.head.size.x], [head.y, f.head.size.y], [head.z, f.head.size.z]]) expect(k, build).toBeLessThan(n * 1.001);
     }
   });
 
