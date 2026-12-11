@@ -1,5 +1,5 @@
 import { colourHex, INK_DARK, INK_LIGHT, overlayHex } from "./colour";
-import type { BuildShape, Ears, ExtraPart } from "./figure";
+import type { Ears, ExtraPart } from "./figure";
 
 /**
  * Body plans: how a person whose `body_plan` is not "human body" is drawn. The game sends a whole-body form's
@@ -67,8 +67,6 @@ export interface HumanoidPlan extends PlanColours {
   head: PlanHead;
   /** How far the upper body leans forward from the hips, radians. */
   hunch: number;
-  /** Floor to hip, as a share of the height. */
-  legShare: number;
   /** Floor to wrist, standing, as a share of the height (the human figure's is about 0.45). */
   wristShare: number;
   /** Arms reach forward from the shoulders by this angle, radians (0 hangs straight down). */
@@ -77,8 +75,6 @@ export interface HumanoidPlan extends PlanColours {
   droop: number;
   /** Standing on the toes with a raised heel, like a dog's hind leg. */
   digitigrade: boolean;
-  /** Widths relative to an average build. */
-  shape: BuildShape;
   extras: ExtraPart[];
   ears: Ears | "none";
   /** Head height as a share of the height (the human figure's is 1/7.5). */
@@ -140,8 +136,6 @@ export interface AnimalPlan extends PlanColours {
 }
 
 export type PlanSpec = HumanoidPlan | AnimalPlan;
-
-const AVERAGE: BuildShape = { shoulders: 1, waist: 1, hips: 1, limbs: 1 };
 
 /** The dark of a nose, mouth, hoof or claw: a mark of the species, never taken from the covering. */
 const DARK_MARK = "#2a2420";
@@ -273,12 +267,10 @@ export const BODY_PLANS: Readonly<Record<string, PlanSpec>> = {
     accent: "#b8a68e",
     head: "wolf",
     hunch: 0.3,
-    legShare: 0.5,
     wristShare: 0.4,
     reach: 0.25,
     droop: 0,
     digitigrade: true,
-    shape: { shoulders: 1.3, waist: 1.05, hips: 1, limbs: 1.3 },
     extras: ["tail"],
     ears: "pointed",
     headShare: 1 / 5.8,
@@ -295,12 +287,10 @@ export const BODY_PLANS: Readonly<Record<string, PlanSpec>> = {
     accent: "#5e6b52",
     head: "slack",
     hunch: 0.16,
-    legShare: 0.47,
     wristShare: 0.47,
     reach: 0.55,
     droop: 0.3,
     digitigrade: false,
-    shape: { shoulders: 0.92, waist: 0.9, hips: 0.95, limbs: 0.9 },
     extras: [],
     ears: "average",
     headShare: 1 / 7.5,
@@ -317,12 +307,10 @@ export const BODY_PLANS: Readonly<Record<string, PlanSpec>> = {
     accent: "#c4bba8",
     head: "ghoul",
     hunch: 0.22,
-    legShare: 0.47,
     wristShare: 0.4,
     reach: 0.15,
     droop: 0,
     digitigrade: false,
-    shape: { shoulders: 1.05, waist: 0.82, hips: 0.88, limbs: 0.85 },
     extras: [],
     ears: "small",
     headShare: 1 / 7,
@@ -342,12 +330,10 @@ export const BODY_PLANS: Readonly<Record<string, PlanSpec>> = {
     accent: "#c4a98f",
     head: "primate",
     hunch: 0.32,
-    legShare: 0.36,
     wristShare: 0.2,
     reach: 0.1,
     droop: 0,
     digitigrade: false,
-    shape: { shoulders: 1.2, waist: 1.15, hips: 1.05, limbs: 1.25 },
     extras: [],
     ears: "small",
     headShare: 1 / 6.2,
@@ -365,12 +351,10 @@ export const BODY_PLANS: Readonly<Record<string, PlanSpec>> = {
     accent: "#f4f8fc",
     head: "crystal",
     hunch: 0,
-    legShare: 0.47,
     wristShare: 0.45,
     reach: 0,
     droop: 0,
     digitigrade: false,
-    shape: { shoulders: 1.08, waist: 1, hips: 1, limbs: 1.1 },
     extras: [],
     ears: "none",
     headShare: 1 / 7.5,
@@ -388,12 +372,10 @@ export const BODY_PLANS: Readonly<Record<string, PlanSpec>> = {
     headColour: "#7d8b96",
     head: "shark",
     hunch: 0,
-    legShare: 0.47,
     wristShare: 0.45,
     reach: 0,
     droop: 0,
     digitigrade: false,
-    shape: AVERAGE,
     extras: [],
     ears: "none",
     headShare: 1 / 6,

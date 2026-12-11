@@ -6,7 +6,8 @@ import { PLAN_CHARACTERS } from "../avatar/bodyPlans.fixture";
 import { TEST_CHARACTERS } from "../avatar/characters.fixture";
 import { contrast, INK_DARK, INK_LIGHT, MIN_CONTRAST, overlayHex } from "../avatar/colour";
 import { type figureParams, HORN_TONE, STUBBLE_OPACITY } from "../avatar/figure";
-import { BAND_HEIGHT, CAP_LEAN, EYE_WHITE, figureGeometry, figureParts, HAIRLINE_WIDTH, LIDDED_BELOW } from "./figureMesh";
+import { type BodyFrames, frameEnd } from "./bodyFrames";
+import { BAND_HEIGHT, CAP_LEAN, EYE_WHITE, figureGeometry, figureParts, HAIRLINE_WIDTH, headShape, LIDDED_BELOW } from "./figureMesh";
 
 /** A standing figure's parameters (in its own frame: facing +y, z up) and its head's measurements. */
 const standing = (appearance: Record<string, unknown>) => {
@@ -43,8 +44,14 @@ function lineWidth(part: { geometry: THREE.BufferGeometry }, seam: "hairline" | 
   return Math.max(...along) - Math.min(...along);
 }
 
-/** A vertex's distance from the head's centre in the head ellipsoid's own units (half widths 0.84, 0.95 and 1 head radius): 1 is on the head. */
-const onHead = (v: THREE.Vector3, headR: number, headZ: number) => Math.hypot(v.x / (0.84 * headR), v.y / (0.95 * headR), (v.z - headZ) / headR);
+/** The head ellipsoid's half widths in head radii: the head frame's, as the figure draws it. */
+const shapeOf = (p: ReturnType<typeof figureParams>) => headShape((p.frames as BodyFrames).head);
+
+/** A vertex's distance from the head's centre in the head ellipsoid's own units (`shapeOf`): 1 is on the head. */
+const onHead = (v: THREE.Vector3, p: ReturnType<typeof figureParams>, headR: number, headZ: number) => {
+  const hs = shapeOf(p);
+  return Math.hypot(v.x / (hs.x * headR), v.y / (hs.y * headR), (v.z - headZ) / (hs.z * headR));
+};
 
 // Short sandy hair on light skin: under 3:1 and alike in colour, so its edge is outlined.
 const lightHair = { skin: { hex: "#eadaba" }, eyes: { hex: "#3d6fb6" }, hair: { length_cm: 5, texture: "straight", hex: "#c8ad86" } };
@@ -66,7 +73,7 @@ describe("figure head", () => {
       const { p, headR, headZ } = standing(appearance);
       const cap = vertices(p, "cap");
       expect(cap.length).toBeGreaterThan(50);
-      expect(Math.min(...cap.map((v) => onHead(v, headR, headZ)))).toBeGreaterThan(1.02);
+      expect(Math.min(...cap.map((v) => onHead(v, p, headR, headZ)))).toBeGreaterThan(1.02);
     }
   });
 
@@ -88,7 +95,7 @@ describe("figure head", () => {
     for (const side of [-1, 1]) {
       const ring = rings.filter((v) => Math.sign(v.x) === side);
       // How far each ring vertex is outside the head's surface at its own height; the ring reaches into the lobe.
-      const gaps = ring.map((v) => (Math.abs(v.x) - 0.84 * headR * Math.sqrt(Math.max(0, 1 - ((v.z - headZ) / headR) ** 2))) / headR);
+      const gaps = ring.map((v) => (Math.abs(v.x) - shapeOf(p).x * headR * Math.sqrt(Math.max(0, 1 - ((v.z - headZ) / headR) ** 2))) / headR);
       expect(Math.min(...gaps)).toBeLessThanOrEqual(0);
       expect(Math.min(...gaps)).toBeGreaterThan(-0.1);
     }
@@ -112,11 +119,13 @@ describe("seam bands", () => {
 
   it("puts the collar line above the torso's top, where it shows", () => {
     const { p } = raincoat;
-    const neckBase = p.height - p.headHeight - 0.045 * p.height;
-    // The shoulder bar rises 0.15 limb radii over the neck's base; the collar must be clear of it.
+    const f = p.frames as BodyFrames;
+    const neckBase = frameEnd(f.torso).z;
+    // The shoulder bar lies between the shoulder joints, as thick as the upper arms; the collar must be clear of it.
+    const barTop = frameEnd(f.left_upper_arm).z + f.left_upper_arm.size.x / 2;
     const collar = vertices(p, "band").filter((v) => v.z > neckBase - 0.02);
     expect(collar.length).toBeGreaterThan(0);
-    expect(Math.min(...collar.map((v) => v.z))).toBeGreaterThan(neckBase + p.limbRadius * 0.15);
+    expect(Math.min(...collar.map((v) => v.z))).toBeGreaterThan(Math.max(neckBase, barTop));
   });
 
   it("draws the collar line on a dark neck in a tone of the clothing, never a white or black ring", () => {
@@ -140,15 +149,17 @@ describe("eyepatch", () => {
     const strap = vertices(p, "strap");
     expect(strap.length).toBeGreaterThan(50);
     for (const v of strap) {
-      const r = onHead(v, headR, headZ);
+      const r = onHead(v, p, headR, headZ);
       expect(r).toBeGreaterThan(0.99);
       expect(r).toBeLessThan(1.1);
     }
     // It goes all the way round: in front and behind the head, and out at both sides.
-    expect(Math.max(...strap.map((v) => v.y))).toBeGreaterThan(0.9 * headR);
-    expect(Math.min(...strap.map((v) => v.y))).toBeLessThan(-0.9 * headR);
+    // Round the front and the back of the head (its half depth, the head frame's).
+    const front = shapeOf(p).y * headR;
+    expect(Math.max(...strap.map((v) => v.y))).toBeGreaterThan(0.95 * front);
+    expect(Math.min(...strap.map((v) => v.y))).toBeLessThan(-0.95 * front);
     // It passes the patch over the left eye (x -0.32, at eye height).
-    const nearPatch = strap.filter((v) => Math.abs(v.x + 0.32 * headR) < 0.1 * headR && v.y > 0.8 * headR);
+    const nearPatch = strap.filter((v) => Math.abs(v.x + 0.32 * headR) < 0.1 * headR && v.y > 0.84 * front);
     expect(nearPatch.length).toBeGreaterThan(0);
   });
 });
@@ -172,7 +183,9 @@ describe("traits", () => {
       // A box had 24 vertices; the outline has curves.
       expect(wing.length, String(side)).toBeGreaterThan(60);
       // Reaching well out beyond the shoulders and above them, and behind the body.
-      expect(Math.max(...wing.map((v) => Math.abs(v.x))), String(side)).toBeGreaterThan(p.shoulderHalf + 0.25);
+      const upper = (p.frames as BodyFrames).left_upper_arm;
+      const shoulder = Math.abs(frameEnd(upper).x) + upper.size.x / 2;
+      expect(Math.max(...wing.map((v) => Math.abs(v.x))), String(side)).toBeGreaterThan(shoulder + 0.25);
       expect(Math.max(...wing.map((v) => v.z))).toBeGreaterThan(p.height - 2 * p.headHeight);
       expect(Math.max(...wing.map((v) => v.y))).toBeLessThan(headR * 0.2);
     }
@@ -188,9 +201,9 @@ describe("figure hair", () => {
       const hair = vertices(p, "hair");
       expect(hair.length, String(length)).toBeGreaterThan(0);
       // It wraps: behind the head (the board stopped 0.37 to 0.87 head radii back) and out at both sides.
-      expect(Math.min(...hair.map((v) => v.y)), String(length)).toBeLessThan(-0.95 * headR);
-      expect(Math.max(...hair.map((v) => v.x)), String(length)).toBeGreaterThan(0.84 * headR);
-      expect(Math.min(...hair.map((v) => v.x)), String(length)).toBeLessThan(-0.84 * headR);
+      expect(Math.min(...hair.map((v) => v.y)), String(length)).toBeLessThan(-shapeOf(p).y * headR);
+      expect(Math.max(...hair.map((v) => v.x)), String(length)).toBeGreaterThan(shapeOf(p).x * headR);
+      expect(Math.min(...hair.map((v) => v.x)), String(length)).toBeLessThan(-shapeOf(p).x * headR);
       // It falls from under the cap downward, and long hair further.
       expect(Math.max(...hair.map((v) => v.z))).toBeLessThan(headZ + 0.3 * headR);
     }
@@ -205,7 +218,7 @@ describe("figure hair", () => {
     // its smooth rise to the crown counted as roughness).
     const roughness = (texture: string) => {
       const { p, headR, headZ } = hairOf(18, texture);
-      const r = vertices(p, "cap").map((v) => onHead(v, headR, headZ));
+      const r = vertices(p, "cap").map((v) => onHead(v, p, headR, headZ));
       let sum = 0;
       for (let i = 1; i < r.length; i++) sum += Math.abs(r[i] - r[i - 1]);
       return sum / (r.length - 1);
@@ -268,7 +281,7 @@ describe("figure face", () => {
     const eyes = vertices(p, "eye");
     expect(eyes.length).toBeGreaterThan(0);
     // The furthest any eye vertex reaches outside the head, in head radii; the eye's radius is 0.1.
-    const out = Math.max(...eyes.map((v) => onHead(v, headR, headZ))) - 1;
+    const out = Math.max(...eyes.map((v) => onHead(v, p, headR, headZ))) - 1;
     expect(out).toBeLessThan(0.05);
   });
 
@@ -289,14 +302,14 @@ describe("figure face", () => {
       expect(v.y).toBeGreaterThan(headR * 0.6);
     }
     for (const v of brows) expect(v.z).toBeGreaterThan(headZ + headR * 0.22);
-    for (const v of [...mouth, ...brows]) expect(Math.abs(onHead(v, headR, headZ) - 1)).toBeLessThan(0.1);
+    for (const v of [...mouth, ...brows]) expect(Math.abs(onHead(v, p, headR, headZ) - 1)).toBeLessThan(0.1);
   });
 
   it("shapes a beard to the jaw: on the head's surface, standing out a little, below the mouth", () => {
     const { p, headR, headZ } = standing({ skin: { hex: "#3a312a" }, facial_hair: { kind: "beard", hex: "#141414" } });
     const beard = vertices(p, "beard");
     expect(beard.length).toBeGreaterThan(50);
-    const radii = beard.map((v) => onHead(v, headR, headZ));
+    const radii = beard.map((v) => onHead(v, p, headR, headZ));
     // A box stood out to 1.6 at its corners; the shell follows the head at 1.1 to 1.25.
     expect(Math.min(...radii)).toBeGreaterThan(0.99);
     expect(Math.max(...radii)).toBeLessThan(1.3);
@@ -315,7 +328,7 @@ describe("figure face", () => {
     const { p, headR, headZ } = standing({ skin: { hex: "#d7bd96" }, facial_hair: { kind: "stubble", hex: "#7d7d7d" } });
     const stubble = vertices(p, "stubble");
     expect(stubble.length).toBeGreaterThan(50);
-    for (const v of stubble) expect(onHead(v, headR, headZ)).toBeLessThan(1.03);
+    for (const v of stubble) expect(onHead(v, p, headR, headZ)).toBeLessThan(1.03);
     // The portrait's 45% stubble over the skin, not the solid grey.
     const part = figureParts(p).find((x) => x.name === "stubble");
     expect(part?.colour).toBe(overlayHex("#d7bd96", "#7d7d7d", STUBBLE_OPACITY));
@@ -501,7 +514,7 @@ describe("ears", () => {
           // Seen from the front: further out than the hair and the head at the ear's height.
           const out = Math.max(...one.map((v) => Math.abs(v.x)));
           const around = vertices(p, "cap").filter((v) => Math.abs(v.z - headZ) < headR * 0.15);
-          const head = headR * 0.84;
+          const head = headR * shapeOf(p).x;
           expect(out - Math.max(head, ...around.map((v) => Math.abs(v.x))), label).toBeGreaterThan(headR * 0.06);
           // Seen from the side: its middle beside the head's, a little behind it, not hanging off the back of the head.
           const ys = one.map((v) => v.y);
@@ -579,7 +592,7 @@ describe("hair length, hairline and ears in 3D", () => {
         const around = vertices(p, "cap").filter((v) => Math.abs(v.z - headZ) < headR * 0.15);
         for (const side of [-1, 1]) {
           const out = Math.max(...ear.filter((v) => Math.sign(v.x) === side).map((v) => Math.abs(v.x)));
-          expect(out - Math.max(headR * 0.84, ...around.filter((v) => Math.sign(v.x) === side).map((v) => Math.abs(v.x))), `${label} ${side}`).toBeGreaterThan(headR * 0.06);
+          expect(out - Math.max(headR * shapeOf(p).x, ...around.filter((v) => Math.sign(v.x) === side).map((v) => Math.abs(v.x))), `${label} ${side}`).toBeGreaterThan(headR * 0.06);
         }
       }
     }
@@ -652,7 +665,7 @@ describe("hair styles in 3D", () => {
       // outline seen from the side (the points furthest out, front to back), read where it passes over each y.
       const outline = crest
         .filter((v) => v.x > 0)
-        .map((v) => ({ y: v.y / headR, rise: onHead(v, headR, headZ) - 1, angle: Math.atan2(v.y, v.z - headZ) }))
+        .map((v) => ({ y: v.y / headR, rise: onHead(v, p, headR, headZ) - 1, angle: Math.atan2(v.y, v.z - headZ) }))
         .sort((a, b) => b.angle - a.angle);
       const top = outline.filter((v, i) => outline.every((w, j) => j === i || Math.abs(w.angle - v.angle) > 1e-6 || w.rise <= v.rise));
       for (let y = 0.5; y >= -0.7; y -= 0.1) {

@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { type AnimalPlan, ARTHROPOD_BODY_Z, type HumanoidPlan, type QuadShape } from "../avatar/bodyPlan";
 import { INK_DARK, overlayHex } from "../avatar/colour";
 import { type FigureParams, HORN_TONE, IVORY } from "../avatar/figure";
-import { type BodyFrames, frameEnd } from "./bodyFrames";
-import { ball, block, cone, jointedLimb, limb, type Part, placed, trunk, wing } from "./figureMesh";
+import { type BodyFrame, type BodyFrames, frameEnd } from "./bodyFrames";
+import { ball, block, cone, jointedLimb, limb, type Part, placed, segment, segmentBall, wing } from "./figureMesh";
 
 /**
  * 3D figures for body plans other than the human one (src/avatar/bodyPlan.ts): humanoid plans on a skeleton like
@@ -172,7 +172,6 @@ function humanoidParts(p: FigureParams, plan: HumanoidPlan): Part[] {
   const f = p.frames as BodyFrames;
   const hipZ = frameEnd(f.left_thigh).z;
   const headR = f.head.size.z / 2;
-  const legR = p.limbRadius * 1.15;
   const ankleZ = f.left_foot.size.z;
   const out: Part[] = [];
 
@@ -182,55 +181,68 @@ function humanoidParts(p: FigureParams, plan: HumanoidPlan): Part[] {
     const shin = f[`${name}_shin`];
     const foot = f[`${name}_foot`];
     const x = foot.origin.x;
+    // Each segment as thick as its frame.
+    const legR = thigh.size.x / 2;
+    const shinR = shin.size.x / 2;
     if (sitting || !plan.digitigrade) {
       // Standing, the knee is the middle of what was one limb from the ankle to just under the hip.
       if (sitting) {
         out.push(named(limb(frameEnd(thigh), thigh.origin, legR, c.legs, !crystal), "thigh"));
-        out.push(named(limb(thigh.origin, shin.origin, shin.size.x / 2, c.legs, !crystal), "shin"));
+        out.push(named(limb(thigh.origin, shin.origin, shinR, c.legs, !crystal), "shin"));
       } else {
-        out.push(...jointedLimb(frameEnd(thigh).addScaledVector(thigh.z, -legR * 0.5), thigh.origin, shin.origin, legR, c.legs, ["thigh", "shin"], !crystal));
+        out.push(...jointedLimb(frameEnd(thigh).addScaledVector(thigh.z, -legR * 0.5), thigh.origin, shin.origin, [legR, shinR], c.legs, ["thigh", "shin"], !crystal));
       }
-      out.push(block(v(x, foot.origin.y, ankleZ / 2), foot.size.clone(), c.feet));
+      out.push(named(block(v(x, foot.origin.y, ankleZ / 2), foot.size.clone(), c.feet), "foot"));
     } else {
       // Standing on the toes, as a dog's hind leg stands: a short thigh a little forward to a high knee, a long shin
       // back to a raised heel well off the floor, and the foot near upright down to a paw. Every bend is shallow, so
       // the leg reads as standing; deep bends with the knee low read as a squat.
-      out.push(named(limb(frameEnd(thigh), thigh.origin, thigh.size.x / 2, c.legs, !crystal), "thigh"));
-      out.push(named(limb(thigh.origin, shin.origin, shin.size.x / 2, c.legs, !crystal), "shin"));
-      out.push(named(limb(shin.origin, v(x, 0.03 * H, ankleZ), legR * 0.65, c.feet, !crystal), "heel"));
-      out.push(named(ball(foot.origin.clone().setZ(ankleZ * 0.6), legR * 1.05, c.feet, v(1, 1.7, 0.6), 8), "paw"));
+      out.push(named(limb(frameEnd(thigh), thigh.origin, legR, c.legs, !crystal), "thigh"));
+      out.push(named(limb(thigh.origin, shin.origin, shinR, c.legs, !crystal), "shin"));
+      // The raised heel down to the paw, as thick as the foot is wide; the paw fills the foot's frame.
+      out.push(named(limb(shin.origin, v(x, 0.03 * H, ankleZ), foot.size.x / 2, c.feet, !crystal), "heel"));
+      out.push(named(segmentBall(foot, c.feet, 8), "paw"));
     }
   }
 
   // The upper body, built upright from the hips and then leaned forward by the hunch, onto the waist frame's axis.
   // Heights below are along that axis from the hips.
   const toBody = new THREE.Matrix4().makeBasis(f.waist.x.clone().negate(), f.waist.y.clone().negate(), f.waist.z).setPosition(0, 0, hipZ);
+  const fromBody = toBody.clone().invert();
   const hipsBottom = f.waist.origin.clone().sub(v(0, 0, hipZ)).dot(f.waist.z);
   const waistZ = hipsBottom + f.waist.size.z;
   const neckBase = waistZ + f.torso.size.z;
-  const shoulderZ = neckBase - p.limbRadius * 1.2;
+  // The shoulder joints (the upper arms' upper ends), upright: the bar between them is as thick as the upper arms.
+  const leftShoulder = frameEnd(f.left_upper_arm).applyMatrix4(fromBody);
+  const rightShoulder = frameEnd(f.right_upper_arm).applyMatrix4(fromBody);
+  const shoulderZ = leftShoulder.z;
+  const armR = f.left_upper_arm.size.x / 2;
   const neckR = f.neck.size.x / 2;
+  // Widths and depths of the trunk, from its frames.
+  const torsoHalf = f.torso.size.x / 2;
+  const waistHalf = f.waist.size.x / 2;
   // Crystal is cut: six-sided hips, torso and neck, so the facets are broad and sharp.
   const sides = crystal ? 6 : undefined;
+  // The hips, torso and neck, each filling its frame; the body is built upright, so they go in upright and lean with it.
+  const upright = (frame: BodyFrame) => ({ ...frame, origin: frame.origin.clone().applyMatrix4(fromBody), x: frame.x.clone().transformDirection(fromBody), y: frame.y.clone().transformDirection(fromBody), z: frame.z.clone().transformDirection(fromBody) });
   const body: Part[] = [
-    trunk(hipsBottom, waistZ, p.hipHalf, p.waistHalf, 0.62, c.hips, 0, sides),
-    trunk(waistZ, neckBase, p.waistHalf, p.shoulderHalf * 0.92, 0.55, c.torso, 0, sides),
-    limb(v(-p.shoulderHalf * 0.9, 0, shoulderZ), v(p.shoulderHalf * 0.9, 0, shoulderZ), p.limbRadius * 1.35, c.torso, !crystal),
-    // Up into the head, as the human figure's neck goes to 0.6 head radii below the head's middle.
-    trunk(neckBase - 0.01, neckBase - 0.01 + f.neck.size.z, neckR, neckR, 1, c.neck, 0, sides),
+    named(segment(upright(f.waist), c.hips, sides), "hips"),
+    named(segment(upright(f.torso), c.torso, sides), "torso"),
+    named(limb(rightShoulder, leftShoulder, armR, c.torso, !crystal), "shoulders"),
+    named(segment(upright(f.neck), c.neck, sides), "neck"),
   ];
   if (plan.chest && c.torso === c.skin) {
     // A bare chest: the front of a large flat ellipsoid set inside the torso, so only a shield of it shows, from the
     // breastbone down toward the belly. (A small ball standing out of the fur read as a stain.)
     // Wide across the chest and tapering down: two shields, the upper broad under the shoulders, the lower narrower.
     const span = neckBase - waistZ;
-    body.push(named(ball(v(0, p.shoulderHalf * 0.1, waistZ + span * 0.7), 1, plan.accent, v(p.shoulderHalf * 0.72, p.shoulderHalf * 0.42, span * 0.24), 12), "chest"));
-    body.push(named(ball(v(0, p.waistHalf * 0.12, waistZ + span * 0.35), 1, plan.accent, v(p.waistHalf * 0.6, p.waistHalf * 0.45, span * 0.3), 12), "chest"));
+    body.push(named(ball(v(0, torsoHalf * 0.1, waistZ + span * 0.7), 1, plan.accent, v(torsoHalf * 0.72, f.torso.size.y * 0.42, span * 0.24), 12), "chest"));
+    body.push(named(ball(v(0, waistHalf * 0.12, waistZ + span * 0.35), 1, plan.accent, v(waistHalf * 0.6, f.torso.size.y * 0.4, span * 0.3), 12), "chest"));
   }
   if (crystal) {
     // Crystal points growing from the shoulders and the upper back, in the lighter colour.
     for (const [x, y, dx, dy, k] of [[-0.75, -0.1, -0.5, -0.3, 1], [0.7, -0.15, 0.45, -0.4, 0.8], [0.25, -0.45, 0.2, -0.8, 0.9], [-0.3, -0.4, -0.3, -0.7, 0.7]]) {
-      body.push(named(cone(v(x * p.shoulderHalf, y * p.shoulderHalf, shoulderZ + p.limbRadius * 0.4), v(dx, dy, 1).normalize(), 0.035 * s * k, 0.16 * s * k, plan.accent, 4), "shard"));
+      body.push(named(cone(v(x * torsoHalf, y * torsoHalf, shoulderZ + armR * 0.4), v(dx, dy, 1).normalize(), 0.035 * s * k, 0.16 * s * k, plan.accent, 4), "shard"));
     }
   }
   out.push(...transform(body, toBody));
@@ -245,8 +257,9 @@ function humanoidParts(p: FigureParams, plan: HumanoidPlan): Part[] {
   for (const name of ["left", "right"] as const) {
     const upper = f[`${name}_upper_arm`];
     const hand = f[`${name}_hand`];
-    out.push(...jointedLimb(frameEnd(upper), upper.origin, f[`${name}_forearm`].origin, p.limbRadius, c.arms, ["upper arm", "forearm"], !crystal));
-    out.push(named(ball(hand.origin.clone().addScaledVector(hand.z, p.limbRadius * 1.25), p.limbRadius * 1.25, c.hands, undefined, 8), "hand"));
+    const fore = f[`${name}_forearm`];
+    out.push(...jointedLimb(frameEnd(upper), upper.origin, fore.origin, [upper.size.x / 2, fore.size.x / 2], c.arms, ["upper arm", "forearm"], !crystal));
+    out.push(named(segmentBall(hand, c.hands, 8), "hand"));
   }
 
   // Parts from the plan and from the traits sent.
@@ -254,10 +267,10 @@ function humanoidParts(p: FigureParams, plan: HumanoidPlan): Part[] {
   const crown = headCentre.z + headR * 0.8;
   for (const extra of p.extras) {
     if (extra === "tail") {
-      // A bushy tail in fur, a thin one otherwise, hanging from the base of the spine.
-      const root = v(0, -p.hipHalf * 0.6, hipZ);
+      // A bushy tail in fur, a thin one otherwise, hanging from the base of the spine (the back of the waist frame).
+      const root = v(0, -f.waist.size.y / 2, hipZ);
       const tip = v(0, root.y - 0.3 * s, sitting ? 0.04 : hipZ - 0.16 * H);
-      out.push(named(limb(root, tip, p.limbRadius * (plan.covering === "fur" ? 0.85 : 0.6), accent, false), "tail"));
+      out.push(named(limb(root, tip, armR * (plan.covering === "fur" ? 0.85 : 0.6), accent, false), "tail"));
     } else if (extra === "horns" || extra === "antlers") {
       for (const side of [-1, 1]) {
         const base = v(headCentre.x + side * headR * 0.45, headCentre.y, crown);
@@ -265,7 +278,7 @@ function humanoidParts(p: FigureParams, plan: HumanoidPlan): Part[] {
         else out.push(named(limb(base, base.clone().add(v(side * headR, -headR * 0.2, headR * 1.4)), headR * 0.07, HORN_TONE, false), "antler"));
       }
     } else if (extra === "wings") {
-      for (const side of [-1, 1]) out.push(named(wing(side, s, v(side * p.shoulderHalf * 0.45, -0.1 * s, shoulderZ - 0.04 * H).applyMatrix4(toBody), accent), "wing"));
+      for (const side of [-1, 1]) out.push(named(wing(side, s, v(side * torsoHalf * 0.45, -0.1 * s, shoulderZ - 0.04 * H).applyMatrix4(toBody), accent), "wing"));
     }
   }
   return crystal ? out.map((part) => faceted(part, plan.accent)) : out;
