@@ -959,9 +959,11 @@ export function figureParts(p: FigureParams): Part[] {
     const capAt = new THREE.Vector3(0, 0, headCentreZ);
     // Brushed hair's cap sits as high, its fringe sweeping lower across the forehead from the parting.
     const capTurn = new THREE.Euler(Math.PI / 2 + CAP_LEAN + (style === "swept_back" || style === "brushed" ? 0.3 : 0), 0, 0);
-    // The cap is the head's own ellipsoid `v` times as large, the sphere's segment turned before it is stretched to the
-    // head's half widths, so it lies the same distance out round a long or a narrow head and covers the head behind.
-    const capMatrix = new THREE.Matrix4().makeScale(headScale.x * v, headScale.y * v, headScale.z * v).multiply(new THREE.Matrix4().makeRotationFromEuler(capTurn));
+    // The cap is the head's own ellipsoid with the hair's bulk on it, `v - 1` head radii thick all round, the sphere's
+    // segment turned before it is stretched, so it covers the head behind. (Its bulk as a share of each half width
+    // instead left the hair a third thinner at the sides than at the back on a narrow head, and the falling hair's top
+    // stood off the thin cap there, the wall showing between them at the temples from a little to one side.)
+    const capMatrix = new THREE.Matrix4().makeScale(headScale.x + v - 1, headScale.y + v - 1, headScale.z + v - 1).multiply(new THREE.Matrix4().makeRotationFromEuler(capTurn));
     const capInverse = capMatrix.clone().invert();
     /** A direction from the cap's centre in the unturned, unstretched sphere's terms (its length 1 on a sphere of radius 1 head radius). */
     const toCap = (q: THREE.Vector3) => q.clone().applyMatrix4(capInverse);
@@ -1296,7 +1298,9 @@ export function figureParts(p: FigureParams): Part[] {
         // Down to where the cap under it has gone smooth (`keptOver`), it never lies inside the cap's curls.
         // (Only round the back, where it carries the cap's relief on: at the sides it keeps its old place and shade.)
         const hit = z > columnTop - headR * 0.3 && towardBack(x, y) > 0 ? capSurface(x, y, z) : undefined;
-        if (hit && z > Math.min(columnTop, top) - headR * 0.01) {
+        // (And all the way down where long curls and coils start up the crown at the sides, `sideRaise`: lying on the
+        // cap there below the fall's top too, their chords passed under the cap's curls just under it.)
+        if (hit && (sideRaise(fromBack) > 0 || z > Math.min(columnTop, top) - headR * 0.01)) {
           // Its top edge and where it lies up the crown, straight chords between vertices, passed under the cap's curls
           // that crest between them, and the cap showed through: there it lies on the highest of the cap across its two
           // facets.
@@ -1373,7 +1377,9 @@ export function figureParts(p: FigureParams): Part[] {
         // Only below where the cap under it is drawn in (`underFall`): higher, between its vertices it passed under the
         // cap's last curls.
         const held = takenOver[i] * smooth((fallTopAt(x, y) - headR * 0.06 - z) / (headR * 0.1)) * (1 - smooth((columnTop - headR * 0.45 - z) / (headR * 0.3)));
-        settled = Math.max(want - (want - Math.min(want, crown * 1.012) + headR * WAVE_RISE * 0.5) * held, cap > 0 ? Math.max(capAcross(x, y, z) * out, drawnCap) : onHead);
+        // Never inside the cap, its margin over the cap going as its waves lie in: kept at the full margin, on the
+        // head's upright ellipsoid (as wide at the fall's top as the crown above it) the waves could not lie in at all.
+        settled = Math.max(want - (want - Math.min(want, crown * 1.012) + headR * WAVE_RISE * 0.5) * held, cap > 0 ? Math.max(capAcross(x, y, z) * (1 + (out - 1) * (1 - held)), drawnCap) : onHead);
       }
       if (r > 0) [x, y] = [(x * Math.min(want, settled)) / r, (y * Math.min(want, settled)) / r];
       positions.setXYZ(i, x, y, z + ragged);
