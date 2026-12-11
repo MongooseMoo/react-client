@@ -558,7 +558,11 @@ Each shape fills its box. Its axis is basis 3, from `-size[2]/2` (bottom) to
   chamfer to the full outline `depth` in from that face (`depth` at most half the height). Where
   the outline is too narrow for the inset, the client insets it as far as it stays a simple
   outline: a blade whose inset reaches its middle, with `depth` half its thickness, ends in a sharp
-  edge all round.
+  edge all round. With `wall` it is open at the top and takes no bevel (a bevel sent beside a wall
+  is not drawn): its cavity is the outline set in by the wall, from `wz` above the bottom to the
+  top. The inset is an exact mitre, as the MOO's `$blueprint:outline_inset` measures it: in units of
+  the wall (x / `wx`, y / `wy`) every edge moves 1 to its left and each corner goes where its two
+  moved edges meet, however sharp, then the outline is stretched back.
 - `sweep`: `path`, 2 to 32 `[x, y, z]` fractions of the box, and `radius`, one value per point,
   metres: half the section's thickness there; `aspect` (default 1) is its width over its thickness,
   so its half-width is `radius * aspect`. The width lies across the path in the x-y plane (level)
@@ -567,7 +571,9 @@ Each shape fills its box. Its axis is basis 3, from `-size[2]/2` (bottom) to
   between them; otherwise it runs straight between points and the section turns about each joint,
   so a bend is rounded on its outside. Each end is closed round: half an ellipsoid reaching
   `radius` past the end along the path. The box is the tube's bounds; a smooth curve may bulge a
-  little past it.
+  little past it. With `wall` it is a tube open at both ends, each end a flat ring: its bore follows
+  the path with each section's half-thickness and half-width less the wall's thinnest value
+  (`min(wx, wy, wz)`, in the radius's metres).
 - `loft`: `sections`, 2 to 16 of `{"z": fraction, "outline": [[x, y], ...]}`, z rising, every
   outline the same number of points (3 to 48) and anticlockwise; point i of each section is joined
   to point i of the next, in straight lines or, with `smooth` true, curves through the sections.
@@ -593,8 +599,10 @@ faces and drawn with an edge where it turns more.
 An optional `wall` `[wx, wy, wz]`, metres along basis 1, 2 and 3, makes the part hollow.
 A `box`, `cylinder`, `cone` or `lathe` is open at the top: its cavity is the same shape
 `[a - 2wx, b - 2wy, c - wz]` with its floor `wz` above the bottom, and Dollhouse and Your eyes
-draw its outside, rim and inside, so a cup or a bowl reads as hollow. A `sphere` or `capsule` is
-a closed shell (cavity `[a - 2wx, b - 2wy, c - 2wz]`, same centre); only its outside is drawn.
+draw its outside, rim and inside, so a cup or a bowl reads as hollow. An `extrude` is open at the
+top too, its cavity its outline set in by the wall (see `extrude` above). A `sweep` is a tube open
+at both ends. A `sphere` or `capsule` is a closed shell (cavity `[a - 2wx, b - 2wy, c - 2wz]`,
+same centre); only its outside is drawn.
 
 A part may carry `emits: true`: its thing's light comes from it (see "Light"). Any other value is
 treated as not sent; the part is still drawn.
@@ -657,7 +665,10 @@ an extrude whose outline is not 3 to 128 fractions running anticlockwise without
 whose bevel is deeper than half its height; a sweep whose path is not 2 to 32 points of fractions
 with one positive radius each, or whose aspect is not positive; a loft whose sections are not 2 to
 16 rising outlines of the same 3 to 48 points, none clockwise, whose caps are another word, or whose
-holes are not whole numbers inside its sections and points; a `wall` on an extrude or a sweep; a
+holes are not whole numbers inside its sections and points; a `wall` on an extrude that is 0
+across or too thick for its outline (set in by it, the outline would close up, turn an edge back or
+cross itself); a `wall` on a sweep whose thinnest value is 0 or not less than its smallest radius
+and that radius times its aspect; a
 `round` other than on a box, or more than half its shortest side; an `arc` other than on a turned
 shape, or not less than a whole turn; `smooth` that is not true or false) is not drawn at all.
 
