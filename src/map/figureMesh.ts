@@ -78,6 +78,8 @@ const WAVY_FALL_CLOSE = 1.45;
  */
 const SIDE_RAISE = 0.15;
 const SIDE_REACH = 1.8;
+/** How far inside the cap's drawn surface a fall's top edge lies, in head radii, so the cap's outline covers it. */
+const TOP_INSET = 0.005;
 /**
  * Raises the surface of a hair part outward from `centre(vertex)`, never inward, so the
  * texture shows: wavy hair in ripples across its fall, curly in bumps, coily in small
@@ -1189,11 +1191,13 @@ export function figureParts(p: FigureParams): Part[] {
     fall.rotateX(Math.PI / 2);
     fall.translate(0, 0, (top + bottom) / 2);
     // A long fall's rows closer together near the top, where it lies round the curve of the head: evenly spaced, its
-    // first facet cut straight across the back of the head and the cap showed through it. A wavy, curly or coily fall
-    // less so, so its lowest waves and curls are not stretched past what its rows can show.
+    // first facet cut straight across the back of the head and the cap showed through it. A wavy fall, or curls or coils
+    // to the jaw, less so, so their lowest waves and curls are not stretched past what their rows can show. Long curls
+    // and coils as close as straight hair: their top row lies flush on the cap's curls (`TOP_INSET`), and with the next
+    // row 0.18 head radii lower a curl just under the edge stood over the facet between them.
     if (long) {
       const at = fall.getAttribute("position");
-      const close = carried && p.hairTexture === "wavy" ? WAVY_FALL_CLOSE : fine ? 1.25 : 1.6;
+      const close = carried && p.hairTexture === "wavy" ? WAVY_FALL_CLOSE : fine && !ringed ? 1.25 : 1.6;
       // (Floored at 0: the top row comes out of the cylinder a rounding error above `top`, and a negative number to a
       // fractional power is NaN, which emptied the fall's top rows and its bounding box.)
       for (let i = 0; i < at.count; i++) at.setZ(i, top - (top - bottom) * Math.max(0, (top - at.getZ(i)) / (top - bottom)) ** close);
@@ -1300,7 +1304,12 @@ export function figureParts(p: FigureParams): Part[] {
         const hit = z > columnTop - headR * 0.3 && towardBack(x, y) > 0 ? capSurface(x, y, z) : undefined;
         // (And all the way down where long curls and coils start up the crown at the sides, `sideRaise`: lying on the
         // cap there below the fall's top too, their chords passed under the cap's curls just under it.)
-        if (hit && (sideRaise(fromBack) > 0 || z > Math.min(columnTop, top) - headR * 0.01)) {
+        // Its top row is the edge where it goes in under the cap: on the cap's own surface as drawn there, curls and
+        // all, a fixed `TOP_INSET` inside it, so the cap's outline covers the edge. (Lying a margin out over the highest
+        // curl across its facets, the edge stood off the cap where the curl under it was lower, and on the head's
+        // outline the wall showed between them.)
+        const topRow = ringedFall && Math.floor(i / (columns + 1)) === 0;
+        if (hit && !topRow && (sideRaise(fromBack) > 0 || z > Math.min(columnTop, top) - headR * 0.01)) {
           // Its top edge and where it lies up the crown, straight chords between vertices, passed under the cap's curls
           // that crest between them, and the cap showed through: there it lies on the highest of the cap across its two
           // facets.
@@ -1321,7 +1330,9 @@ export function figureParts(p: FigureParams): Part[] {
           // curls there: coming down to the plain cap by the sides, the cap's curls came through their top.
           const backward = ringedFall ? 1 : towardBack(x, y);
           const below = smooth((columnTop - z) / (headR * 0.06)) * (1 - takenOver[i]);
-          cap = Math.max(cap, cap + (Math.max(hit.r, hit.r + (hit.fullR - hit.r) * below) * out - cap) * backward);
+          cap = topRow
+            ? cap + (hit.r - headR * TOP_INSET - cap) * backward
+            : Math.max(cap, cap + (Math.max(hit.r, hit.r + (hit.fullR - hit.r) * below) * out - cap) * backward);
           carriedShade[i] = hit.shade + (hit.fullShade - hit.shade) * smooth((columnTop - z) / (headR * 0.06));
           carriedNormal[i] = hit.normal;
           drawnCap = hit.r * out;
