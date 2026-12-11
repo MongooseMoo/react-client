@@ -36,3 +36,8 @@ Widths drawn from frames; fixtures recaptured live; 3 tests still failing (see e
 - roomScene.worn.test "turns a forearm's shield over the arm, face up" fails (face.z 0.616 < 0.7) at the data-only commit too (checked in a temporary worktree at that commit, removed after): caused by the MOO's new frames (arms now hang straight), not by the widths. Not loosened; for the lead.
 - docs/room-layout.md: the figure's widths are the frames' sizes (new paragraph), build line says widths come through the frames. mooFrames.fixture.ts doc: read date and method.
 - Pre-commit lint (staged files) failed on four existing `render(<svg>...)` calls in bodyPlan.test.tsx (noSvgWithoutTitle); marked those test SVGs aria-hidden. A scratch debug test (src/__scratch/debug.test.ts) had slipped into an earlier commit; deleted in this one.
+
+## State at hand-off (2026-12-11)
+Six commits on fix/figure-widths-from-frames, not pushed. typecheck clean. Touched test files: 243 pass, 3 fail: figureMesh "no wall between hair and head" (1-2 pixels, long curly/coily, el 15), figureMesh wavy crown outline (mean 0.03402 vs < 0.034), roomScene.worn shield face-up (0.616 < 0.7, fails on the data-only commit too). Not loosened.
+Remaining old numbers: none of shoulderHalf/waistHalf/hipHalf/limbRadius/legShare/SEAT_SHARE in src or docs. BUILDS (figure.ts:65) stays for the 2D portraits (portrait.tsx:791, planPortrait.tsx:123), which draw no frames.
+Open: ~/mongoose/files/moo-agent.token on the host expired 2026-12-08; a fresh token was minted but writing it was refused by the classifier.
