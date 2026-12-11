@@ -1346,7 +1346,11 @@ describe("round seven: hair from the room's own angles, locks, lids and the fall
       for (const [name, colour] of [["eye", EYE_WHITE], ["eyelid", undefined]] as const) {
         for (const side of [-1, 1]) {
           // The part's vertices on this side of the face, seen along the way the face looks at the eye.
-          const outward = new THREE.Vector3(side * 0.47, 1, 0.12).normalize();
+          // (The head ellipsoid's normal where the eye sits: 0.38 of the half width out, 0.12 head radii up.)
+          const hs = shapeOf(p);
+          const [ex, ez] = [side * hs.x * headR * 0.38, headR * 0.12];
+          const ey = hs.y * headR * Math.sqrt(1 - (ex / (hs.x * headR)) ** 2 - (ez / (hs.z * headR)) ** 2);
+          const outward = new THREE.Vector3(ex / hs.x ** 2, ey / hs.y ** 2, ez / hs.z ** 2).normalize();
           const points = parts
             .filter((x) => x.name === name && (colour === undefined || x.colour === colour))
             .flatMap((x) => {
