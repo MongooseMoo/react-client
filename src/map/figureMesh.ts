@@ -1254,7 +1254,7 @@ export function figureParts(p: FigureParams): Part[] {
       const k = across(z);
       // Straight hair's ends uneven: every other strand a little longer.
       const ragged = !fine && Math.abs(z - bottom) < 1e-5 && (i % (columns + 1)) % 2 ? -0.012 * s : 0;
-      // Long hair's front edges follow the face: brought forward round the head beside the cheek and jaw (up to 0.3
+      // Long hair's front edges follow the face: brought forward round the head beside the cheek and jaw (up to 0.34
       // radians, the front column most), then back in toward the neck below the jaw, each edge column by its own share so
       // the edge is uneven. Hanging straight down from the temple, the fall's front edge ran behind the cheek and jaw as a
       // plain straight line, seen from the side.
@@ -1267,7 +1267,7 @@ export function figureParts(p: FigureParams): Part[] {
         // the front and to one side it narrowed to a point there.
         const [backFrom, backOver] = ringed ? [1.1, 0.25] : [0.85, 0.45];
         const cheek = smooth((headCentreZ - headR * 0.05 - z) / (headR * 0.35)) * (1 - smooth((headCentreZ - headR * backFrom - z) / (headR * backOver)));
-        const turn = 0.3 * toFront * cheek * Math.sign(gx);
+        const turn = 0.34 * toFront * cheek * Math.sign(gx);
         // Turned toward +y (the face) on each side: counter-clockwise on the +x side, clockwise on the -x side.
         [gx, gy] = [gx * Math.cos(turn) - gy * Math.sin(turn), gx * Math.sin(turn) + gy * Math.cos(turn)];
       }

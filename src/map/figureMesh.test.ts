@@ -1279,9 +1279,11 @@ describe("round seven: hair from the room's own angles, locks, lids and the fall
         };
         const label = `${texture} ${length_cm} cm`;
         const [temple, cheek, below] = [reach(-0.15, 0), reach(-0.75, -0.35), reach(-1.6, -1.3)];
-        // Forward of where it starts by a fifth of a head radius at the cheek, and back from there below the jaw.
-        expect(cheek - temple, `${label}: temple ${temple.toFixed(2)} cheek ${cheek.toFixed(2)}`).toBeGreaterThan(0.2);
-        expect(cheek - below, `${label}: cheek ${cheek.toFixed(2)} below ${below.toFixed(2)}`).toBeGreaterThan(0.2);
+        // Forward of where it starts by a fifth of the head's half depth (the head frame's) at the cheek, and back from
+        // there below the jaw.
+        const depth = shapeOf(p).y;
+        expect((cheek - temple) / depth, `${label}: temple ${temple.toFixed(2)} cheek ${cheek.toFixed(2)}`).toBeGreaterThan(0.2);
+        expect((cheek - below) / depth, `${label}: cheek ${cheek.toFixed(2)} below ${below.toFixed(2)}`).toBeGreaterThan(0.2);
       }
     }
   });
