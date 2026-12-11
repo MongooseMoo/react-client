@@ -162,6 +162,7 @@ function App() {
     return () => cancelAnimationFrame(frame);
   }, [browserPaused]);
   const sidebarRef = React.useRef<SidebarRef | null>(null);
+  const guestLoginSent = useRef(false);
   const lastOutputReviewShortcut = useRef<{
     lineNumber: number;
     time: number;
@@ -401,6 +402,16 @@ function App() {
     enroll();
     return () => { unsubscribeToken(); unsubscribeContext(); unsubscribeOwner(); unsubscribePolicy(); client.setBrowserNotificationContext(undefined); };
   }, [client]);
+
+  // `?guest` in the page address signs in as a guest, as typing `guest` at the
+  // login prompt does. It carries no secret; the client never reads a username
+  // or password from the address. Once per page load.
+  useEffect(() => {
+    if (!client || !connected || guestLoginSent.current) return;
+    if (!new URLSearchParams(window.location.search).has("guest")) return;
+    guestLoginSent.current = true;
+    client.sendCommand("guest");
+  }, [client, connected]);
 
   // Common client setup: notifications, auto-login, MIDI, haptics, focus handlers
   useEffect(() => {
