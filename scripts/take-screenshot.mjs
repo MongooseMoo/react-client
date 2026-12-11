@@ -14,12 +14,20 @@ const context = await browser.newContext({
 const page = await context.newPage();
 
 try {
-  await page.goto('http://localhost:5173/?username=guest&password=guest', {
+  await page.goto('http://localhost:5173/', {
     waitUntil: 'networkidle',
     timeout: 10000,
   });
 } catch (e) {
   // Page may not reach networkidle if websocket stays open, that's OK
+}
+
+// Sign in as a guest by typing at the login prompt, as a player does.
+try {
+  await page.waitForFunction(() => window.mudClient?.connected, { timeout: 10000 });
+  await page.evaluate(() => window.mudClient.sendCommand('guest'));
+} catch (e) {
+  console.log('Warning: not connected, capturing the signed-out screen');
 }
 
 // Wait for app to render

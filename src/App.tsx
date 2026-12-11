@@ -162,7 +162,6 @@ function App() {
     return () => cancelAnimationFrame(frame);
   }, [browserPaused]);
   const sidebarRef = React.useRef<SidebarRef | null>(null);
-  const autoLoginAttempted = useRef(false);
   const lastOutputReviewShortcut = useRef<{
     lineNumber: number;
     time: number;
@@ -402,24 +401,6 @@ function App() {
     enroll();
     return () => { unsubscribeToken(); unsubscribeContext(); unsubscribeOwner(); unsubscribePolicy(); client.setBrowserNotificationContext(undefined); };
   }, [client]);
-
-  useEffect(() => {
-    if (!client || !connected || autoLoginAttempted.current) return;
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const username = urlParams.get("username");
-    const password = urlParams.get("password");
-    if (!username || !password) return;
-
-    autoLoginAttempted.current = true;
-    console.log("Auto-logging in with URL params...");
-    setTimeout(() => {
-      client.sendCommand(username);
-      setTimeout(() => {
-        client.sendCommand(password);
-      }, 500);
-    }, 1000);
-  }, [client, connected]);
 
   // Common client setup: notifications, auto-login, MIDI, haptics, focus handlers
   useEffect(() => {

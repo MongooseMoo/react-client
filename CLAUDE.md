@@ -7,5 +7,5 @@ Screenshot tool for visual comparison during UI work:
 - Usage: `node scripts/take-screenshot.mjs <label>`
 - Output: `screenshots/<label>-desktop.png` (1280x800 viewport)
 - Requires: Dev server running at localhost:5173
-- Auto-login: Uses `?username=guest&password=guest`
+- Signs in as a guest by typing `guest` at the login prompt once connected (the client has no URL sign-in; passwords never go in URLs)
 - Screenshots dir is gitignored (do not commit screenshots)

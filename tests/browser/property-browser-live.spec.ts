@@ -7,7 +7,9 @@ const origin = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:5178';
 
 test('ordinary guest uses the property panel over live GMCP and restores its edit', async ({ page }) => {
   test.setTimeout(90_000);
-  await page.goto(`${origin}/?username=guest&password=guest`);
+  await page.goto(origin);
+  await page.waitForFunction(() => window.mudClient?.connected, { timeout: 30_000 });
+  await page.evaluate(() => window.mudClient.sendCommand('guest'));
   await page.waitForFunction(() => window.mudClient?.gmcp.sessionReady, { timeout: 30_000 });
   await page.getByRole('tab', { name: 'Properties', exact: true }).click();
   const panel = page.getByRole('region', { name: 'Property browser' });
