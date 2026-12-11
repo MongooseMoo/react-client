@@ -4,7 +4,7 @@
 When the MOO sends #2955:body_frames, every drawn width (trunk, waist, each limb segment, hands, feet, neck, head) comes from that frame's size. Delete the client's duplicated proportion constants on that path. Update mooFrames.fixture.ts to the MOO's de Leva 1996 frames. Tests assert drawn widths equal sent frame sizes. No push/PR (lead does).
 
 ## State
-Widths drawn from frames; fixtures recaptured live. Round 3: all 8 touched test files pass (246/246), tsc and lint clean. Not pushed.
+Widths drawn from frames; fixtures recaptured live. Round 3: all 8 touched test files pass (246/246), tsc and lint clean. Not pushed. Round 3 results and the worn-item finding (real fitted garments, both shields among them, go out in frame units; garments carry no size, so a fix is MOO-side) were sent to the lead 2026-12-11.
 Round 2 result sent to the lead 2026-12-11: touched files 245/246, tsc and biome clean; asked the lead to choose (a) keep the cap thickness and keep working the 2 pixels (curly 30 az 140 el 0; coily 50 az 160 el 30) or (b) another direction. Temporary baseline worktree rcf-base removed. Open for the game: worn parts written in limb units shrink with the thinner de Leva limbs (a shield 29% smaller).
 
 ## Next step
