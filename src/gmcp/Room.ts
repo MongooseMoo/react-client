@@ -98,7 +98,10 @@ export interface LayoutFormPart {
   top?: number;
   /** Lathe only: `[r, z]` pairs revolved about the axis; r a fraction of the half-extent, z of the height from the bottom. */
   profile?: Array<[number, number]>;
-  /** Wall thickness in metres along basis 1, 2, 3: hollow. Box, cylinder, cone and lathe are open at the top; a loft is a shell. */
+  /**
+   * Wall thickness in metres along basis 1, 2, 3: hollow. Box, cylinder, cone, lathe and extrude are open at the top;
+   * a sweep is a tube open at both ends; a loft is a shell.
+   */
   wall?: LayoutVector;
   /** Box only: the edge radius, metres. */
   round?: number;
@@ -620,6 +623,55 @@ export function simpleOutline(points: Array<[number, number]>): boolean {
   return true;
 }
 
+/**
+ * A hollow extrude's cavity outline: the anticlockwise `points` (metres) set in by a wall `wx` across x and `wy`
+ * across y. In units of the wall (x / wx, y / wy) every edge moves 1 to its left and each corner goes where its two
+ * moved edges meet, an exact mitre, as the MOO's `$blueprint:outline_inset` measures it. Undefined when the wall
+ * does not fit: a corner turning right back, an edge that would shrink away or turn round, or an inset outline that
+ * crosses itself or has no area.
+ */
+export function wallInset(points: Array<[number, number]>, wx: number, wy: number): Array<[number, number]> | undefined {
+  const scaled = points.map(([x, y]): [number, number] => [x / wx, y / wy]);
+  const n = scaled.length;
+  const inner: Array<[number, number]> = [];
+  for (let i = 0; i < n; i++) {
+    const [ax, ay] = scaled[(i + n - 1) % n], [bx, by] = scaled[i], [cx, cy] = scaled[(i + 1) % n];
+    const l1 = Math.hypot(bx - ax, by - ay), l2 = Math.hypot(cx - bx, cy - by);
+    if (!(l1 > 0 && l2 > 0)) return undefined;
+    // Left (inward) of an anticlockwise edge.
+    const n1 = [(ay - by) / l1, (bx - ax) / l1], n2 = [(by - cy) / l2, (cx - bx) / l2];
+    const along = 1 + n1[0] * n2[0] + n1[1] * n2[1];
+    if (along <= 1e-9) return undefined;
+    inner.push([bx + (n1[0] + n2[0]) / along, by + (n1[1] + n2[1]) / along]);
+  }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    if ((inner[j][0] - inner[i][0]) * (scaled[j][0] - scaled[i][0]) + (inner[j][1] - inner[i][1]) * (scaled[j][1] - scaled[i][1]) <= 0) {
+      return undefined;
+    }
+  }
+  if (!(outlineArea(inner) > 0) || !simpleOutline(inner)) return undefined;
+  return inner.map(([u, v]) => [u * wx, v * wy]);
+}
+
+/** Why a hollow extrude's or sweep's `wall` (already a valid box-style wall) cannot be drawn; undefined when it can. */
+function hollowProblem(value: Record<string, unknown>, shape: string, size: LayoutVector, wall: LayoutVector): string | undefined {
+  if (shape === "extrude") {
+    if (!(wall[0] > 0 && wall[1] > 0)) return 'an extrude\'s "wall" must be more than 0 across (along basis 1 and 2)';
+    const outline = (value.outline as Array<[number, number]>).map(([x, y]): [number, number] => [x * size[0], y * size[1]]);
+    if (!wallInset(outline, wall[0], wall[1])) {
+      return '"wall" is too thick for the outline: set in by it, the outline would close up, turn back or cross itself';
+    }
+  }
+  if (shape === "sweep") {
+    const t = Math.min(...wall), r = Math.min(...(value.radius as number[])), aspect = (value.aspect as number | undefined) ?? 1;
+    if (!(t > 0 && t < r && t < aspect * r)) {
+      return `a sweep's "wall" (its thinnest, ${t}) must be more than 0 and less than its smallest radius (${r}) and that radius times its aspect (${aspect * r})`;
+    }
+  }
+  return undefined;
+}
+
 const whole = (value: unknown): value is number => Number.isInteger(value);
 
 /**
@@ -640,8 +692,6 @@ function shapeFieldsProblem(value: Record<string, unknown>, shape: LayoutPartSha
     }
   }
   if (value.smooth !== undefined && typeof value.smooth !== "boolean") return '"smooth" must be true or false';
-  // Only a loft has a shell; an extrude or sweep is always solid.
-  if ((shape === "extrude" || shape === "sweep") && value.wall !== undefined) return `an ${shape} is solid: it takes no "wall"`;
   if (shape === "extrude") {
     if (!fractionPoints(value.outline, 3, 128)) return '"outline" must be 3 to 128 [x, y] pairs, each from 0 to 1';
     if (outlineArea(value.outline) <= 0) return '"outline" must run anticlockwise (it runs clockwise or has no area)';
@@ -712,6 +762,8 @@ export function formPartProblem(value: unknown): string | undefined {
       (closed ? 2 : 1) * value.wall[2] >= c) {
       return `"wall" must be three numbers of metres, none negative, leaving room inside the part (less than half its width and depth, and ${closed ? "half" : "all"} of its height)`;
     }
+    const hollow = hollowProblem(value, shape, value.size, value.wall);
+    if (hollow) return hollow;
   }
   if (value.basis !== undefined && !(Array.isArray(value.basis) && value.basis.length === 3 && value.basis.every(unit))) {
     return '"basis" must be three unit vectors';

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import type { LayoutFormPart } from "../gmcp/Room";
+import { type LayoutFormPart, wallInset } from "../gmcp/Room";
 import { bevelInset, insetOutline } from "./partShapes";
 import { partFootprints } from "./roomLayout";
 import { partGeometry } from "./roomScene";
@@ -63,6 +63,21 @@ function hits(geometry: THREE.BufferGeometry, from: [number, number, number], to
 const facesRay = (hit: THREE.Intersection, from: [number, number, number]) =>
   (hit.face as THREE.Face).normal.dot(new THREE.Vector3(...from).sub(hit.point)) > 0;
 
+/** The volume a closed surface encloses, cubic metres: its unit box's signed tetrahedra summed, times the part's size. */
+function volume(geometry: THREE.BufferGeometry, size: [number, number, number]): number {
+  const g = geometry.index ? geometry.toNonIndexed() : geometry;
+  const p = g.getAttribute("position");
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  let sum = 0;
+  for (let i = 0; i < p.count; i += 3) {
+    a.fromBufferAttribute(p, i);
+    b.fromBufferAttribute(p, i + 1);
+    c.fromBufferAttribute(p, i + 2);
+    sum += a.dot(b.clone().cross(c)) / 6;
+  }
+  return sum * size[0] * size[1] * size[2];
+}
+
 const expectFills = (geometry: THREE.BufferGeometry, axes = [0, 1, 2]) => {
   const b = box(geometry);
   for (const axis of axes) {
@@ -118,6 +133,36 @@ describe("extrude", () => {
     expect(bevelInset(square, 2)).toBeGreaterThan(0.49);
     expect(bevelInset(square, 2)).toBeLessThan(0.5);
   });
+
+  it("sets a hollow extrude's cavity in by an exact mitre, as the MOO's outline_inset does", () => {
+    const near = (points: Array<[number, number]>) => points.map(([x, y]) => [expect.closeTo(x, 12), expect.closeTo(y, 12)]);
+    // $blueprint:outline_inset's own example.
+    expect(wallInset([[0, 0], [4, 0], [4, 2], [0, 2]], 0.5, 0.5)).toEqual(near([[0.5, 0.5], [3.5, 0.5], [3.5, 1.5], [0.5, 1.5]]));
+    // The 45-degree corner of a right triangle goes in d(1 + root 2) along its edge, not cut short.
+    expect(wallInset([[0, 0], [2, 0], [0, 2]], 0.1, 0.1)?.[1]).toEqual(near([[2 - 0.1 * (1 + Math.SQRT2), 0.1]])[0]);
+    // An uneven wall is a mitre in the wall's own units, stretched back.
+    expect(wallInset([[0, 0], [4, 0], [4, 2], [0, 2]], 0.2, 0.1)).toEqual(near([[0.2, 0.1], [3.8, 0.1], [3.8, 1.9], [0.2, 1.9]]));
+    expect(wallInset([[0, 0], [4, 0], [4, 2], [0, 2]], 1, 1)).toBeUndefined();
+  });
+
+  it("is open at the top with its cavity set in by its wall, enclosing what the MOO measures", () => {
+    const tray: LayoutFormPart = {
+      shape: "extrude", center: [0, 0, 0], size: [0.4, 0.2, 0.1], outline: [[0, 0], [1, 0], [1, 1], [0, 1]], wall: [0.01, 0.01, 0.01],
+    };
+    for (const part of [tray, { ...tray, bevel: [0.005, 0.005] as [number, number] }]) {
+      const geometry = partGeometry(part);
+      expectFills(geometry);
+      expect(closed(geometry)).toBe(true);
+      expect(soundNormals(geometry)).toBe(true);
+      // 0.4 x 0.2 x 0.1 less its cavity 0.38 x 0.18 x 0.09; a bevel beside the wall is not drawn.
+      expect(Math.abs(volume(geometry, part.size) - 0.001844)).toBeLessThan(1e-6);
+      // Down the middle a ray meets the cavity's floor, facing up, then the bottom.
+      const down = hits(geometry, [0, 0, 2], [0, 0, -2]);
+      expect(down).toHaveLength(2);
+      expect(facesRay(down[0], [0, 0, 2])).toBe(true);
+      expect(down[0].point.z).toBeCloseTo(-0.5 + 0.01 / 0.1, 6);
+    }
+  });
 });
 
 describe("sweep", () => {
@@ -131,6 +176,25 @@ describe("sweep", () => {
     const across = hits(geometry, [0.013, -2, 0.021], [0.013, 2, 0.021]);
     expect(across).toHaveLength(2);
     expect(facesRay(across[0], [0.013, -2, 0.021])).toBe(true);
+  });
+
+  it("is a tube open at both ends with its wall, enclosing what the MOO measures on a straight run", () => {
+    // 1 m long, radius 0.05 m, wall 0.01 m: pi (0.05^2 - 0.04^2) m^2 along 1 m, less for a 24-sided section.
+    const pipe: LayoutFormPart = {
+      shape: "sweep", center: [0, 0, 0], size: [1, 0.1, 0.1], path: [[0, 0.5, 0.5], [1, 0.5, 0.5]], radius: [0.05, 0.05], wall: [0.01, 0.01, 0.01],
+    };
+    const geometry = partGeometry(pipe);
+    expectFills(geometry);
+    expect(closed(geometry)).toBe(true);
+    expect(soundNormals(geometry)).toBe(true);
+    expect(Math.abs(volume(geometry, pipe.size) / (0.0009 * Math.PI) - 1)).toBeLessThan(0.02);
+    // Down its bore a ray meets nothing; across it, the outside, the bore twice and the outside again.
+    expect(hits(geometry, [-2, 0, 0], [2, 0, 0])).toHaveLength(0);
+    const across = hits(geometry, [0.013, -2, 0.021], [0.013, 2, 0.021]);
+    expect(across).toHaveLength(4);
+    expect(across.map((hit) => facesRay(hit, [0.013, -2, 0.021]))).toEqual([true, false, true, false]);
+    // Its thinnest wall is the one it takes: a wider one along another axis changes nothing.
+    expect(volume(partGeometry({ ...pipe, wall: [0.03, 0.01, 0.02] }), pipe.size)).toBeCloseTo(volume(geometry, pipe.size), 12);
   });
 
   it("lays a wide section's width across a bow's curve, and bends round each joint without a gap", () => {

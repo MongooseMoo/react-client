@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { type LayoutFormPart, outlineArea, simpleOutline } from "../gmcp/Room";
+import { type LayoutFormPart, outlineArea, simpleOutline, wallInset } from "../gmcp/Room";
 
 /**
  * Surfaces for the form-part shapes that are not turned: an extrude (an outline given thickness, its edges
@@ -143,17 +143,30 @@ export function bevelInset(points: Array<[number, number]>, wanted: number): num
   return lo;
 }
 
-/** An extrude: its outline through the box's height, each face's edge chamfered `bevel` [inset, depth] metres. */
+/**
+ * An extrude: its outline through the box's height, each face's edge chamfered `bevel` [inset, depth] metres. With
+ * `wall` it is open at the top and takes no bevel: its cavity is the outline set in by the wall (`wallInset`, an
+ * exact mitre), from `wall[2]` above the bottom to the top.
+ */
 export function extrudeGeometry(part: LayoutFormPart): THREE.BufferGeometry {
   const size = part.size;
   const at = metres(size);
   const outline = (part.outline ?? []).map(([x, y]): [number, number] => [at(x, 0), at(y, 1)]);
   const half = size[2] / 2;
+  const mesh = new Mesh();
+  const flat = (points: Array<[number, number]>, z: number) => mesh.ring(points.map(([x, y]): V3 => [x, y, z]));
+  const cavity = part.wall && wallInset(outline, part.wall[0], part.wall[1]);
+  if (part.wall && cavity) {
+    // Up the outside, across the rim, down the cavity to its floor.
+    const rings = [flat(outline, -half), flat(outline, half), flat(cavity, half), flat(cavity, -half + part.wall[2])];
+    mesh.band(rings);
+    mesh.cap(rings[0], false);
+    mesh.cap(rings[3], true);
+    return finish(mesh, size, false);
+  }
   const [wantedInset, wantedDepth] = part.bevel ?? [0, 0];
   const depth = Math.min(wantedDepth, half);
   const inset = wantedInset > 0 && depth > 0 ? bevelInset(outline, wantedInset) : 0;
-  const mesh = new Mesh();
-  const flat = (points: Array<[number, number]>, z: number) => mesh.ring(points.map(([x, y]): V3 => [x, y, z]));
   const rings = inset > 0
     ? [flat(insetOutline(outline, inset), -half), flat(outline, -half + depth), flat(outline, half - depth), flat(insetOutline(outline, inset), half)]
     : [flat(outline, -half), flat(outline, half)];
@@ -207,7 +220,8 @@ function sweepStations(points: V3[], radii: number[], smooth: boolean): Station[
 
 /**
  * A sweep: an elliptic section `radius` (half its thickness) by `radius * aspect` (half its width) along `path`,
- * its width lying across the path as near the box's x-y plane as it can, its ends rounded closed.
+ * its width lying across the path as near the box's x-y plane as it can, its ends rounded closed. With `wall` it is a
+ * tube open at both ends, its thinnest wall (the radius's units) off the section's half-thickness and half-width.
  */
 export function sweepGeometry(part: LayoutFormPart): THREE.BufferGeometry {
   const size = part.size;
@@ -229,10 +243,24 @@ export function sweepGeometry(part: LayoutFormPart): THREE.BufferGeometry {
     width = w;
     return { w, h: cross(along, w) };
   });
-  const ringAt = (centre: V3, w: V3, h: V3, r: number) => mesh.ring(Array.from({ length: AROUND }, (_, k) => {
+  // A section `across` wide and `thick` thick (each a half), anticlockwise about the path, so a band of them faces out.
+  const section = (centre: V3, w: V3, h: V3, across: number, thick: number) => mesh.ring(Array.from({ length: AROUND }, (_, k) => {
     const t = (2 * Math.PI * k) / AROUND;
-    return addV(centre, addV(scale(w, r * aspect * Math.cos(t)), scale(h, r * Math.sin(t))));
+    return addV(centre, addV(scale(w, across * Math.cos(t)), scale(h, thick * Math.sin(t))));
   }));
+  const ringAt = (centre: V3, w: V3, h: V3, r: number) => section(centre, w, h, r * aspect, r);
+  if (part.wall) {
+    // A tube open at both ends: its bore each section less the wall on its half-width and half-thickness, facing in,
+    // and a flat annulus at each end.
+    const t = Math.min(...part.wall);
+    const outer = stations.map(({ at: c, r }, i) => ringAt(c, frames[i].w, frames[i].h, r));
+    const inner = stations.map(({ at: c, r }, i) => section(c, frames[i].w, frames[i].h, r * aspect - t, r - t));
+    mesh.band(outer);
+    mesh.band([...inner].reverse());
+    mesh.band([inner[0], outer[0]]);
+    mesh.band([outer[outer.length - 1], inner[inner.length - 1]]);
+    return finish(mesh, size, false);
+  }
   // Each end is half an ellipsoid reaching `r` past the end along the path.
   const end = (i: number, toward: -1 | 1) => Array.from({ length: END_STEPS }, (_, s) => {
     const phi = (Math.PI / 2) * (1 - s / END_STEPS);

@@ -96,6 +96,10 @@ describe("Room.Layout", () => {
       { ...base, shape: "cylinder", arc: [0, Math.PI] },
       { ...base, shape: "sphere", wall: [0.01, 0.01, 0.01], arc: [5, 1] },
       { ...base, shape: "extrude", outline: [[0, 0], [1, 0], [0.5, 1]], bevel: [0.01, 0.1] },
+      // A hollow extrude (a bevel beside its wall is left undrawn) and a hollow sweep, a tube.
+      { ...base, shape: "extrude", outline: [[0, 0], [1, 0], [0.5, 1]], wall: [0.01, 0.01, 0.01] },
+      { ...base, shape: "extrude", outline: [[0, 0], [1, 0], [0.5, 1]], wall: [0.01, 0.01, 0.01], bevel: [0.01, 0.1] },
+      { ...base, shape: "sweep", path: [[0, 0.5, 0.5], [1, 0.5, 0.5]], radius: [0.02, 0.01], aspect: 2, wall: [0.005, 0.006, 0.007] },
       { ...base, shape: "sweep", path: [[0, 0.5, 0.5], [1, 0.5, 0.5]], radius: [0.02, 0.01], aspect: 2, smooth: true },
       { ...base, shape: "loft", sections: [{ z: 0, outline: square }, { z: 1, outline: square }], caps: "none", holes: [[0, 1, 3, 1]], wall: [0.01, 0.01, 0.01] },
     ];
@@ -110,7 +114,13 @@ describe("Room.Layout", () => {
       { ...base, shape: "extrude", outline: [[0, 0], [0.5, 1], [1, 0]] }, // clockwise
       { ...base, shape: "extrude", outline: [[0, 0], [1, 1], [1, 0], [0, 1]] }, // crossing itself
       { ...base, shape: "extrude", outline: [[0, 0], [1, 0], [0.5, 1]], bevel: [0.01, 0.15] }, // deeper than half
-      { ...base, shape: "extrude", outline: [[0, 0], [1, 0], [0.5, 1]], wall: [0.01, 0.01, 0.01] },
+      // A triangle 0.1 m across and high has an inscribed circle of radius 0.031 m: a 0.035 m wall closes it up.
+      { ...base, shape: "extrude", outline: [[0, 0], [1, 0], [0.5, 1]], wall: [0.035, 0.035, 0.01] },
+      { ...base, shape: "extrude", outline: [[0, 0], [1, 0], [0.5, 1]], wall: [0, 0.01, 0.01] },
+      // The thinnest wall, 0.01 m, is the smallest radius: no bore is left.
+      { ...base, shape: "sweep", path: [[0, 0.5, 0.5], [1, 0.5, 0.5]], radius: [0.02, 0.01], wall: [0.01, 0.02, 0.02] },
+      // Half as wide as thick (aspect 0.5), the 0.01 m radius leaves 0.005 m across: a 0.006 m wall closes it.
+      { ...base, shape: "sweep", path: [[0, 0.5, 0.5], [1, 0.5, 0.5]], radius: [0.02, 0.01], aspect: 0.5, wall: [0.006, 0.006, 0.006] },
       { ...base, shape: "sweep", path: [[0, 0.5, 0.5]], radius: [0.02] },
       { ...base, shape: "sweep", path: [[0, 0.5, 0.5], [1, 0.5, 0.5]], radius: [0.02] },
       { ...base, shape: "sweep", path: [[0, 0.5, 0.5], [1.5, 0.5, 0.5]], radius: [0.02, 0.02] },
