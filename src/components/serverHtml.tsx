@@ -33,10 +33,29 @@ function linkBoundName(node: Node) {
   node.removeAttribute("target");
 }
 
+// DOMPurify drops target, so a server link to another site would otherwise
+// open in this tab and end the session. An absolute http(s) link opens in a
+// new tab, as text URLs already do (ansiParser); in-page and relative links
+// are left alone.
+const EXTERNAL_HREF = /^https?:\/\//i;
+
+function openExternalInNewTab(node: Node) {
+  if (!(node instanceof HTMLAnchorElement) || node.hasAttribute("data-thing")) return;
+  const href = node.getAttribute("href") ?? "";
+  if (!EXTERNAL_HREF.test(href.trim())) return;
+  node.setAttribute("target", "_blank");
+  node.setAttribute("rel", "noreferrer");
+}
+
+function afterAttributes(node: Node) {
+  linkBoundName(node);
+  openExternalInNewTab(node);
+}
+
 export function sanitizeServerHtml(html: string): string {
   // Hooks belong to the one shared DOMPurify; they are on only for server HTML.
   DOMPurify.addHook("uponSanitizeAttribute", keepBoundName);
-  DOMPurify.addHook("afterSanitizeAttributes", linkBoundName);
+  DOMPurify.addHook("afterSanitizeAttributes", afterAttributes);
   try {
     return DOMPurify.sanitize(html, SANITIZE_CONFIG) as string;
   } finally {
