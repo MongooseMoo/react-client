@@ -348,6 +348,30 @@ describe('App haptics backend lifecycle', () => {
     expect(mockSwitchToTab).not.toHaveBeenCalled();
   });
 
+  it('never signs in from username and password in the page address', async () => {
+    // The address bar, history, bookmarks and server logs would all keep the password.
+    window.history.replaceState({}, '', '/?username=someone&password=secret');
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Command' })).toHaveFocus());
+    vi.useFakeTimers();
+    act(() => useConnectionStore.getState().setConnected(true));
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(mockClient.sendCommand).not.toHaveBeenCalled();
+  });
+
+  it('signs in as a guest once from ?guest in the page address', async () => {
+    window.history.replaceState({}, '', '/?guest');
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Command' })).toHaveFocus());
+    expect(mockClient.sendCommand).not.toHaveBeenCalled();
+    act(() => useConnectionStore.getState().setConnected(true));
+    expect(mockClient.sendCommand).toHaveBeenCalledOnce();
+    expect(mockClient.sendCommand).toHaveBeenCalledWith('guest');
+    act(() => useConnectionStore.getState().setConnected(false));
+    act(() => useConnectionStore.getState().setConnected(true));
+    expect(mockClient.sendCommand).toHaveBeenCalledOnce();
+  });
+
   it('tells the sidebar it is not showing while the sidebar is hidden, so nothing in it keeps drawing', async () => {
     render(<App />);
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Command' })).toHaveFocus());
