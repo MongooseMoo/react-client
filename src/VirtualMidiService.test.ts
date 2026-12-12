@@ -230,6 +230,18 @@ describe('VirtualMidiService', () => {
     );
   });
 
+  it('reports each MIDI message to the attached output before dispatching it', async () => {
+    const order: string[] = [];
+    const attached = { ...output(), noteActivity: vi.fn(() => order.push('activity')) };
+    await virtualMidiService.setAudioOutput(attached);
+    const port = await virtualMidiService.getVirtualPort();
+    const synth = synthState.instances.at(-1);
+    synth?.send.mockImplementation(() => order.push('send'));
+    port?.send([0x90, 60, 100]);
+    port?.sendAt?.([0x80, 60, 0], 0.25);
+    expect(order).toEqual(['activity', 'send', 'activity', 'send']);
+  });
+
   it('schedules sendAt on the audio clock', async () => {
     const port = await virtualMidiService.getVirtualPort();
     port?.sendAt?.([0x80, 60, 0], 0.25);

@@ -33,9 +33,26 @@ vi.mock('@livekit/components-react', () => ({
 
 afterEach(() => { useLiveKitStore.getState().reset(); spoken.mockClear(); roomHooks.errors = []; });
 
+function testClient() {
+  const release = vi.fn();
+  const holdAwake = vi.fn(() => release);
+  return { client: { media: { holdAwake } } as unknown as MudClient, holdAwake, release };
+}
+
+it('keeps the shared audio context awake for as long as a voice room is mounted', async () => {
+  useLiveKitStore.getState().setRoom({ token: 'test-room' });
+  const { client, holdAwake, release } = testClient();
+  render(<AudioChat client={client} />);
+  expect(holdAwake).toHaveBeenCalledOnce();
+  expect(holdAwake).toHaveBeenCalledWith('voice chat');
+  expect(release).not.toHaveBeenCalled();
+  await act(async () => { fireEvent.click(screen.getByText('Leave call')); });
+  expect(release).toHaveBeenCalledOnce();
+});
+
 it('provides recoverable voice errors and retains the result after leaving', async () => {
   useLiveKitStore.getState().setRoom({ token: 'test-room' });
-  render(<AudioChat client={{} as MudClient} />);
+  render(<AudioChat client={testClient().client} />);
   fireEvent.click(screen.getByText('Simulate connection failure'));
   await screen.findByText('Voice chat could not connect. Try again.');
   expect(new Set(roomHooks.errors).size).toBe(1);
@@ -53,7 +70,7 @@ it('provides recoverable voice errors and retains the result after leaving', asy
 
 it('retains retry and dismissal when a connection failure also disconnects the room', async () => {
   useLiveKitStore.getState().setRoom({ token: 'test-room' });
-  render(<AudioChat client={{} as MudClient} />);
+  render(<AudioChat client={testClient().client} />);
   fireEvent.click(screen.getByText('Simulate failed disconnect'));
   await screen.findByRole('button', { name: 'Retry voice chat' });
   fireEvent.click(screen.getByRole('button', { name: 'Dismiss voice chat' }));

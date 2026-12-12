@@ -43,6 +43,10 @@ export class MidiAudioRoute {
     return {
       context: this.cacophony.context as unknown as BaseAudioContext,
       destination: this.bus.input as unknown as AudioNode,
+      // Notes render through TinySynth's own nodes, which cacophony cannot count as playing.
+      noteActivity: () => {
+        void this.cacophony.noteActivity();
+      },
     };
   }
 

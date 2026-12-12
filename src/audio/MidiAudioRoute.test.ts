@@ -6,13 +6,26 @@ function setup() {
   const master = { name: 'master' } as Bus;
   const target = { name: 'room' } as Bus;
   const bus = { input: {}, connect: vi.fn(), disconnect: vi.fn(), destroy: vi.fn() };
-  const engine = { context: {}, createBus: vi.fn(() => bus), getBus: () => master };
+  const engine = {
+    context: {},
+    createBus: vi.fn(() => bus),
+    getBus: () => master,
+    noteActivity: vi.fn(async () => undefined),
+  };
   const chains = new Map([['room', target]]);
   const route = new MidiAudioRoute(engine as unknown as Cacophony, (id) => chains.get(id));
   return { route, master, target, bus, engine, chains };
 }
 
 describe('MIDI effects routing', () => {
+  it('reports synth activity to cacophony so an idle-suspended context wakes', () => {
+    const { route, engine } = setup();
+    const output = route.getOutput();
+    expect(engine.noteActivity).not.toHaveBeenCalled();
+    output.noteActivity?.();
+    expect(engine.noteActivity).toHaveBeenCalledOnce();
+  });
+
   it('does not create an audio graph until MIDI needs it', () => {
     const { route, engine, bus, target } = setup();
     route.setRoute({ chain: 'room' });

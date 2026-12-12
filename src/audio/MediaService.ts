@@ -76,6 +76,17 @@ const UPDATE_FIELDS_NOT_STATE: ReadonlySet<string> = new Set(['key', 'name', 'st
 const POSITIONAL_FOA_MAKEUP = 3;
 /** Angular width (radians) of a stereo world source: L/R are encoded at ±half this around the bearing. */
 const POSITIONAL_FOA_STEREO_WIDTH_RAD = 0.6;
+/**
+ * Suspend the AudioContext after this long with nothing playing (issue #99). A
+ * running context keeps the OS audio stream open and, on Windows, a 1 ms system
+ * timer. cacophony wakes it before the next sound, and never over Pause all sounds.
+ */
+export const AUDIO_IDLE_SUSPEND_MS = 5 * 60 * 1000;
+
+/** The client's shared audio engine. */
+export function createClientCacophony(): Cacophony {
+  return new Cacophony(undefined, undefined, { idleSuspendMs: AUDIO_IDLE_SUSPEND_MS });
+}
 
 export interface ClientMediaLoadPayload {
   readonly url?: string;
@@ -344,7 +355,7 @@ export class MediaService {
   /** cacophony's listener smoothing when head tracking turned on, put back when it stops. */
   private listenerTauBeforeTracking = 0;
 
-  constructor(cacophony: Cacophony = new Cacophony(), options: MediaServiceOptions = {}) {
+  constructor(cacophony: Cacophony = createClientCacophony(), options: MediaServiceOptions = {}) {
     this.cacophony = cacophony;
     this.effects = new MediaEffects(this.cacophony, {
       chainCreated: (id) => {
@@ -641,6 +652,14 @@ export class MediaService {
 
   /** MIDI shares the named effect buses and master overlay with media and live voices. */
   getMidiAudioOutput() { return this.midiAudio.getOutput(); }
+
+  /**
+   * Keep the shared AudioContext from idle-suspending for audio cacophony
+   * cannot see (a voice-chat room). Returns the release function.
+   */
+  holdAwake(reason: string): () => void {
+    return this.cacophony.holdAwake(reason);
+  }
   setMidiRoute(route: MidiRoute): void { this.midiAudio.setRoute(route); }
 
   removeChain(id: string): void {
