@@ -22,6 +22,20 @@ describe("renderServerHtml", () => {
     expect(container.querySelector("blockquote")?.textContent).toContain("<img src=x onerror=alert(1)>");
   });
 
+  it("opens an external link in a new tab, so it cannot replace the session", () => {
+    const container = renderHtml('<p><a href="https://nlsbard.loc.gov/bard2-web/search/DB1/">Book page</a></p>');
+    const link = container.querySelector("a");
+    expect(link?.getAttribute("target")).toBe("_blank");
+    expect(link?.getAttribute("rel")).toBe("noreferrer");
+  });
+
+  it("leaves in-page and relative links in this tab", () => {
+    const container = renderHtml('<a href="#top">top</a><a href="/help/">help</a>');
+    for (const link of Array.from(container.querySelectorAll("a"))) {
+      expect(link.hasAttribute("target")).toBe(false);
+    }
+  });
+
   it("strips data-exit so server HTML cannot forge command links", () => {
     const container = renderHtml('<a class="exit" data-exit="@quit" href="#">north</a>');
     expect(container.querySelector("[data-exit]")).toBeNull();
