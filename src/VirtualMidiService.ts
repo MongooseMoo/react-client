@@ -4,6 +4,12 @@ import WebAudioTinySynth from '@xrnavigation/webaudio-tinysynth';
 export interface SynthAudioOutput {
   context: BaseAudioContext;
   destination: AudioNode;
+  /**
+   * Called before each MIDI message. The synth's own nodes are invisible to
+   * the context owner, so this wakes an idle-suspended context and restarts
+   * its idle period (cacophony `noteActivity`).
+   */
+  noteActivity?: () => void;
 }
 
 export interface MidiPlaybackSource {
@@ -162,6 +168,8 @@ export class VirtualMidiService {
     let closed = false;
     const send = (data: number[], secondsFromNow?: number) => {
       if (closed || this.synth !== synth) return;
+      // Wake the shared context first; an idle wake never undoes a user pause.
+      this.output?.noteActivity?.();
       const now = synth.getAudioContext()?.currentTime ?? 0;
       if (this.paused || this.outputPending) {
         // Keep events on the frozen audio clock, including note-offs and

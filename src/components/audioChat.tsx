@@ -60,6 +60,10 @@ const SpatialLiveKitAudio: React.FC<AudioChatProps & VoiceRoute> = ({ client, ch
     );
   }
 
+  // Remote voices play through the shared Cacophony context. Keep it from
+  // idle-suspending for as long as the room is mounted, even while nobody speaks.
+  useEffect(() => client.media.holdAwake('voice chat'), [client]);
+
   // Declared before the track effect, so a voice is attached straight onto the room's chain.
   useEffect(() => {
     bridgeRef.current?.setRoute({ chain, send });
