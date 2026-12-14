@@ -153,6 +153,17 @@ describe("picking and the selection in 3D", () => {
     drawn.traverse((object) => { if (object instanceof THREE.Mesh) own.push(object); });
     const lit = outline.children.filter((child): child is THREE.Mesh => child instanceof THREE.Mesh);
     expect(lit.map((mesh) => mesh.geometry)).toEqual(own.map((mesh) => mesh.geometry));
+    const camera = new THREE.PerspectiveCamera(60, 1);
+    const centre = brackets.getWorldPosition(new THREE.Vector3());
+    const tint = lit[0].material as THREE.MeshBasicMaterial;
+    camera.position.copy(centre).addScalar(1);
+    outline.updateGlow(camera);
+    expect(tint.visible).toBe(false);
+    expect(brackets.visible).toBe(true);
+    camera.position.copy(centre).addScalar(10);
+    outline.updateGlow(camera);
+    expect(tint.visible).toBe(true);
+    expect(tint.opacity).toBeGreaterThan(0);
     for (const [i, mesh] of lit.entries()) {
       expect(mesh.matrixWorld.equals(own[i].matrixWorld)).toBe(true);
       expect((mesh.material as THREE.Material).depthTest).toBe(true);

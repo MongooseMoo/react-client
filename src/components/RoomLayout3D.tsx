@@ -137,7 +137,7 @@ interface Stage {
   /** People's labels as last shown, screen boxes in CSS pixels from the picture's top left: the wheel picks a person by their label. */
   personLabels: Array<Box & { id: string }>;
   /** The outline round the selected thing or person, when it is drawn. */
-  selection: THREE.Group | null;
+  selection: ReturnType<typeof selectionOutline> | null;
   requestDraw: () => void;
 }
 
@@ -225,6 +225,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       camera.updateMatrixWorld();
       cutWalls(stage.room, stage.layout, camera.position, modeRef.current);
       updateTinyMarkers(stage.room, camera, width, height, modeRef.current);
+      stage.selection?.updateGlow(camera);
       stage.post.render();
       placeVisibleLabels(stage, width, height);
       labels.render(scene, camera);

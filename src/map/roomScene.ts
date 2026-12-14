@@ -1584,7 +1584,7 @@ const BRACKET_SHARE = 0.2;
  * belongs to no thing's group, so no click lands on it; the lit shapes follow parts that swing or
  * slide. Free it with `disposeSelectionOutline`.
  */
-export function selectionOutline(bounds: Bounds, drawn?: THREE.Object3D): THREE.Group {
+export function selectionOutline(bounds: Bounds, drawn?: THREE.Object3D) {
   const size = new THREE.Vector3(bounds.x1 - bounds.x0, bounds.y1 - bounds.y0, bounds.z1 - bounds.z0);
   const gap = Math.min(0.04, Math.max(0.01, Math.max(size.x, size.y, size.z) * 0.02));
   size.addScalar(gap * 2);
@@ -1606,12 +1606,14 @@ export function selectionOutline(bounds: Bounds, drawn?: THREE.Object3D): THREE.
   lines.renderOrder = 1000;
   brackets.add(lines);
   group.add(brackets);
+  let tint: THREE.MeshBasicMaterial | undefined;
   if (drawn && drawn.userData.form !== "person") {
     const glow = new THREE.MeshBasicMaterial({
       color: SELECTION_COLOUR, transparent: true, opacity: SELECTION_GLOW, depthWrite: false,
       // Drawn on the thing's own faces: pulled toward the camera just enough to win over them, never over what is in front.
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
     });
+    tint = glow;
     drawn.updateWorldMatrix(true, true);
     drawn.traverse((object) => {
       if (!(object instanceof THREE.Mesh) || !object.visible) return;
@@ -1627,7 +1629,18 @@ export function selectionOutline(bounds: Bounds, drawn?: THREE.Object3D): THREE.
     });
   }
   brackets.updateMatrixWorld(true);
-  return group;
+  // The glow locates small targets. Fade it between a fifth and half of the
+  // narrower viewport dimension so close inspection shows the actual finish.
+  const diameter = Math.max(size.x, size.y, size.z);
+  return Object.assign(group, {
+    updateGlow(camera: THREE.PerspectiveCamera) {
+      if (!tint) return;
+      const distance = camera.position.distanceTo(brackets.position);
+      const span = 2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV() / 2)) * Math.min(1, camera.aspect);
+      tint.opacity = SELECTION_GLOW * (1 - THREE.MathUtils.smoothstep(diameter / span, 0.2, 0.5));
+      tint.visible = tint.opacity > 0;
+    },
+  });
 }
 
 /** Frees the selection mark (`selectionOutline`); the lit shapes' geometry is the thing's own and stays. */
