@@ -143,6 +143,15 @@ describe("room layout geometry", () => {
     expect(q.bounds.z0).toBeCloseTo(0);
   });
 
+  it("describes the measured height and opening without guessing whether travel is allowed", () => {
+    const layout = sampleLayout();
+    const door = { ...layout.exits[0], height_m: 2.1, leaf: 1 as const };
+    for (const [open_fraction, words] of [[0, "closed"], [0.35, "partly open (35%)"], [1, "open"]] as const) {
+      expect(describeExit({ ...door, open_fraction }, layout.size)).toContain(`2.1 m high, ${words}`);
+    }
+    expect(describeExit({ ...door, leaf: 0, open_fraction: 0 }, layout.size)).not.toContain("closed");
+  });
+
   it("finds the wall a doorway is in, and none for a point inside the room or in a corner", () => {
     const size = sampleLayout().size;
     expect(exitWall(sampleLayout().exits[0], size)).toBe("west");

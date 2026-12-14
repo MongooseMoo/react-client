@@ -36,6 +36,28 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("frames the selection and returns without rebuilding until the actual outline changes", () => {
+  vi.stubGlobal("requestAnimationFrame", () => 1);
+  vi.stubGlobal("cancelAnimationFrame", vi.fn());
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as WebGL2RenderingContext);
+  vi.mocked(lightRoom).mockClear();
+  const layout = sampleLayout();
+  const picture = () => <RoomLayout3D layout={{ ...layout }} placed={placeThings(layout)} youId="#99"
+    label="Room" mode="dollhouse" selectedId="#5678" onSelect={vi.fn()} onExit={vi.fn()} onFitting={vi.fn()} onInspect={vi.fn()} />;
+  const view = render(picture());
+  const stage = vi.mocked(lightRoom).mock.calls[0][1];
+  const focus = vi.spyOn(roomScene, "dollhousePose");
+  fireEvent.click(view.getByRole("button", { name: /Frame / }));
+  fireEvent.click(view.getByRole("button", { name: "Show whole room" }));
+  expect(focus).toHaveBeenCalledOnce();
+  expect(lightRoom).toHaveBeenCalledOnce();
+  layout.floor_outline = [[-1, -1], [1, -1], [0, 1]];
+  view.rerender(picture());
+  expect(lightRoom).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(lightRoom).mock.calls[1][1]).toBe(stage);
+  view.unmount();
+});
+
 it("keeps the room, environment and unchanged people through occupant snapshots; emitting lights invalidate the bake", () => {
   vi.stubGlobal("requestAnimationFrame", () => 1);
   vi.stubGlobal("cancelAnimationFrame", vi.fn());

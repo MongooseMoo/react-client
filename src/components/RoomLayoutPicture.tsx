@@ -6,6 +6,9 @@ import { tokenColours } from "../avatar/figure";
 import {
   displayName,
   exitWall,
+  floorOutline,
+  openingState,
+  outlineDoor,
   isPerson,
   labelOrder,
   metres,
@@ -265,6 +268,7 @@ const RoomLayoutPicture: React.FC<RoomLayoutPictureProps> = ({ layout, placed, y
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragStart = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
   /** A doorway click sends its exit, unless the pointer was dragging the view. */
+  const outline = floorOutline(layout)?.map(([x, y]) => `${x},${-y}`).join(" ");
   const exitClick = (name: string) => () => {
     if (!dragStart.current?.dragged) onExit(name);
   };
@@ -420,11 +424,12 @@ const RoomLayoutPicture: React.FC<RoomLayoutPictureProps> = ({ layout, placed, y
   );
 
   const exits = layout.exits.map((exit, index) => {
-    const wall = exitWall(exit, layout.size);
+    const edge = outlineDoor(layout, exit);
+    const wall = outline ? null : exitWall(exit, layout.size);
     const key = `${exit.name}-${index}`;
-    const exitName = stripMudAnsiTags(exit.name) || exit.name;
+    const exitName = [stripMudAnsiTags(exit.name) || exit.name, openingState(exit)].filter(Boolean).join(" · ");
     const title = <title>{`Exit ${exitName}`}</title>;
-    if (!wall) {
+    if (!wall && !edge) {
       const [x, y] = toSvg(exit.at[0], exit.at[1]);
       const r = Math.max(exit.width / 2, fontSize * 0.6);
       return (
@@ -437,7 +442,7 @@ const RoomLayoutPicture: React.FC<RoomLayoutPictureProps> = ({ layout, placed, y
         </g>
       );
     }
-    const { a, b, out } = doorwayGeometry(wall, exit.at, exit.width, layout.size);
+    const { a, b, out } = edge ?? doorwayGeometry(wall!, exit.at, exit.width, layout.size);
     const [ax, ay] = toSvg(a[0], a[1]);
     const [bx, by] = toSvg(b[0], b[1]);
     const [ox, oy] = toSvg(out[0], out[1]);
@@ -447,7 +452,9 @@ const RoomLayoutPicture: React.FC<RoomLayoutPictureProps> = ({ layout, placed, y
       <g key={key} className="rl-exit" onClick={exitClick(exit.name)}>
         {title}
         <line className="rl-door-gap" x1={ax} y1={ay} x2={bx} y2={by} />
-        <line className="rl-door" x1={ax} y1={ay} x2={bx} y2={by} />
+        <line className="rl-door" x1={ax} y1={ay} x2={bx} y2={by}
+          style={exit.leaf === 1 && exit.open_fraction === 0 ? { strokeDasharray: "none", strokeWidth: 6 } : undefined}
+        />
         <line className="rl-door-hit" x1={ax} y1={ay} x2={bx} y2={by} />
         <text className="rl-exit-label" x={lx} y={ly} fontSize={fontSize} textAnchor="middle">
           {exitName}
@@ -518,8 +525,10 @@ const RoomLayoutPicture: React.FC<RoomLayoutPictureProps> = ({ layout, placed, y
     >
       <style>{LAYOUT_STYLE}</style>
       <rect className="rl-bg" x={base.x} y={base.y} width={base.w} height={base.h} />
-      <rect className="rl-floor" x={-w / 2} y={-d / 2} width={w} height={d}><title>{roomFinish(layout, "floor") ? `${roomFinish(layout, "floor")?.name} floor` : "Floor"}</title></rect>
-      <g>{grid}</g>
+      {outline ? <polygon className="rl-floor" points={outline} /> : (
+        <rect className="rl-floor" x={-w / 2} y={-d / 2} width={w} height={d}><title>{roomFinish(layout, "floor") ? `${roomFinish(layout, "floor")?.name} floor` : "Floor"}</title></rect>
+      )}
+      {!outline && <g>{grid}</g>}
       <g>
         {ordered.map((p) => {
           const body = bodyFootprint(p.thing);
@@ -588,7 +597,8 @@ const RoomLayoutPicture: React.FC<RoomLayoutPictureProps> = ({ layout, placed, y
           );
         })}
       </g>
-      <rect className="rl-wall" x={-w / 2} y={-d / 2} width={w} height={d} />
+      {outline ? <polygon className="rl-wall" points={outline} /> :
+        <rect className="rl-wall" x={-w / 2} y={-d / 2} width={w} height={d} />}
       <g>{exits}</g>
       {selectionFrame}
       <g>

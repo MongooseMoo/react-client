@@ -153,6 +153,17 @@ describe("picking and the selection in 3D", () => {
     drawn.traverse((object) => { if (object instanceof THREE.Mesh) own.push(object); });
     const lit = outline.children.filter((child): child is THREE.Mesh => child instanceof THREE.Mesh);
     expect(lit.map((mesh) => mesh.geometry)).toEqual(own.map((mesh) => mesh.geometry));
+    const camera = new THREE.PerspectiveCamera(60, 1);
+    const centre = brackets.getWorldPosition(new THREE.Vector3());
+    const tint = lit[0].material as THREE.MeshBasicMaterial;
+    camera.position.copy(centre).addScalar(1);
+    outline.updateGlow(camera);
+    expect(tint.visible).toBe(false);
+    expect(brackets.visible).toBe(true);
+    camera.position.copy(centre).addScalar(10);
+    outline.updateGlow(camera);
+    expect(tint.visible).toBe(true);
+    expect(tint.opacity).toBeGreaterThan(0);
     for (const [i, mesh] of lit.entries()) {
       expect(mesh.matrixWorld.equals(own[i].matrixWorld)).toBe(true);
       expect((mesh.material as THREE.Material).depthTest).toBe(true);
@@ -590,7 +601,15 @@ describe("buildRoomScene", () => {
     const again = build(withParts(Math.PI / 2, 0.3));
     expect(animateJoints(again, jointPositions(closed), jointSwingMs(reduced))).toBeNull();
     expect(box(meshes(again.things.get("#cab"))[1]).min.y).toBeCloseTo(-0.75);
-    for (const scene of [closed, open, again]) disposeRoomScene(scene);
+    const replaced = withParts(Math.PI / 2, 0.3);
+    replaced.things[0].lifetime = "new-cabinet";
+    const replacement = build(replaced);
+    expect(animateJoints(replacement, jointPositions(closed))).toBeNull();
+    expect(box(meshes(replacement.things.get("#cab"))[1]).min.y).toBeCloseTo(-0.75);
+    fitting.lifetime = "new-drawer";
+    const newDrawer = build(withParts(0, 0.3));
+    expect(animateJoints(newDrawer, jointPositions(closed))).toBeNull();
+    for (const scene of [closed, open, again, replacement, newDrawer]) disposeRoomScene(scene);
   });
 
   it("draws native sitting posture without requiring a person's appearance record", () => {
@@ -685,6 +704,28 @@ describe("buildRoomScene", () => {
     expect(parts(scene.walls.south)).toContain("doorway");
     expect(parts(scene.walls.west)).toContain("doorway");
     expect(parts(scene.walls.north)).toEqual(["wall"]);
+    disposeRoomScene(scene);
+  });
+
+  it("cuts a raised doorway on the diagonal edge of a nonrectangular floor", () => {
+    const layout: RoomLayout = {
+      num: 12, size: [6, 4, 3], things: [],
+      floor_outline: [[-3, -2], [3, -2], [3, 1], [2, 2], [-3, 2]],
+      exits: [{ name: "arch", to: 13, width: 1, at: [2.5, 1.5, 0.2], height_m: 2.1, leaf: 1, open_fraction: 0 }],
+    };
+    const scene = build(layout);
+    scene.root.updateMatrixWorld(true);
+    const doors = scene.exits.filter((e) => e.userData.part === "doorway");
+    expect(doors).toHaveLength(1);
+    const bounds = box(doors[0] as THREE.Mesh);
+    expect(bounds.min.z).toBeCloseTo(0.2);
+    expect(bounds.max.z).toBeCloseTo(2.3);
+    const floor = meshes(scene.root).find((mesh) => mesh.userData.part === "floor")!;
+    const down = (x: number, y: number) => new THREE.Raycaster(
+      new THREE.Vector3(x, y, 1), new THREE.Vector3(0, 0, -1),
+    ).intersectObject(floor);
+    expect(down(2.2, 1.2).length).toBeGreaterThan(0);
+    expect(down(2.8, 1.8)).toHaveLength(0);
     disposeRoomScene(scene);
   });
 

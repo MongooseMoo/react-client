@@ -137,7 +137,7 @@ interface Stage {
   /** People's labels as last shown, screen boxes in CSS pixels from the picture's top left: the wheel picks a person by their label. */
   personLabels: Array<Box & { id: string }>;
   /** The outline round the selected thing or person, when it is drawn. */
-  selection: THREE.Group | null;
+  selection: ReturnType<typeof selectionOutline> | null;
   requestDraw: () => void;
 }
 
@@ -225,6 +225,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       camera.updateMatrixWorld();
       cutWalls(stage.room, stage.layout, camera.position, modeRef.current);
       updateTinyMarkers(stage.room, camera, width, height, modeRef.current);
+      stage.selection?.updateGlow(camera);
       stage.post.render();
       placeVisibleLabels(stage, width, height);
       labels.render(scene, camera);
@@ -368,7 +369,8 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
     if (mode === "dollhouse") stage.controls.maxDistance = dollhouseMaxDistance(layout);
     const old = stage.layout;
     const sameShell = old && old.num === layout.num && old.room_lifetime === layout.room_lifetime &&
-      sameRoomData(old.size, layout.size) && sameRoomData(old.exits, layout.exits) &&
+      sameRoomData(old.size, layout.size) && sameRoomData(old.floor_outline, layout.floor_outline) &&
+      sameRoomData(old.exits, layout.exits) &&
       sameRoomData(old.finishes, layout.finishes) && sameRoomData(old.light, layout.light);
     const sameLights = sameShell && (stage.placed === placed || sameRoomData(placedLights(stage.placed), placedLights(placed)));
     if (stage.room && sameLights && old?.size === layout.size && stage.youId === youId &&
@@ -411,7 +413,8 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       updateRoomOccupants(room, placed, youId, stage.figures, stage.light?.environment, kept);
     } else {
       if (previous) stage.scene.remove(previous.root);
-      const drawnJoints = previous ? jointPositions(previous) : new Map<string, number>();
+      const drawnJoints = previous && old?.num === layout.num && old.room_lifetime === layout.room_lifetime
+        ? jointPositions(previous) : new Map<string, number>();
       room = buildRoomScene({ layout, placed, youId, figures: stage.figures });
       stage.room = room;
       stage.scene.add(room.root);
@@ -485,12 +488,13 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
     wheelFocus.current = null;
     if (mode === "dollhouse") {
       // Far enough out for this room's whole-room view, however large the room.
+      stage.controls.minDistance = ZOOM_NEAREST;
       stage.controls.maxDistance = dollhouseMaxDistance(layout);
       applyPose(stage, dollhousePose(layout));
       stage.controls.update();
       stage.requestDraw();
     }
-  }, [mode, layout.num]);
+  }, [mode, layout.num, layout.room_lifetime]);
 
   // Your eyes follow your Client.Spatial position and facing.
   useEffect(() => {
@@ -502,8 +506,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
     stage.requestDraw();
   }, [mode, layout, listenerPosition, listenerForward, youBounds?.x0, youBounds?.y0, youBounds?.z1]);
 
-  // A click selects the thing or person under it, presses a part or drawer, or sends a doorway's
-  // exit, unless the pointer was turning the view. Moving the pointer over the picture selects nothing.
+  // A pick selects a target or focuses its control. Dragging only changes the camera.
   const down = useRef<{ id: number; x: number; y: number } | null>(null);
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     onTouchPointer(event);
@@ -599,15 +602,52 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
     }
   };
 
-  /** Slides the dollhouse view over to your figure, unturned, then moves the camera `scale` times as far from it. */
+  const overview = () => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    wheelFocus.current = null;
+    stage.controls.minDistance = ZOOM_NEAREST;
+    applyPose(stage, dollhousePose(layout));
+    stage.controls.update();
+    stage.requestDraw();
+  };
+
+  const selectedBounds = (stage: Stage) => {
+    const drawn = selectedId && stage.room?.things.get(selectedId);
+    if (!drawn || !drawn.visible) return;
+    const box = new THREE.Box3().setFromObject(drawn, true);
+    return box.isEmpty() ? undefined : box.getBoundingSphere(new THREE.Sphere());
+  };
+
+  const frameSelected = () => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const sphere = selectedBounds(stage);
+    if (!sphere) return;
+    const { camera, controls } = stage;
+    // Fit through the narrower side of a portrait or landscape viewport.
+    const halfAngle = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, camera.aspect));
+    const distance = Math.max(camera.near * 2 + sphere.radius, 1.16 * sphere.radius / Math.sin(halfAngle));
+    wheelFocus.current = null;
+    controls.minDistance = Math.min(ZOOM_NEAREST, sphere.radius + camera.near);
+    camera.position.sub(controls.target).setLength(distance).add(sphere.center);
+    controls.target.copy(sphere.center);
+    controls.update();
+    stage.requestDraw();
+  };
+
+  /** Dolly toward a selected object, otherwise toward your own figure. */
   const zoomToward = (stage: Stage, scale: number) => {
     wheelFocus.current = null;
     // Your face, or the middle of your figure as drawn when you are an animal form (`personFocus`).
     const you = placed.find((p) => p.thing.id === youId);
     const focus = you && stage.room ? personFocus(stage.room, you, layout) : undefined;
-    panTo(stage.camera, stage.controls.target, focus ? focus.point : zoomFocus(youBounds, layout));
+    const target = selectedId !== youId ? selectedBounds(stage) : undefined;
+    panTo(stage.camera, stage.controls.target, target?.center ?? focus?.point ?? zoomFocus(youBounds, layout));
     // As small as your figure frames when you are a small animal form (a song bird), else ZOOM_NEAREST.
-    stage.controls.minDistance = focus && focus.frame > 0 ? Math.min(ZOOM_NEAREST, focus.frame) : ZOOM_NEAREST;
+    stage.controls.minDistance = target
+      ? Math.min(ZOOM_NEAREST, target.radius + stage.camera.near)
+      : focus && focus.frame > 0 ? Math.min(ZOOM_NEAREST, focus.frame) : ZOOM_NEAREST;
     stage.controls.dollyIn(scale);
   };
 
@@ -625,17 +665,12 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       ArrowRight: () => stage.controls.rotateLeft(turn),
       ArrowUp: () => stage.controls.rotateUp(turn / 2),
       ArrowDown: () => stage.controls.rotateUp(-turn / 2),
-      // Zoom heads for your own figure (nothing else can be chosen from the keyboard here).
+      f: frameSelected,
       "+": () => zoomToward(stage, ZOOM_STEP),
       "=": () => zoomToward(stage, ZOOM_STEP),
       "-": () => zoomToward(stage, 1 / ZOOM_STEP),
       _: () => zoomToward(stage, 1 / ZOOM_STEP),
-      "0": () => {
-        wheelFocus.current = null;
-        stage.controls.minDistance = ZOOM_NEAREST;
-        applyPose(stage, dollhousePose(layout));
-        stage.controls.update();
-      },
+      "0": overview,
     };
     const action = actions[event.key];
     if (!action) return;
@@ -648,7 +683,17 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
     return <p role="status">This browser cannot draw 3D (it offers no WebGL). The Plan view and the lists below show the room.</p>;
   }
 
+  const target = placed.find(({ thing }) => thing.id === selectedId);
   return (
+    <>
+    {mode === "dollhouse" && (
+      <div className="room-layout-controls">
+        <button type="button" disabled={!target} onClick={frameSelected}>
+          {target ? `Frame ${displayName(target.thing, youId)}` : "Frame selection"}
+        </button>
+        <button type="button" onClick={overview}>Show whole room</button>
+      </div>
+    )}
     <div
       ref={frameRef}
       className="room-layout-3d"
@@ -662,6 +707,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       onPointerCancel={(event) => { down.current = null; onTouchPointer(event); }}
       onKeyDown={onKeyDown}
     />
+    </>
   );
 };
 

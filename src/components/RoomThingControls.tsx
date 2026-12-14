@@ -11,7 +11,7 @@ interface RoomThingControlsProps {
   /** The thing's name as shown, for the lists' accessible names. */
   name: string;
   onCommand: (command: string) => void;
-  /** The buttons by key (`inspectKey`, `fittingKey`), so a click on a part in the 3D picture can press its button. */
+  /** The buttons by key (`inspectKey`, `fittingKey`), so a click on a part in the 3D picture can focus its button. */
   buttons: React.MutableRefObject<Map<string, HTMLButtonElement>>;
 }
 

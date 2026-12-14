@@ -3,7 +3,7 @@ import { lazy, Suspense, useContext, useMemo, useState } from "react";
 import { downloadFile } from "../downloadFile";
 import { type RoomLayout, roomFinish, roomLight } from "../gmcp/Room";
 import { lightWords, placedLights } from "../map/lightUnits";
-import { layoutSummary, metres, placeThings } from "../map/roomLayout";
+import { describeWhere, layoutSummary, metres, placeThings } from "../map/roomLayout";
 import { useItemsStore } from "../stores/itemsStore";
 import { useSpatialStore } from "../stores/spatialStore";
 import { stripMudAnsiTags } from "../stripMudAnsiTags";
@@ -26,7 +26,7 @@ const VIEWS: Array<{ value: RoomLayoutViewName; label: string; help: string }> =
   {
     value: "dollhouse",
     label: "Dollhouse",
-    help: "Drag to turn the room, the wheel or a pinch to zoom; on the picture arrows turn it, + and - zoom, 0 shows the whole room. Click a thing or person to select it.",
+    help: "Drag to turn the room, the wheel or a pinch to zoom; on the picture arrows turn it, F frames your selection, + and - zoom, 0 shows the whole room. Click a thing or person to select it.",
   },
   {
     value: "eyes",
@@ -54,20 +54,21 @@ export const roomLayoutViewSchema: LocalStorageSchema<RoomLayoutViewName> = {
 interface RoomLayoutViewProps {
   layout: RoomLayout;
   roomName: string;
-  onCommand: (command: string) => void;
+  onChooseExit: (command: string) => void;
   /** A part of a thing was clicked in a 3D view. */
   onInspect: (id: string, lifetime: string, role: string) => void;
   /** A fitted drawer's face was clicked in a 3D view. */
   onFitting: (lifetime: string) => void;
 }
 
-const RoomLayoutView: React.FC<RoomLayoutViewProps> = ({ layout, roomName, onCommand, onInspect, onFitting }) => {
+const RoomLayoutView: React.FC<RoomLayoutViewProps> = ({ layout, roomName, onChooseExit, onInspect, onFitting }) => {
   const youId = useSpatialStore((state) => state.listenerEntityId);
   const selectedId = useItemsStore((state) => state.selected?.id ?? null);
   const select = useItemsStore((state) => state.select);
   // Behind another tab a 3D view is not mounted: three.js is not loaded, no scene is built and
   // nothing is drawn. The view choice (here) and the selection (the store's) wait for the tab.
   const tabShown = useContext(TabShownContext);
+  const [expanded, setExpanded] = useState(false);
   const name = stripMudAnsiTags(roomName);
   const [view, setView] = useState<RoomLayoutViewName>(() => loadStoredValue(roomLayoutViewSchema, "plan"));
   const chooseView = (next: RoomLayoutViewName) => {
@@ -79,6 +80,9 @@ const RoomLayoutView: React.FC<RoomLayoutViewProps> = ({ layout, roomName, onCom
   // The room's light in words, from what the MOO sends; nothing when it sends none.
   const light = useMemo(() => lightWords(roomLight(layout), placedLights(placed)), [layout, placed]);
   const summary = layoutSummary(name, layout);
+  const chosen = placed.find(({ thing }) => thing.id === selectedId);
+  const support = chosen?.thing.relation?.target ?? selectedId;
+  const related = support && layout.things.filter((thing) => thing.id === support || thing.relation?.target === support);
   const [w, d, h] = layout.size;
 
   const save = (svg: SVGSVGElement) => {
@@ -87,7 +91,7 @@ const RoomLayoutView: React.FC<RoomLayoutViewProps> = ({ layout, roomName, onCom
   };
 
   return (
-    <section className="room-layout" aria-labelledby="room-layout-heading">
+    <section className="room-layout" aria-labelledby="room-layout-heading" data-expanded={expanded && tabShown ? "true" : undefined}>
       <h5 id="room-layout-heading">Room layout</h5>
       <fieldset className="room-layout-views">
         <legend>View</legend>
@@ -104,6 +108,9 @@ const RoomLayoutView: React.FC<RoomLayoutViewProps> = ({ layout, roomName, onCom
           </label>
         ))}
       </fieldset>
+      <button type="button" className="room-expand" aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>
+        {expanded ? "Restore layout" : "Expand room"}
+      </button>
       <p className="room-layout-help">{VIEWS.find((option) => option.value === view)?.help}</p>
       {view === "plan" ? (
         <RoomLayoutPicture
@@ -113,7 +120,7 @@ const RoomLayoutView: React.FC<RoomLayoutViewProps> = ({ layout, roomName, onCom
           label={summary}
           selectedId={selectedId}
           onSelect={select}
-          onExit={onCommand}
+          onExit={onChooseExit}
           onSave={save}
         />
       ) : !tabShown ? null : (
@@ -126,13 +133,31 @@ const RoomLayoutView: React.FC<RoomLayoutViewProps> = ({ layout, roomName, onCom
             mode={view}
             selectedId={selectedId}
             onSelect={select}
-            onExit={onCommand}
+            onExit={onChooseExit}
             onInspect={onInspect}
             onFitting={onFitting}
           />
         </Suspense>
       )}
 
+      {chosen && (
+        <div className="room-target">
+          <strong>{stripMudAnsiTags(chosen.thing.name)}</strong>{" "}
+          {describeWhere(chosen.thing, chosen.bounds, layout.size)}
+          {related && related.length > 1 && (
+            <label>
+              Related objects
+              <select value={selectedId ?? ""} onChange={(event) => select(event.target.value)}>
+                {related.map((thing) => (
+                  <option key={thing.id} value={thing.id}>
+                    {stripMudAnsiTags(thing.name)}{thing.id === support ? " (support)" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
       <p>
         {metres(w)} east to west, {metres(d)} north to south, {metres(h)} high.
       </p>

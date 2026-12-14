@@ -1,3 +1,53 @@
+@media (min-width: 769px) {
+  .App.sidebar-shown:has(.room-layout[data-expanded]) {
+    grid-template-columns: minmax(20rem, 1fr) min(68vw, calc(100vw - 20rem));
+  }
+
+  .sidebar:has(.room-layout[data-expanded]) {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    transition: none;
+  }
+
+  .sidebar:has(.room-layout[data-expanded]) .sidebar-resize-handle {
+    display: none;
+  }
+}
+
+.room-expand {
+  margin-inline-start: 0.5rem;
+  vertical-align: top;
+}
+
+.room-layout[data-expanded] .room-layout-3d {
+  height: clamp(18rem, 56vh, 60rem);
+  aspect-ratio: auto;
+}
+
+.room-target {
+  border-inline-start: 3px solid var(--color-primary);
+  padding: 0.6rem 0.8rem;
+  overflow-wrap: anywhere;
+  background: var(--color-bg);
+}
+
+.room-target label {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+.room-target select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.room-info-display :is(select, button):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
 .room-layout h5 {
   margin: var(--space-4, 16px) 0 8px;
   font-weight: 600;
