@@ -57,6 +57,7 @@ import {
   zoomedFov,
   zoomedFovBy,
 } from "../map/roomScene";
+import { onMeshFileArrived } from "../map/meshFiles";
 import { roomRenderer } from "../map/roomRenderer";
 import { needsNightVision, placedLights } from "../map/lightUnits";
 import { sameRoomData } from "../stores/roomStore";
@@ -262,6 +263,11 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
     };
     stageRef.current = stage;
     controls.addEventListener("change", stage.requestDraw);
+    // A mesh part's own triangles arrived in place of its hull: its shadow and picture are drawn again.
+    const stopMeshFiles = onMeshFileArrived(() => {
+      renderer.shadowMap.needsUpdate = true;
+      stage.requestDraw();
+    });
 
     const resize = () => {
       const nextWidth = frame.clientWidth;
@@ -292,6 +298,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       observer?.disconnect();
       if (!observer) window.removeEventListener("resize", resize);
       controls.removeEventListener("change", stage.requestDraw);
+      stopMeshFiles();
       if (pending !== null) cancelAnimationFrame(pending);
       controls.dispose();
       if (stage.lastDrawn && stage.lastDrawn !== stage.room) disposeRoomScene(stage.lastDrawn);

@@ -76,7 +76,7 @@ export interface LayoutJoint {
   position: number;
 }
 
-export type LayoutPartShape = "box" | "cylinder" | "sphere" | "capsule" | "cone" | "lathe" | "extrude" | "sweep" | "loft";
+export type LayoutPartShape = "box" | "cylinder" | "sphere" | "capsule" | "cone" | "lathe" | "extrude" | "sweep" | "loft" | "mesh";
 
 /** A loft's cross-section: `outline` (fractions of the box across x and y, anticlockwise) at height fraction `z`. */
 export interface LayoutLoftSection {
@@ -125,6 +125,12 @@ export interface LayoutFormPart {
   caps?: "both" | "none" | "top" | "bottom";
   /** Loft: openings `[s0, s1, i0, i1]`, the skin between sections s0 and s1 and points i0 to i1 (wrapping when i0 > i1). */
   holes?: Array<[number, number, number, number]>;
+  /** Mesh: the triangles' file, `https://mongoose.world/cad/mesh/<16 lowercase hex>.json` (content-addressed). */
+  mesh?: string;
+  /** Mesh: how many triangles the file holds, 1 to 20000. */
+  tris?: number;
+  /** Mesh: 4 to 64 `[x, y, z]` fractions of the box whose convex hull is drawn until the file arrives (or if it fails). */
+  hull?: LayoutVector[];
   /** How the part moves. With a joint, `center` and `basis` are its rest pose and `position` says where it is now. */
   joint?: LayoutJoint;
   role?: string;
@@ -585,7 +591,11 @@ const namedTarget = (value: unknown): value is LayoutDrawerItem =>
 
 const unit = (value: unknown): value is LayoutVector => vector(value) && Math.abs(Math.hypot(...value) - 1) < 0.001;
 const fraction = (value: unknown): value is number => finite(value) && value >= 0 && value <= 1;
-const SHAPES: readonly LayoutPartShape[] = ["box", "cylinder", "sphere", "capsule", "cone", "lathe", "extrude", "sweep", "loft"];
+const SHAPES: readonly LayoutPartShape[] = ["box", "cylinder", "sphere", "capsule", "cone", "lathe", "extrude", "sweep", "loft", "mesh"];
+/** Where a mesh part's triangles are fetched from: content-addressed by 16 lowercase hex digits. */
+export const MESH_URL = /^https:\/\/mongoose\.world\/cad\/mesh\/[0-9a-f]{16}\.json$/;
+/** The most triangles a mesh part may have. */
+export const MESH_MOST_TRIS = 20000;
 /** The shapes made by turning an outline about the axis, which may be cut to an `arc`. */
 const TURNED: readonly LayoutPartShape[] = ["cylinder", "sphere", "capsule", "cone", "lathe"];
 
@@ -675,7 +685,7 @@ function hollowProblem(value: Record<string, unknown>, shape: string, size: Layo
 const whole = (value: unknown): value is number => Number.isInteger(value);
 
 /**
- * Why the fields of an extrude, sweep or loft, a box's `round` or a turned shape's `arc` cannot be drawn, as
+ * Why the fields of an extrude, sweep, loft or mesh, a box's `round` or a turned shape's `arc` cannot be drawn, as
  * docs/room-layout.md gives them; undefined when they can.
  */
 function shapeFieldsProblem(value: Record<string, unknown>, shape: LayoutPartShape, size: LayoutVector): string | undefined {
@@ -692,6 +702,19 @@ function shapeFieldsProblem(value: Record<string, unknown>, shape: LayoutPartSha
     }
   }
   if (value.smooth !== undefined && typeof value.smooth !== "boolean") return '"smooth" must be true or false';
+  if (shape === "mesh") {
+    if (value.wall !== undefined) return '"wall" is not for a mesh: its triangles are the whole surface';
+    if (value.bevel !== undefined) return '"bevel" is only for an extrude, not a mesh';
+    if (!(typeof value.mesh === "string" && MESH_URL.test(value.mesh))) {
+      return '"mesh" must be the URL https://mongoose.world/cad/mesh/<16 lowercase hex digits>.json';
+    }
+    if (!(whole(value.tris) && value.tris >= 1 && value.tris <= MESH_MOST_TRIS)) return `"tris" must be a whole number from 1 to ${MESH_MOST_TRIS}`;
+    const hull = value.hull;
+    if (!(Array.isArray(hull) && hull.length >= 4 && hull.length <= 64 && hull.every((p) => vector(p) && p.every(fraction)))) {
+      return '"hull" must be 4 to 64 [x, y, z] points, each from 0 to 1';
+    }
+    return undefined;
+  }
   if (shape === "extrude") {
     if (!fractionPoints(value.outline, 3, 128)) return '"outline" must be 3 to 128 [x, y] pairs, each from 0 to 1';
     if (outlineArea(value.outline) <= 0) return '"outline" must run anticlockwise (it runs clockwise or has no area)';

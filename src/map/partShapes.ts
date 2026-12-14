@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type LayoutFormPart, outlineArea, simpleOutline, wallInset } from "../gmcp/Room";
 
@@ -358,6 +359,61 @@ function shell(outer: Mesh, wall: V3): Mesh {
     if (uses.get(key(a, b)) === 1) mesh.triangles.push(b, a, inner[a], b, inner[a], inner[b]);
   }
   return mesh;
+}
+
+/** A mesh part's file: `verts` fractions of the box, `tris` 0-based corners, anticlockwise seen from outside. */
+export interface MeshFile {
+  verts: V3[];
+  tris: V3[];
+}
+
+/** How far past 0 to 1 a mesh file's vertex may lie, for rounding where it was written. */
+const MESH_SLACK = 1e-6;
+
+/**
+ * `json` as a mesh file when it is one: `verts` a list of `[x, y, z]` fractions of the box (0 to 1), `tris` a
+ * non-empty list of `[a, b, c]` whole indices into `verts`. Undefined for anything else.
+ */
+export function parseMeshFile(json: unknown): MeshFile | undefined {
+  if (typeof json !== "object" || json === null) return undefined;
+  const { verts, tris } = json as { verts?: unknown; tris?: unknown };
+  if (!Array.isArray(verts) || !Array.isArray(tris) || !tris.length) return undefined;
+  const point = (p: unknown) => Array.isArray(p) && p.length === 3 &&
+    p.every((f) => typeof f === "number" && Number.isFinite(f) && f >= -MESH_SLACK && f <= 1 + MESH_SLACK);
+  if (!verts.every(point)) return undefined;
+  const corner = (i: unknown) => Number.isInteger(i) && (i as number) >= 0 && (i as number) < verts.length;
+  if (!tris.every((t) => Array.isArray(t) && t.length === 3 && t.every(corner))) return undefined;
+  return { verts: verts as V3[], tris: tris as V3[] };
+}
+
+/**
+ * A mesh part's own triangles: its file's vertices placed as fractions of the box, shaded round and creased as the
+ * other built shapes are (`finish`).
+ */
+export function meshGeometry(part: LayoutFormPart, file: MeshFile): THREE.BufferGeometry {
+  const size = part.size;
+  const at = metres(size);
+  const mesh = new Mesh();
+  mesh.points = file.verts.map(([x, y, z]): V3 => [at(x, 0), at(y, 1), at(z, 2)]);
+  mesh.triangles = file.tris.flat();
+  return finish(mesh, size, false);
+}
+
+/**
+ * A mesh part drawn before its file arrives, or when it cannot be had: the convex hull of its `hull` points in its
+ * unit box. Never throws: points that make no hull give the whole box.
+ */
+export function hullGeometry(part: LayoutFormPart): THREE.BufferGeometry {
+  try {
+    const points = (part.hull ?? []).map(([x, y, z]) => new THREE.Vector3(x - 0.5, y - 0.5, z - 0.5));
+    const geometry = new ConvexGeometry(points);
+    const position = geometry.getAttribute("position");
+    if (position && position.count >= 3 && Array.from(position.array).every(Number.isFinite)) return geometry;
+    geometry.dispose();
+  } catch {
+    // Falls through to the box.
+  }
+  return new THREE.BoxGeometry(1, 1, 1);
 }
 
 /**

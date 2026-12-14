@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { drawableLayout, formPartsProblem, wornProblems } from "../gmcp/Room";
+import { meshFilesSettled } from "../map/meshFiles";
 import { placeThings } from "../map/roomLayout";
 import { roomPost } from "../map/roomPost";
 import { roomRenderer } from "../map/roomRenderer";
@@ -59,6 +60,8 @@ window.preview = {
     }
     roomDepth = layout.size[1];
     room = buildRoomScene({ layout, placed: placeThings(layout), youId: "" });
+    // Mesh parts are drawn from their own files, not their hulls, where those can be had.
+    await meshFilesSettled();
     // Lit as the 3D views light it: by the input's `light`, else the neutral fill (docs/room-layout.md, "Light"),
     // pre-exposed for that light. The preview has never drawn night vision; the contact shadow reaches as far as it
     // would in this room, and the eye adapts to the room's light as in the 3D views.

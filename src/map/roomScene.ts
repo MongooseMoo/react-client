@@ -6,6 +6,7 @@ import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart
 import { type BodyFrame, figureFrames, frameMatrix, sentFrames } from "./bodyFrames";
 import { FigureCache, figureMesh, headOutline, standParts } from "./figureMesh";
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
+import { followMeshFile, meshPartGeometry } from "./meshFiles";
 import { kelvinColour, luminance } from "./lightColour";
 import { emitterLuminance, ev100, FILL_LUX, meteredLuminance, placedLights, roomExposure } from "./lightUnits";
 import { moveThingLights, type RoomLights, roomLights } from "./roomLighting";
@@ -35,9 +36,11 @@ const CREASE = Math.cos((CREASE_DEGREES * Math.PI) / 180);
  * A form part's surface in its unit box (-0.5 to 0.5 on each axis, its axis along z), for the mesh's
  * basis-and-size matrix to stretch into place: a box, a box with rounded edges, an open box with floor and four
  * walls, a round part's outline (`partProfile`) revolved about z (or the `arc` of it), an extrude, a sweep or a
- * loft (partShapes.ts). `userData.open` marks an open skin, seen from both sides.
+ * loft (partShapes.ts), or a mesh's own triangles (its hull until its file arrives: see `followMeshFile`).
+ * `userData.open` marks an open skin, seen from both sides.
  */
 export function partGeometry(part: LayoutFormPart): THREE.BufferGeometry {
+  if (part.shape === "mesh") return meshPartGeometry(part);
   if (part.shape === "extrude") return extrudeGeometry(part);
   if (part.shape === "sweep") return sweepGeometry(part);
   if (part.shape === "loft") return loftGeometry(part);
@@ -625,6 +628,7 @@ class Builder {
     mesh.matrixAutoUpdate = false;
     placePart(mesh, part);
     mesh.matrix.premultiply(at);
+    followMeshFile(mesh, part);
     figure.add(mesh);
     return mesh;
   }
@@ -1075,6 +1079,7 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
           // An open skin (a loft with an opening and no wall) shows its inside through the opening.
           const material = builder.material(colour, { surface: look.surface, doubleSided: geometry.userData.open === true, glow: !emitting || partEmits(part) ? glow : undefined, thickness: partThickness(part), detail: materialSurface(part.material) });
           const mesh = new THREE.Mesh(geometry, material);
+          followMeshFile(mesh, part);
           mesh.userData.part = fitting?.name ?? role ?? "form";
           mesh.matrixAutoUpdate = false;
           placePart(mesh, part);

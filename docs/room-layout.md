@@ -546,7 +546,7 @@ the part's box in metres. Each corresponding `basis` vector (a unit column)
 points along that side in host-local coordinates. A builder can change the parts
 by choosing a different construction in `@autoform`. Anyone watching receives the new parts.
 
-Every part has a `shape`: `box`, `cylinder`, `sphere`, `capsule`, `cone`, `lathe`, `extrude`, `sweep` or `loft`.
+Every part has a `shape`: `box`, `cylinder`, `sphere`, `capsule`, `cone`, `lathe`, `extrude`, `sweep`, `loft` or `mesh`.
 Each shape fills its box. Its axis is basis 3, from `-size[2]/2` (bottom) to
 `+size[2]/2` (top). A round shape's cross-section is an ellipse `size[0]` by `size[1]` across.
 
@@ -589,6 +589,20 @@ Each shape fills its box. Its axis is basis 3, from `-size[2]/2` (bottom) to
   openings). With `wall` the loft is a shell that thick, set in from its skin, with every opening
   and open end edged; without a wall a loft with an opening or an open end is a bare skin, drawn
   from both sides.
+- `mesh`: a model's own triangles (one imported from STL or 3MF). `mesh` is the URL of its file,
+  `https://mongoose.world/cad/mesh/<16 lowercase hex digits>.json`; `tris` (a whole number, 1 to
+  20000) is how many triangles the file holds; `hull`, 4 to 64 `[x, y, z]` fractions of the box,
+  are points whose convex hull stands in for the model. The file is JSON `{"verts": [[x, y, z],
+  ...], "tris": [[a, b, c], ...]}`: each vertex fractions of the box (0 to 1), each triangle three
+  0-based vertex indices, anticlockwise seen from outside. The vertices are placed as an extrude's
+  and a loft's points are, so a box stretched unevenly stretches the model with it. The URL names
+  its content, so the client fetches each URL once, however many parts name it, and keeps it while
+  the page is open. Until the file arrives the part is drawn as its hull; then its own triangles
+  replace the hull where it stands. A file that cannot be fetched (the request fails or is not
+  2xx), or is not a mesh file (a vertex not three numbers from 0 to 1, an index out of range, or a
+  triangle count other than `tris`), leaves the hull drawn; a failed fetch is tried again the next
+  time the room is drawn. The server must answer `/cad/mesh/` with CORS for the client's origin.
+  `arc`, `round`, `bevel` and `wall` are not allowed on a mesh.
 - A `box` may carry `round`, metres: its edges and corners are rounded to that radius (at most half
   its shortest side). With `wall` as well it is open at the top, and its cavity's edges are
   rounded to `round` less the wall (square when the wall is thicker).
@@ -674,13 +688,15 @@ with one positive radius each, or whose aspect is not positive; a loft whose sec
 holes are not whole numbers inside its sections and points; a `wall` on an extrude that is 0
 across or too thick for its outline (set in by it, the outline would close up, turn an edge back or
 cross itself); a `wall` on a sweep whose thinnest value is 0 or not less than its smallest radius
-and that radius times its aspect; a
+and that radius times its aspect; a mesh whose `mesh` is not a `/cad/mesh/` URL as above, whose
+`tris` is not a whole number from 1 to 20000, whose hull is not 4 to 64 points of fractions, or that
+carries a `wall` or `bevel`; a
 `round` other than on a box, or more than half its shortest side; an `arc` other than on a turned
 shape, or not less than a whole turn; `smooth` that is not true or false) is not drawn at all.
 
 The Plan draws a thing with parts as its parts seen from above, the highest over the rest: an
 upright round part as an ellipse the size of its widest ring, any other part as its outline (the
-convex outline round it: an arc's wedge, an extrude's outline, a sweep's tube, a loft's sections).
+convex outline round it: an arc's wedge, an extrude's outline, a sweep's tube, a loft's sections, a mesh's hull points).
 It draws no table, seat or door symbol over such a thing; its parts show what it is.
 
 ### Previewing forms
