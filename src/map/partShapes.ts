@@ -184,14 +184,15 @@ interface Station {
 }
 
 /** A sweep's centre line as stations: a curve through its points, or straight runs whose bends are rounded. */
-function sweepStations(points: V3[], radii: number[], smooth: boolean): Station[] {
-  // Repeated points make no run.
-  const kept = points.map((p, i) => ({ p, r: radii[i] })).filter(({ p }, i) => i === 0 || length(sub(p, points[i - 1])) > 1e-9);
+function sweepStations(kept: { p: V3; r: number }[], smooth: boolean, loop: boolean): Station[] {
   if (kept.length < 2) return [];
   if (smooth && kept.length > 2) {
-    const curve = new THREE.CatmullRomCurve3(kept.map(({ p }) => new THREE.Vector3(...p)), false, "centripetal");
+    // The final sample repeats the first. Let the spline wrap its neighbours
+    // across that joint so the two sides have the same tangent.
+    const knots = loop ? kept.slice(0, -1) : kept;
+    const curve = new THREE.CatmullRomCurve3(knots.map(({ p }) => new THREE.Vector3(...p)), loop, "centripetal");
     const count = (kept.length - 1) * SMOOTH_STEPS;
-    return Array.from({ length: count + 1 }, (_, i) => {
+    return Array.from({ length: loop ? count : count + 1 }, (_, i) => {
       const u = i / count;
       const along = curve.getTangent(u);
       const span = u * (kept.length - 1), k = Math.min(Math.floor(span), kept.length - 2), f = span - k;
@@ -227,7 +228,14 @@ export function sweepGeometry(part: LayoutFormPart): THREE.BufferGeometry {
   const size = part.size;
   const at = metres(size);
   const points = (part.path ?? []).map((p): V3 => [at(p[0], 0), at(p[1], 1), at(p[2], 2)]);
-  const stations = sweepStations(points, part.radius ?? [], part.smooth === true);
+  const radii = part.radius ?? [];
+  // Repeated points make no run. Count distinct stations before deciding
+  // whether there are enough knots to wrap the curve.
+  const kept = points.map((p, i) => ({ p, r: radii[i] })).filter(({ p }, i) => i === 0 || length(sub(p, points[i - 1])) > 1e-9);
+  const tip = kept[kept.length - 1];
+  const loop = part.smooth === true && kept.length >= 4 && kept[0].r === tip.r &&
+    length(sub(kept[0].p, tip.p)) < 1e-9;
+  const stations = sweepStations(kept, part.smooth === true, loop);
   const aspect = part.aspect ?? 1;
   const mesh = new Mesh();
   if (!stations.length) return finish(mesh, size, false);
@@ -255,10 +263,15 @@ export function sweepGeometry(part: LayoutFormPart): THREE.BufferGeometry {
     const t = Math.min(...part.wall);
     const outer = stations.map(({ at: c, r }, i) => ringAt(c, frames[i].w, frames[i].h, r));
     const inner = stations.map(({ at: c, r }, i) => section(c, frames[i].w, frames[i].h, r * aspect - t, r - t));
+    if (loop) {
+      outer.push(outer[0]);
+      inner.push(inner[0]);
+    } else {
+      mesh.band([inner[0], outer[0]]);
+      mesh.band([outer[outer.length - 1], inner[inner.length - 1]]);
+    }
     mesh.band(outer);
-    mesh.band([...inner].reverse());
-    mesh.band([inner[0], outer[0]]);
-    mesh.band([outer[outer.length - 1], inner[inner.length - 1]]);
+    mesh.band(inner.reverse());
     return finish(mesh, size, false);
   }
   // Each end is half an ellipsoid reaching `r` past the end along the path.
@@ -268,12 +281,8 @@ export function sweepGeometry(part: LayoutFormPart): THREE.BufferGeometry {
     return ringAt(addV(c, scale(along, toward * r * Math.sin(phi))), frames[i].w, frames[i].h, r * Math.cos(phi));
   });
   const last = stations.length - 1;
-  const rings = [
-    ...end(0, -1),
-    ...stations.map(({ at: c, r }, i) => ringAt(c, frames[i].w, frames[i].h, r)),
-    ...end(last, 1).reverse(),
-  ];
-  mesh.band(rings);
+  const rings = stations.map(({ at: c, r }, i) => ringAt(c, frames[i].w, frames[i].h, r));
+  mesh.band(loop ? [...rings, rings[0]] : [...end(0, -1), ...rings, ...end(last, 1).reverse()]);
   return finish(mesh, size, false);
 }
 

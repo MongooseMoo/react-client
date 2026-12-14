@@ -166,6 +166,52 @@ describe("extrude", () => {
 });
 
 describe("sweep", () => {
+  it("joins the smooth loop of the inflatable ring without closing off the bore at the seam", () => {
+    // Actual shape fields of the #23252 swim ring, projected by form_preview_json.
+    const ring: LayoutFormPart = {
+      shape: "sweep", center: [0,0,0], size: [0.619890502661195,0.619890502661195,0.141210577826296],
+      smooth: true, wall: [0.00043081193235141,0.00043081193235141,0.00043081193235141],
+      path: [
+        [0.886100386100386,0.5,0.5],
+        [0.872944324324324,0.599930115830116,0.5],
+        [0.834372741312741,0.693050193050193,0.5],
+        [0.773014208494209,0.773014208494209,0.5],
+        [0.693050193050193,0.834372741312741,0.5],
+        [0.599930115830116,0.872944324324324,0.5],
+        [0.5,0.886100386100386,0.5],
+        [0.400069884169884,0.872944324324324,0.5],
+        [0.306949806949807,0.834372741312741,0.5],
+        [0.226985791505791,0.773014208494209,0.5],
+        [0.165627258687259,0.693050193050193,0.5],
+        [0.127055675675676,0.599930115830116,0.5],
+        [0.113899613899614,0.5,0.5],
+        [0.127055675675676,0.400069884169884,0.5],
+        [0.165627258687259,0.306949806949807,0.5],
+        [0.226985791505791,0.226985791505791,0.5],
+        [0.306949806949807,0.165627258687259,0.5],
+        [0.400069884169884,0.127055675675676,0.5],
+        [0.5,0.113899613899614,0.5],
+        [0.599930115830116,0.127055675675676,0.5],
+        [0.693050193050193,0.165627258687259,0.5],
+        [0.773014208494209,0.226985791505791,0.5],
+        [0.834372741312741,0.306949806949807,0.5],
+        [0.872944324324324,0.400069884169884,0.5],
+        [0.886100386100386,0.5,0.5],
+      ],
+      radius: Array(25).fill(0.0706052889131478),
+    };
+    for (const wall of [ring.wall, undefined]) {
+      const geometry = partGeometry({ ...ring, wall });
+      expect(closed(geometry)).toBe(true);
+      expect(soundNormals(geometry)).toBe(true);
+      // From just inside the outer skin, travel across the join at y = 0.
+      const through = hits(geometry, [0.496, -0.04, 0], [0.496, 0.04, 0]);
+      expect(through.filter(hit => hit.distance < 0.08)).toHaveLength(0);
+      expect(hits(geometry, [0, 0, 1], [0, 0, -1])).toHaveLength(0);
+      geometry.dispose();
+    }
+  });
+
   it("fills its box with a round tube along a straight path, its ends rounded closed", () => {
     const rod: LayoutFormPart = { shape: "sweep", center: [0, 0, 0], size: [1.2, 0.2, 0.2], path: [[0.1 / 1.2, 0.5, 0.5], [1.1 / 1.2, 0.5, 0.5]], radius: [0.1, 0.1] };
     const geometry = partGeometry(rod);
