@@ -688,6 +688,28 @@ describe("buildRoomScene", () => {
     disposeRoomScene(scene);
   });
 
+  it("cuts a raised doorway on the diagonal edge of a nonrectangular floor", () => {
+    const layout: RoomLayout = {
+      num: 12, size: [6, 4, 3], things: [],
+      floor_outline: [[-3, -2], [3, -2], [3, 1], [2, 2], [-3, 2]],
+      exits: [{ name: "arch", to: 13, width: 1, at: [2.5, 1.5, 0.2], height_m: 2.1, leaf: 1, open_fraction: 0 }],
+    };
+    const scene = build(layout);
+    scene.root.updateMatrixWorld(true);
+    const doors = scene.exits.filter((e) => e.userData.part === "doorway");
+    expect(doors).toHaveLength(1);
+    const bounds = box(doors[0] as THREE.Mesh);
+    expect(bounds.min.z).toBeCloseTo(0.2);
+    expect(bounds.max.z).toBeCloseTo(2.3);
+    const floor = meshes(scene.root).find((mesh) => mesh.userData.part === "floor")!;
+    const down = (x: number, y: number) => new THREE.Raycaster(
+      new THREE.Vector3(x, y, 1), new THREE.Vector3(0, 0, -1),
+    ).intersectObject(floor);
+    expect(down(2.2, 1.2).length).toBeGreaterThan(0);
+    expect(down(2.8, 1.8)).toHaveLength(0);
+    disposeRoomScene(scene);
+  });
+
   it("leaves a gap in the wall exactly where the doorway is", () => {
     const scene = build(laundry as RoomLayout);
     const doorway = box(scene.exits.find((e) => e.userData.exit === "south") as THREE.Mesh);

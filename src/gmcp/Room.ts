@@ -396,6 +396,10 @@ export interface LayoutExit {
   at: LayoutVector;
   /** Doorway width along its wall. */
   width: number;
+  height_m?: number;
+  open_fraction?: number;
+  /** Whether the opening has a door or hatch leaf. */
+  leaf?: 0 | 1;
   /** Unit vector out of the room the exit faces (x east, y north, z up); `[]` when it faces no way. */
   facing?: LayoutVector | [];
 }
@@ -556,6 +560,7 @@ export interface RoomLayout {
   light?: unknown;
   /** `room:dimensions()`: width (east-west), depth (north-south), height. The room spans ±width/2, ±depth/2. */
   size: LayoutVector;
+  floor_outline?: [number, number][];
   exits: LayoutExit[];
   things: LayoutThing[];
 }

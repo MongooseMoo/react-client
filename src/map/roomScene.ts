@@ -16,6 +16,8 @@ import {
   type Bounds,
   type Box,
   exitWall,
+  floorOutline,
+  outlineDoor,
   isPerson,
   mainComponent,
   partProfile,
@@ -893,14 +895,16 @@ function collisionMeshes(builder: Builder, placed: PlacedThing): THREE.Mesh[] {
 }
 
 /** One wall's solid pieces around its doorways, and the doorways as orange openings. */
-function buildWall(builder: Builder, layout: RoomLayout, wall: Wall, exits: THREE.Object3D[]): THREE.Group {
+function buildWall(builder: Builder, layout: RoomLayout, wall: Wall, exits: THREE.Object3D[],
+  edge?: { index: number; length: number },
+): THREE.Group {
   const [w, d, h] = layout.size;
   const t = WALL_THICKNESS;
-  const doorTop = Math.min(2.05, h * 0.85);
   const alongX = wall === "north" || wall === "south";
   // Walls along x run past the corners to close them.
-  const [lo, hi] = alongX ? [-w / 2 - t, w / 2 + t] : [-d / 2, d / 2];
+  const [lo, hi] = edge ? [0, edge.length] : alongX ? [-w / 2 - t, w / 2 + t] : [-d / 2, d / 2];
   const piece = (a: number, b: number, z0: number, z1: number): Bounds => {
+    if (edge) return { x0: a, x1: b, y0: -t, y1: 0, z0, z1 };
     if (wall === "north") return { x0: a, x1: b, y0: d / 2, y1: d / 2 + t, z0, z1 };
     if (wall === "south") return { x0: a, x1: b, y0: -d / 2 - t, y1: -d / 2, z0, z1 };
     if (wall === "east") return { x0: w / 2, x1: w / 2 + t, y0: a, y1: b, z0, z1 };
@@ -915,8 +919,12 @@ function buildWall(builder: Builder, layout: RoomLayout, wall: Wall, exits: THRE
   const sillMaterial = builder.material(DOORWAY_COLOUR);
 
   const openings = layout.exits
-    .filter((exit) => exitWall(exit, layout.size) === wall)
-    .map((exit) => {
+    .flatMap((exit) => {
+      if (edge) {
+        const along = outlineDoor(layout, exit);
+        return along?.index === edge.index ? [{ exit, a: along.start, b: along.end }] : [];
+      }
+      if (exitWall(exit, layout.size) !== wall) return [];
       const c = alongX ? exit.at[0] : exit.at[1];
       return { exit, a: Math.max(lo, c - exit.width / 2), b: Math.min(hi, c + exit.width / 2) };
     })
@@ -925,18 +933,28 @@ function buildWall(builder: Builder, layout: RoomLayout, wall: Wall, exits: THRE
   let from = lo;
   for (const { exit, a, b } of openings) {
     if (a > from) group.add(builder.box(piece(from, a, 0, h), solid, "wall"));
+    const measured = typeof exit.height_m === "number" && Number.isFinite(exit.height_m) && exit.height_m > 0;
+    const bottom = measured ? THREE.MathUtils.clamp(exit.at[2], 0, h) : 0;
+    const doorTop = measured ? Math.min(h, bottom + exit.height_m!) : Math.min(2.05, h * 0.85);
+    if (bottom > 0) group.add(builder.box(piece(a, b, 0, bottom), solid, "below sill"));
     if (h > doorTop) group.add(builder.box(piece(a, b, doorTop, h), solid, "lintel"));
-    const opening = builder.box(piece(a, b, 0, doorTop), doorway, "doorway");
+    const fraction = exit.leaf === 1 ? exit.open_fraction : undefined;
+    const closed = fraction === 0;
+    const surface = !measured ? doorway : builder.material(closed ? 0x93a4b8 : 0x8cccc1, {
+      opacity: closed ? 0.34 : fraction && fraction > 0 && fraction < 1 ? 0.18 : 0.035,
+    });
+    const opening = builder.box(piece(a, b, bottom, doorTop), surface, "doorway");
     opening.userData.exit = exit.name;
     group.add(opening);
     exits.push(opening);
     // An orange threshold on the floor, so the doorway shows even where its wall is cut low.
-    const sill = piece(a, b, 0, 0.012);
+    const sill = piece(a, b, bottom, bottom + 0.012);
     const reach = 0.15;
-    if (wall === "north") sill.y0 -= reach;
-    if (wall === "south") sill.y1 += reach;
-    if (wall === "east") sill.x0 -= reach;
-    if (wall === "west") sill.x1 += reach;
+    if (edge) sill.y1 += reach;
+    else if (wall === "north") sill.y0 -= reach;
+    else if (wall === "south") sill.y1 += reach;
+    else if (wall === "east") sill.x0 -= reach;
+    else if (wall === "west") sill.x1 += reach;
     const threshold = builder.box(sill, sillMaterial, "threshold");
     threshold.userData.exit = exit.name;
     group.add(threshold);
@@ -991,6 +1009,15 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
     finishMaterial(builder, layout, "ceiling", CEILING_COLOUR),
     "ceiling",
   );
+  const outline = floorOutline(layout);
+  if (outline) {
+    const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
+    for (const slab of [floor, ceiling]) {
+      slab.geometry.dispose();
+      slab.geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.02, bevelEnabled: false });
+      slab.position.z -= 0.01;
+    }
+  }
   ceiling.userData.finish = roomFinish(layout, "ceiling")?.name;
   root.add(ceiling);
 
@@ -1007,17 +1034,35 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
   grid.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
   const gridLines = new THREE.LineSegments(grid, new THREE.LineBasicMaterial({ color: 0x9999aa, transparent: true, opacity: 0.18 }));
   gridLines.userData.part = "grid";
+  gridLines.visible = !outline;
   root.add(gridLines);
 
   const walls = {} as Record<Wall, THREE.Group>;
   for (const wall of ["north", "south", "east", "west"] as const) {
-    walls[wall] = buildWall(builder, layout, wall, exits);
+    walls[wall] = outline ? new THREE.Group() : buildWall(builder, layout, wall, exits);
     root.add(walls[wall]);
+  }
+
+  if (outline) {
+    outline.forEach(([x, y], index) => {
+      const [ex, ey] = outline[(index + 1) % outline.length];
+      const dx = ex - x;
+      const dy = ey - y;
+      const length = Math.hypot(dx, dy);
+      if (!length) return;
+      const segment = buildWall(builder, layout, "south", exits, { index, length });
+      segment.position.set(x, y, 0);
+      segment.rotation.z = Math.atan2(dy, dx);
+      segment.userData.outward = new THREE.Vector3(dy / length, -dx / length, 0);
+      const side = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "south" : "north") : (dy > 0 ? "east" : "west");
+      segment.userData.wall = side;
+      walls[side].add(segment);
+    });
   }
 
   // Exits not in a wall (hatches, ladders, stairs): an orange square where they are.
   for (const exit of layout.exits) {
-    if (exitWall(exit, layout.size)) continue;
+    if (outline ? outlineDoor(layout, exit) : exitWall(exit, layout.size)) continue;
     const half = Math.max(exit.width, 0.4) / 2;
     const [x, y, z] = exit.at;
     const hatch = builder.box(
@@ -1244,7 +1289,7 @@ export function updateRoomBodies(room: RoomScene, before: PlacedThing[], after: 
     if (old.thing === next.thing) continue;
     const a = old.thing.pose;
     const b = next.thing.pose;
-    if (old.thing.id !== next.thing.id || !room.things.has(next.thing.id) ||
+    if (old.thing.id !== next.thing.id || old.thing.lifetime !== next.thing.lifetime || !room.things.has(next.thing.id) ||
       !isLayoutPose(a) || !isLayoutPose(b) || (!b.box && !isPerson(next.thing)) ||
       a.box !== b.box || a.figure_height_m !== b.figure_height_m || a.posture !== b.posture ||
       a.dimensions_m.some((n, axis) => n !== b.dimensions_m[axis]) ||
@@ -1325,8 +1370,15 @@ export function cutWalls(scene: RoomScene, layout: RoomLayout, camera: THREE.Vec
     west: camera.x < -w / 2,
   };
   const cut = Math.min(1, CUT_WALL_HEIGHT / h);
+  const outline = floorOutline(layout);
   for (const wall of ["north", "south", "east", "west"] as const) {
-    scene.walls[wall].scale.z = mode === "dollhouse" && outside[wall] ? cut : 1;
+    if (outline) {
+      for (const segment of scene.walls[wall].children) {
+        const normal = segment.userData.outward;
+        if (normal) segment.scale.z = mode === "dollhouse" && normal.dot(camera) > normal.dot(segment.position) ? cut : 1;
+      }
+    }
+    scene.walls[wall].scale.z = mode === "dollhouse" && !outline && outside[wall] ? cut : 1;
   }
   scene.ceiling.visible = mode === "eyes";
 }

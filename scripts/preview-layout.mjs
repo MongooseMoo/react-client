@@ -73,6 +73,7 @@ try {
       console.log(`${thing.id} ${thing.name}: ${thing.parts} parts, NOT DRAWN: ${thing.problem}`);
       problems.push(`${thing.id} ${thing.name}: its parts are not drawn (${thing.problem})`);
     } else console.log(`${thing.id} ${thing.name}: ${thing.parts ? `${thing.parts} parts, ` : ''}drawn`);
+    if (thing.geometry && !thing.problem) console.log(`  ${thing.geometry}`);
     for (const worn of thing.worn) {
       console.log(`${thing.id} ${thing.name}: ${worn}`);
       problems.push(`${thing.id} ${thing.name}: ${worn}`);

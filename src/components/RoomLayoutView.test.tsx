@@ -35,7 +35,7 @@ describe("RoomLayoutView", () => {
   });
 
   const view = (layout: RoomLayout, roomName = "Le Salon") =>
-    <RoomLayoutView layout={layout} roomName={roomName} onCommand={onExit} onInspect={vi.fn()} onFitting={vi.fn()} />;
+    <RoomLayoutView layout={layout} roomName={roomName} onChooseExit={onExit} onInspect={vi.fn()} onFitting={vi.fn()} />;
   function StoredView() {
     const layout = useRoomStore((state) => state.roomLayout);
     return layout && view(layout);
@@ -147,7 +147,21 @@ describe("RoomLayoutView", () => {
     expect(picture.querySelectorAll(".rl-door")).toHaveLength(2);
   });
 
-  it("sends the exit when its doorway is clicked", () => {
+  it("keeps selection through expansion and uses the server floor and door state", () => {
+    const layout = sampleLayout();
+    layout.floor_outline = [[-1, -1], [1, -1], [0, 1]];
+    Object.assign(layout.exits[0], { leaf: 1, height_m: 2.1, open_fraction: 0 });
+    render(view(layout));
+    const svg = screen.getByRole("img");
+    expect(svg.querySelector("polygon.rl-floor")?.getAttribute("points")).toBe("-1,1 1,1 0,-1");
+    expect(svg.querySelector(".rl-exit")?.textContent).toContain("closed");
+    fireEvent.click(screen.getByRole("button", { name: "Expand room" }));
+    expect(screen.getByRole("img")).toBe(svg);
+    fireEvent.click(screen.getByRole("button", { name: "Restore layout" }));
+    expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it("chooses the exit when its doorway is clicked", () => {
     renderView();
     fireEvent.click(screen.getByRole("img").querySelector(".rl-exit") as Element);
     expect(onExit).toHaveBeenCalledWith("west");
@@ -258,7 +272,7 @@ describe("RoomLayoutView views", () => {
   });
 
   const view = (layout: RoomLayout, roomName: string) =>
-    <RoomLayoutView layout={layout} roomName={roomName} onCommand={vi.fn()} onInspect={vi.fn()} onFitting={vi.fn()} />;
+    <RoomLayoutView layout={layout} roomName={roomName} onChooseExit={vi.fn()} onInspect={vi.fn()} onFitting={vi.fn()} />;
   const renderLiving = () => render(view(livingRoomLayout(), "The Living Room"));
   const radio = (name: string) => screen.getByRole("radio", { name }) as HTMLInputElement;
 

@@ -384,7 +384,15 @@ describe("RoomInfoDisplay", () => {
     expect(screen.queryByRole("button", { name: "Get letter" })).toBeNull();
   });
 
-  it("a part or drawer clicked in a 3D view selects its thing and presses the same button", async () => {
+  it("lets a player check a doorway before travelling", () => {
+    enterSalon(salon());
+    renderTab();
+    fireEvent.click(screen.getByRole("img").querySelector(".rl-exit") as Element);
+    expect(client.sendCommand).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /go west/i }));
+  });
+
+  it("a part or drawer clicked in a 3D view selects its thing and waits for deliberate activation", async () => {
     const layout = salon();
     const fitting = { id: "#44469", lifetime: "drawer-life", name: "upper-left drawer", opened: false, command: "open #44469", contents: [] };
     layout.things[0] = { ...layout.things[0], lifetime: "desk-life", form_parts: [
@@ -398,12 +406,14 @@ describe("RoomInfoDisplay", () => {
 
     act(() => seen3D.props?.onInspect("#5678", "desk-life", "writing-slab"));
     expect(useItemsStore.getState().selected?.id).toBe("#5678");
-    expect(client.sendCommand).toHaveBeenLastCalledWith("look writing-slab on #5678");
+    expect(client.sendCommand).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Inspect slab" }));
 
     act(() => useItemsStore.getState().select("#11"));
     act(() => seen3D.props?.onFitting("drawer-life"));
     expect(useItemsStore.getState().selected?.id).toBe("#5678");
+    expect(client.sendCommand).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Open upper-left drawer" }));
     expect(client.sendCommand).toHaveBeenLastCalledWith("open #44469");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open upper-left drawer" }));
   });

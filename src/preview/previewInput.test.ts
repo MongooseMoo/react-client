@@ -2,11 +2,23 @@ import { describe, expect, it } from "vitest";
 import { drawableLayout, formPartProblem, formPartsProblem } from "../gmcp/Room";
 import { placeThings } from "../map/roomLayout";
 import { buildRoomScene, disposeRoomScene } from "../map/roomScene";
-import { previewLayout } from "./previewInput";
+import { describeParts, previewLayout } from "./previewInput";
 
 const blade = { shape: "extrude", role: "blade", label: "blade", center: [0, 0, 0], size: [0.05, 0.8, 0.007], outline: [[0, 0], [1, 0], [0.5, 1]] };
 
 describe("the layout preview's input", () => {
+  it("counts plain and rounded stock separately and names the biggest boxes in fitted units", () => {
+    const input = previewLayout({ size: [1, 1, 1], form_parts: [
+      { shape: "box", role: "rim", label: "rim", round: 0.01, center: [0, 0, 0], size: [0.3, 0.2, 0.05] },
+      { shape: "box", role: "shelf", label: "shelf", center: [0, 0, 0], size: [0.9, 0.3, 0.02] },
+      { shape: "sphere", role: "foot", label: "foot", center: [0, 0, 0], size: [0.1, 0.1, 0.1] },
+    ] });
+    const [thing] = drawableLayout(input).things;
+    expect(describeParts(thing)).toBe("rounded box 1, box 1, sphere 1, shelf 900 × 300 × 20 mm, rim 300 × 200 × 50 mm");
+    expect(thing.form_parts?.[0].role).toBe("rim");
+    expect(describeParts({ ...thing, form_parts: undefined })).toBe("no authored parts");
+  });
+
   it("stands one thing's parts in an empty room, keeping every other key as the thing's own", () => {
     const layout = previewLayout({ size: [0.2, 0.05, 1.1], name: "sword", form_parts: [blade], material: [{ species: "steel", fraction: 1 }], classes: ["weapon"] });
     expect(layout.things).toHaveLength(1);

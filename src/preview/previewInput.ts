@@ -1,6 +1,27 @@
-import type { LayoutThing, LayoutVector, RoomLayout } from "../gmcp/Room";
+import { type LayoutThing, type LayoutVector, partMaterial, type RoomLayout } from "../gmcp/Room";
 
 /** What the layout preview (`layoutPreview.ts`, `scripts/preview-layout.mjs`) draws and from where. */
+
+/** Describe decoded geometry, so an unsupported form is never counted as successfully drawn. */
+export function describeParts(thing: LayoutThing): string {
+  const parts = thing.form_parts ?? [];
+  if (!parts.length) return thing.kind === "object" ? "no authored parts" : "";
+  const kinds = new Map<string, number>();
+  for (const part of parts) {
+    const kind = part.shape === "box" && (part.round ?? 0) > 0 ? "rounded box" : part.shape;
+    kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+  }
+  const counts = Array.from(kinds, ([kind, n]) => `${kind} ${n}`);
+  const volume = (size: LayoutVector) => size[0] * size[1] * size[2];
+  const boxes = parts.filter((p) => p.shape === "box").sort((a, b) => volume(b.size) - volume(a.size));
+  for (const p of boxes.slice(0, 3)) {
+    const size = p.size.map((v) => Number((v * 1000).toFixed(1))).join(" × ");
+    const look = partMaterial(p);
+    const material = look?.species ?? look?.family;
+    counts.push(`${p.role || p.label || "unnamed box"} ${size} mm${material ? `, ${material}` : ""}`);
+  }
+  return counts.join(", ");
+}
 
 /** Where each view looks from, as a direction from the things' middle (x east, y north, z up). */
 export const PREVIEW_VIEWS: Readonly<Record<string, LayoutVector>> = {

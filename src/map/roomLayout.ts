@@ -436,7 +436,64 @@ export function describeExit(exit: LayoutExit, size: LayoutVector): string {
 }
 
 /** Where a doorway is, without its name, for beside the exit's own button. */
+export function floorOutline(layout: RoomLayout): [number, number][] | undefined {
+  const points = layout.floor_outline;
+  return Array.isArray(points) && points.length >= 3 && points.every((p) =>
+    Array.isArray(p) && p.length === 2 && p.every((n, i) => Number.isFinite(n) && Math.abs(n) <= layout.size[i] / 2 + 1e-6),
+  ) ? points : undefined;
+}
+
+/** A counter-clockwise edge has the room on its left. Project onto that edge in both views. */
+export function outlineDoor(layout: RoomLayout, exit: LayoutExit) {
+  const points = floorOutline(layout);
+  if (!points || Math.abs(exit.facing?.[2] ?? 0) > 0.9) return;
+  let best = Infinity;
+  let match: {
+    index: number;
+    start: number;
+    end: number;
+    a: [number, number];
+    b: [number, number];
+    out: [number, number];
+  } | undefined;
+  for (const [index, [x, y]] of points.entries()) {
+    const [endX, endY] = points[(index + 1) % points.length];
+    const length = Math.hypot(endX - x, endY - y);
+    if (!length) continue;
+    const u = (endX - x) / length;
+    const v = (endY - y) / length;
+    const dx = exit.at[0] - x;
+    const dy = exit.at[1] - y;
+    const along = dx * u + dy * v;
+    const gap = Math.abs(dx * v - dy * u);
+    if (gap >= best || gap > DOORWAY_INSET * Math.min(layout.size[0], layout.size[1]) + 1e-6 ||
+      along < 0 || along > length) continue;
+    best = gap;
+    const start = Math.max(0, along - exit.width / 2);
+    const end = Math.min(length, along + exit.width / 2);
+    match = { index, start, end, out: [v, -u], a: [x + u * start, y + v * start], b: [x + u * end, y + v * end] };
+  }
+  return match;
+}
+
+export function openingState(exit: LayoutExit): string {
+  const fraction = exit.open_fraction;
+  if (exit.leaf !== 1 || typeof fraction !== "number" || !(fraction >= 0 && fraction <= 1)) return "";
+  if (fraction === 0) return "closed";
+  if (fraction === 1) return "open";
+  return `partly open (${Math.round(fraction * 100)}%)`;
+}
+
 export function describeDoorway(exit: LayoutExit, size: LayoutVector): string {
+  const height = exit.height_m;
+  return [
+    doorwayPosition(exit, size),
+    height && Number.isFinite(height) && height > 0 ? `${metres(height)} high` : "",
+    openingState(exit),
+  ].filter(Boolean).join(", ");
+}
+
+function doorwayPosition(exit: LayoutExit, size: LayoutVector): string {
   const wall = exitWall(exit, size);
   const halfW = size[0] / 2;
   const halfD = size[1] / 2;

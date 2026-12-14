@@ -5,7 +5,7 @@ import { roomPost } from "../map/roomPost";
 import { roomRenderer } from "../map/roomRenderer";
 import { buildRoomScene, disposeRoomScene, type RoomScene } from "../map/roomScene";
 import { type BakeStats, lightRoom, type RoomLight } from "../map/roomBounce";
-import { PREVIEW_VIEWS, previewLayout } from "./previewInput";
+import { describeParts, PREVIEW_VIEWS, previewLayout } from "./previewInput";
 
 /**
  * The page `scripts/preview-layout.mjs` drives: draws a Room.Layout (or one thing's form parts) with the client's own
@@ -34,7 +34,7 @@ let roomDepth = 0;
 declare global {
   interface Window {
     preview?: {
-      load: (input: unknown) => Promise<{ things: Array<{ id: string; name: string; parts: number; problem?: string; worn: string[] }>; bounce: BakeStats }>;
+      load: (input: unknown) => Promise<{ things: Array<{ id: string; name: string; parts: number; geometry: string; problem?: string; worn: string[] }>; bounce: BakeStats }>;
       view: (name: string) => void;
       close: (target: string) => void;
       time: (frames: number) => number;
@@ -72,7 +72,8 @@ window.preview = {
     renderer.shadowMap.needsUpdate = true;
     return {
       bounce,
-      things: sent.things.map((thing) => ({
+      things: sent.things.map((thing, i) => ({
+        geometry: describeParts(layout.things[i]),
         id: thing.id,
         name: thing.name,
         parts: Array.isArray(thing.form_parts) ? thing.form_parts.length : 0,

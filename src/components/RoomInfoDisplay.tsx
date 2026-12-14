@@ -89,32 +89,31 @@ const RoomInfoDisplay: React.FC<RoomInfoDisplayProps> = ({ client }) => {
     client.sendCommand(`follow ${player.name}`);
   }, [client]);
 
-  // A part or drawer clicked in a 3D view: its thing becomes the selection, and once its controls
-  // are drawn the same button a keyboard user presses is focused and pressed.
+  // A spatial pick moves focus to the real control. Only activating that control sends a command.
+  const exitButtons = useRef(new Map<string, HTMLButtonElement>());
   const controlButtons = useRef(new Map<string, HTMLButtonElement>());
-  const pendingPress = useRef<{ thingId: string; key: string } | null>(null);
-  const [pressRequests, setPressRequests] = useState(0);
-  const press = useCallback((thingId: string | undefined, key: string) => {
+  const pendingFocus = useRef<{ thingId: string; key: string } | null>(null);
+  const [focusRequests, setFocusRequests] = useState(0);
+  const focusControl = useCallback((thingId: string | undefined, key: string) => {
     if (!thingId) return;
-    pendingPress.current = { thingId, key };
+    pendingFocus.current = { thingId, key };
     select(thingId);
-    setPressRequests((count) => count + 1);
+    setFocusRequests((count) => count + 1);
   }, [select]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each request and each selection change, when the controls may have appeared.
   useLayoutEffect(() => {
-    const pending = pendingPress.current;
+    const pending = pendingFocus.current;
     // Until the thing is the selection its controls are not drawn; once it is, they are there or never will be.
     if (!pending || pending.thingId !== selectedId) return;
-    pendingPress.current = null;
+    pendingFocus.current = null;
     const button = controlButtons.current.get(pending.key);
-    button?.focus({ preventScroll: true });
-    button?.click();
-  }, [pressRequests, selectedId]);
-  const handleInspect = useCallback((id: string, lifetime: string, role: string) => press(id, inspectKey(id, lifetime, role)), [press]);
+    button?.focus();
+  }, [focusRequests, selectedId]);
+  const handleInspect = useCallback((id: string, lifetime: string, role: string) => focusControl(id, inspectKey(id, lifetime, role)), [focusControl]);
   const handleFitting = useCallback((lifetime: string) => {
     const host = layout?.things.find((thing) => thing.form_parts?.some((part) => part.fitting?.lifetime === lifetime));
-    press(host?.id, fittingKey(lifetime));
-  }, [layout, press]);
+    focusControl(host?.id, fittingKey(lifetime));
+  }, [layout, focusControl]);
 
   const headingId = "room-info-heading";
   const contentsHeadingId = "room-contents-heading";
@@ -156,7 +155,7 @@ const RoomInfoDisplay: React.FC<RoomInfoDisplayProps> = ({ client }) => {
         <RoomLayoutView
           layout={layout}
           roomName={roomInfo?.name ?? ""}
-          onCommand={sendCommand}
+          onChooseExit={(direction) => exitButtons.current.get(direction)?.focus()}
           onInspect={handleInspect}
           onFitting={handleFitting}
         />
@@ -173,6 +172,10 @@ const RoomInfoDisplay: React.FC<RoomInfoDisplayProps> = ({ client }) => {
                 <li key={direction}>
                   <button
                     type="button"
+                    ref={(node) => {
+                      if (node) exitButtons.current.set(direction, node);
+                      else exitButtons.current.delete(direction);
+                    }}
                     onClick={() => sendCommand(direction)}
                     title={`Go ${directionLabel(direction)} (to room ${roomId})`}
                     aria-label={`Go ${directionLabel(direction)}`}
