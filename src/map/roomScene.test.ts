@@ -601,7 +601,15 @@ describe("buildRoomScene", () => {
     const again = build(withParts(Math.PI / 2, 0.3));
     expect(animateJoints(again, jointPositions(closed), jointSwingMs(reduced))).toBeNull();
     expect(box(meshes(again.things.get("#cab"))[1]).min.y).toBeCloseTo(-0.75);
-    for (const scene of [closed, open, again]) disposeRoomScene(scene);
+    const replaced = withParts(Math.PI / 2, 0.3);
+    replaced.things[0].lifetime = "new-cabinet";
+    const replacement = build(replaced);
+    expect(animateJoints(replacement, jointPositions(closed))).toBeNull();
+    expect(box(meshes(replacement.things.get("#cab"))[1]).min.y).toBeCloseTo(-0.75);
+    fitting.lifetime = "new-drawer";
+    const newDrawer = build(withParts(0, 0.3));
+    expect(animateJoints(newDrawer, jointPositions(closed))).toBeNull();
+    for (const scene of [closed, open, again, replacement, newDrawer]) disposeRoomScene(scene);
   });
 
   it("draws native sitting posture without requiring a person's appearance record", () => {

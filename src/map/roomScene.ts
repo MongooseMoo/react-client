@@ -1123,8 +1123,10 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
           mesh.userData.part = fitting?.name ?? role ?? "form";
           mesh.matrixAutoUpdate = false;
           placePart(mesh, part);
-          const key = role ?? fitting?.lifetime;
-          if (part.joint && key) mesh.userData.joint = { key: JSON.stringify([p.thing.id, key]), part };
+          if (part.joint && (role || fitting?.lifetime)) {
+            const key = JSON.stringify([p.thing.id, p.thing.lifetime, role, fitting?.lifetime, part.joint.type]);
+            mesh.userData.joint = { key, part };
+          }
           if (fitting) mesh.userData.fitting = fitting.lifetime;
           if (role && p.thing.lifetime) mesh.userData.inspect = [p.thing.id, p.thing.lifetime, role];
           group.add(mesh);
