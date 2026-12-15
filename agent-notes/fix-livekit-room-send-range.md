@@ -3,27 +3,34 @@
 ## Goal
 
 Q, 2026-12-14: "also seems @audio join is ... not working? in the current client".
-
-## Cause
-
-`decodeRoomToken` (`src/gmcp/Comm/LiveKit.ts`) threw for a `send` outside 0..1,
-so the token never reached `useLiveKitStore` and the client never joined. Since
-2026-12-10 the MOO's `$room:acoustics` sends the linear reverberant send
-4(1 - alpha)/A, which is above 1 in small reflective rooms: Q's room #14029 sends
-4.148, and the voice token carries 4.148 / sqrt(1.64) = 3.239.
-`Client.Media.Play` already takes such sends (MediaService notes about 11 in a
-small room); the send is only a gain on the aux route.
-
-## Change
-
-Accept any finite `send` of at least 0. Tests: the 3.239 value captured from the
-MOO is accepted; an infinite send is refused.
+Done: `@audio join` connects in the web client in rooms whose reverb send is above 1.
 
 ## State
 
-Committed. Tests not run locally (the worktree's `npm ci` fails preparing a git
-dependency with EALLOWSCRIPTS, and the main checkout has no node_modules); CI on
-the PR runs them. Push was refused by the permission check: it waits for Q's order.
-
-- [ ] CI green on the PR, merged, deployed
+- [x] Cause found | Evidence: for Q (#249) in #14029 the MOO is connected, official
+  client, `audio_active` 1, `Comm.LiveKit` supported; the token payload's `send`
+  is 3.239, and `decodeRoomToken` threw for any send outside 0..1
+- [x] Fix committed on `fix/livekit-room-send-range`
+- [ ] Tests run (not run locally: the worktree's `npm ci` fails preparing a git
+  dependency with EALLOWSCRIPTS, the main checkout has no node_modules; CI runs them)
+- [ ] Pushed, PR, CI green, merged, deployed (push refused by the permission check twice)
 - [ ] Q joins voice chat live
+
+## Decisions and why
+
+- Accept any finite `send` of at least 0, not clamp to 1: the MOO's
+  `$room:acoustics` sends the linear reverberant send 4(1 - alpha)/A (above 1 in
+  small reflective rooms), `$sh:directed_send` divides it by sqrt(q) for voice,
+  and the client uses it only as a gain on the aux route, as `Client.Media.Play`
+  already does with sends around 11 (MediaService comment).
+- Tests: the 3.239 value captured from the MOO is accepted; "a send above 1" is
+  replaced by "an infinite send" in the rejection table.
+
+## Surprises
+
+- The break dates from 2026-12-10, when `$room:acoustics` moved to the
+  reverberant-energy send; the test fixture captured 0.286 under the old formula.
+
+## Next step
+
+Push the branch, open the PR, watch `gh pr checks`, merge, confirm Q can join.
