@@ -66,7 +66,7 @@ export function bodyFootprint(thing: LayoutThing): Array<[number, number]> | und
  * the half-extent across basis 1 and 2, z from -0.5 (bottom) to 0.5 (top), closed on the axis at a solid end.
  * A hollow open part (cylinder, cone, lathe with `wall`) goes up its outside, across its rim and back down its
  * cavity. A sphere or capsule with `wall` cut to an `arc` (a curved plate) goes up its outside and back down its
- * cavity; uncut, only its outside is drawn. Undefined for the shapes that are not turned (box, extrude, sweep, loft).
+ * cavity; uncut, only its outside is drawn. Undefined for the shapes that are not turned (box, extrude, sweep, loft, mesh).
  */
 export function partProfile(part: LayoutFormPart): Array<[number, number, number]> | undefined {
   const [a, b, c] = part.size;
@@ -83,6 +83,7 @@ export function partProfile(part: LayoutFormPart): Array<[number, number, number
     case "extrude":
     case "sweep":
     case "loft":
+    case "mesh":
       return undefined;
     case "sphere":
       return shell([...quarter(-Math.PI / 2), ...quarter(0).slice(1)].map((t) => [Math.cos(t), Math.cos(t), Math.sin(t) / 2]));
@@ -174,7 +175,7 @@ export function partFootprints(thing: LayoutThing): Array<{ part: LayoutFormPart
 /**
  * Points on a part's surface in its unit box (-0.5 to 0.5 on each axis), enough for its outline from any side: a
  * turned shape's rings (only the angles of its `arc`, with its axis), an extrude's outline on both faces, a sweep's
- * path widened by its reach on each axis, a loft's sections, else the box's corners.
+ * path widened by its reach on each axis, a loft's sections, a mesh's hull points, else the box's corners.
  */
 export function partSamples(part: LayoutFormPart): LayoutVector[] {
   const [a, b, c] = part.size;
@@ -202,6 +203,9 @@ export function partSamples(part: LayoutFormPart): LayoutVector[] {
   }
   if (part.shape === "loft" && part.sections) {
     return part.sections.flatMap(({ z, outline }) => outline.map(([x, y]): LayoutVector => [x - 0.5, y - 0.5, z - 0.5]));
+  }
+  if (part.shape === "mesh" && part.hull) {
+    return part.hull.map(([x, y, z]): LayoutVector => [x - 0.5, y - 0.5, z - 0.5]);
   }
   return [-0.5, 0.5].flatMap((u) => [-0.5, 0.5].flatMap((v) => [-0.5, 0.5].map((w): LayoutVector => [u, v, w])));
 }

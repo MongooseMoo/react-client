@@ -370,3 +370,44 @@ describe("Room.Layout", () => {
     expect(useRoomStore.getState().roomLayout).toEqual(layout);
   });
 });
+
+describe("mesh parts", () => {
+  const good = {
+    shape: "mesh", center: [0, 0, 0.5], size: [0.4, 0.3, 0.2],
+    mesh: "https://mongoose.world/cad/mesh/0123456789abcdef.json", tris: 12,
+    hull: [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1]],
+  };
+
+  it("accepts a mesh part with its file's URL, triangle count and hull", () => {
+    expect(formPartProblem(good)).toBeUndefined();
+    expect(formPartProblem({ ...good, tris: 20000, basis: [[0, 1, 0], [-1, 0, 0], [0, 0, 1]] })).toBeUndefined();
+  });
+
+  it("refuses each malformed mesh field with its reason", () => {
+    const cases: Array<[Record<string, unknown>, RegExp]> = [
+      [{ mesh: undefined }, /"mesh" must be the URL/],
+      [{ mesh: "https://evil.example/cad/mesh/0123456789abcdef.json" }, /"mesh" must be the URL/],
+      [{ mesh: "http://mongoose.world/cad/mesh/0123456789abcdef.json" }, /"mesh" must be the URL/],
+      [{ mesh: "https://mongoose.world/cad/mesh/0123456789ABCDEF.json" }, /"mesh" must be the URL/],
+      [{ mesh: "https://mongoose.world/cad/mesh/0123456789abcdeg.json" }, /"mesh" must be the URL/],
+      [{ mesh: "https://mongoose.world/cad/mesh/0123456789abcde.json" }, /"mesh" must be the URL/],
+      [{ mesh: "https://mongoose.world/cad/mesh/0123456789abcdef.json?x" }, /"mesh" must be the URL/],
+      [{ tris: 0 }, /"tris" must be a whole number from 1 to 20000/],
+      [{ tris: 20001 }, /"tris"/],
+      [{ tris: 1.5 }, /"tris"/],
+      [{ tris: "12" }, /"tris"/],
+      [{ tris: undefined }, /"tris"/],
+      [{ hull: [[0, 0, 0], [1, 0, 0], [0, 1, 0]] }, /"hull" must be 4 to 64/],
+      [{ hull: Array.from({ length: 65 }, (_, i) => [i / 64, 0.5, 0.5]) }, /"hull" must be 4 to 64/],
+      [{ hull: [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1.2]] }, /"hull"/],
+      [{ hull: [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, -0.1, 1]] }, /"hull"/],
+      [{ hull: [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 1]] }, /"hull"/],
+      [{ hull: undefined }, /"hull"/],
+      [{ arc: [0, Math.PI] }, /"arc" is only for/],
+      [{ round: 0.01 }, /"round" is only for a box, not a mesh/],
+      [{ wall: [0.01, 0.01, 0.01] }, /"wall" is not for a mesh/],
+      [{ bevel: [0.001, 0.001] }, /"bevel" is only for an extrude, not a mesh/],
+    ];
+    for (const [change, reason] of cases) expect(formPartProblem({ ...good, ...change })).toMatch(reason);
+  });
+});
