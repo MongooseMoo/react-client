@@ -21,5 +21,9 @@ MOO is accepted; an infinite send is refused.
 
 ## State
 
+Committed. Tests not run locally (the worktree's `npm ci` fails preparing a git
+dependency with EALLOWSCRIPTS, and the main checkout has no node_modules); CI on
+the PR runs them. Push was refused by the permission check: it waits for Q's order.
+
 - [ ] CI green on the PR, merged, deployed
 - [ ] Q joins voice chat live
