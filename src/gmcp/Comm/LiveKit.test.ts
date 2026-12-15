@@ -76,6 +76,12 @@ describe("decodeRoomToken", () => {
     });
   });
 
+  it("accepts a send above 1, as the MOO sends for a small reflective room", () => {
+    // The voice send the MOO computed for room #14029 on 2026-12-14 (room acoustics send 4.148 / sqrt(1.64)).
+    const captured = JSON.parse('{"token":"<redacted>","chain":"room","send":3.23934409962382}');
+    expect(decodeRoomToken(captured)).toEqual({ token: "<redacted>", chain: "room", send: 3.23934409962382 });
+  });
+
   it("treats an empty chain as none and drops unknown fields", () => {
     expect(decodeRoomToken({ token: "t", chain: "", extra: 1 })).toEqual({ token: "t" });
   });
@@ -87,7 +93,7 @@ describe("decodeRoomToken", () => {
     ["a non-string chain", { token: "t", chain: ["room"] }],
     ["a send without a chain", { token: "t", send: 0.4 }],
     ["a send with an empty chain", { token: "t", chain: "", send: 0.4 }],
-    ["a send above 1", { token: "t", chain: "room", send: 1.5 }],
+    ["an infinite send", { token: "t", chain: "room", send: Number.POSITIVE_INFINITY }],
     ["a negative send", { token: "t", chain: "room", send: -0.1 }],
     ["a non-numeric send", { token: "t", chain: "room", send: "0.4" }],
     ["a NaN send", { token: "t", chain: "room", send: Number.NaN }],
