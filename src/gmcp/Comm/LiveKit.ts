@@ -18,6 +18,9 @@ function tokenField(raw: unknown, what: string): string {
 /**
  * `room_token {token, chain?, send?}`: `chain` and `send` mean what they do on
  * `Client.Media.Play`. Checked here so a bad frame never reaches the audio graph.
+ * `send` is the room's linear reverb send (the MOO's `$room:acoustics`), a gain
+ * that is above 1 in small reflective rooms, so only a finite non-negative
+ * number is required.
  */
 export function decodeRoomToken(raw: unknown): LiveKitRoom {
     const what = "Comm.LiveKit.room_token";
@@ -32,8 +35,8 @@ export function decodeRoomToken(raw: unknown): LiveKitRoom {
         }
     }
     if (send !== undefined) {
-        if (typeof send !== "number" || !(send >= 0 && send <= 1)) {
-            throw new TypeError(`${what}.send must be a number within 0..1`);
+        if (typeof send !== "number" || !Number.isFinite(send) || send < 0) {
+            throw new TypeError(`${what}.send must be a finite number of at least 0`);
         }
         if (!room.chain) {
             throw new TypeError(`${what}.send requires a chain`);
