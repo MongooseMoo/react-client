@@ -964,7 +964,7 @@ export class MediaService {
     if (bandGainsChanged && sound.isPlaying) {
       // Same key and source: the voice is kept, so it glides (a door moving mid-sound).
       this.renderBandGains(sound, sound.playbacks, BAND_GAIN_GLIDE_MS);
-      this.refreshReflections();
+      this.refreshReflections(REFLECTION_GLIDE_MS, sound);
     }
     // A voice that is not playing yet gets its gains in startVoice, before its first sample.
 
@@ -1120,7 +1120,7 @@ export class MediaService {
       for (const voice of voices) voice.setPlaybackRate(sound.pitchRate, 0);
     }
     // Early reflections from the first sample, if this voice is among the nearest.
-    this.refreshReflections(0);
+    this.refreshReflections(0, sound);
     const cursor = resumeAtMs ?? data.start;
     const offset = cursor === undefined ? 0 : this.soundOffsetSeconds(sound, cursor);
     if (offset > 0) {
@@ -1203,7 +1203,7 @@ export class MediaService {
    * already here (the listener or a voice moved, a scene arrived, a voice
    * started, stopped or changed its band gains), never from packets of its own.
    */
-  private refreshReflections(durationMs: number = REFLECTION_GLIDE_MS): void {
+  private refreshReflections(durationMs: number = REFLECTION_GLIDE_MS, changed?: ExtendedSound): void {
     const room = this.roomAcoustics;
     const listener = this.cacophony.listenerPosition;
     const chosen = room
@@ -1224,6 +1224,10 @@ export class MediaService {
     }
     if (room) {
       for (const sound of chosen) {
+        // One source can change who is nearest, but only it and newly selected
+        // sources need new images. Leave other voices' in-flight ramps alone.
+        // A listener or room change affects every voice.
+        if (changed && sound !== changed && this.reflectingSounds.has(sound)) continue;
         const profile = sound.spatialProfile ?? DEFAULT_SPATIAL_PROFILE;
         const images = reflectionImages(
           room,
@@ -1273,7 +1277,7 @@ export class MediaService {
       if (data.bandGains !== undefined) {
         sound.bandGains = data.bandGains;
         this.renderBandGains(sound, sound.playbacks, BAND_GAIN_GLIDE_MS);
-        this.refreshReflections();
+        this.refreshReflections(REFLECTION_GLIDE_MS, sound);
       }
       // Only an explicit start moves the playhead; no other Update field seeks or restarts.
       if (data.start !== undefined) {
@@ -1779,7 +1783,7 @@ export class MediaService {
     sound.cleanup();
     if (this.reflectingSounds.has(sound)) {
       // Its reflections went with it; the next-nearest voice may take its place.
-      this.refreshReflections();
+      this.refreshReflections(REFLECTION_GLIDE_MS, sound);
     }
   }
 
@@ -2043,10 +2047,13 @@ export class MediaService {
         this.updateAmbisonicDistance(sound);
         this.updatePositionalSpatial(sound);
         this.applyLevels(sound);
-        if (hrtf) {
-          this.refreshReflections();
+        // A new voice gets its images in startVoice after preplay.
+        if (hrtf && this.isActiveSound(sound)) {
+          this.refreshReflections(REFLECTION_GLIDE_MS, sound);
         }
       });
+    } else if (data.spatial && hrtf && this.isActiveSound(sound)) {
+      this.refreshReflections(REFLECTION_GLIDE_MS, sound);
     }
 
     this.applyLevels(sound);

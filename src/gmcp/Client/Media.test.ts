@@ -3413,6 +3413,40 @@ describe('GMCPClientMedia', () => {
 
     const imagesOf = (sound: MockSound) => sound.voice.reflections;
 
+    it('updates the reflected path lengths and gains for just the source that changed', async () => {
+      scene(true);
+      const sounds = await playNine();
+      const before = imagesOf(sounds[0]);
+      // Within the position tweener's snap distance, so this is a synchronous move.
+      handler.receiveRegisteredMessage('Update', { key: 'v0', position: [1.0005, 0, 1.5] });
+      expect(imagesOf(sounds[0])).not.toEqual(before);
+      handler.receiveRegisteredMessage('Update', {
+        key: 'v0',
+        spatial: {
+          model: 'none', refDistance: 1, maxDistance: 50, rolloff: 1,
+          coneInnerAngle: 360, coneOuterAngle: 360, coneOuterGain: 1,
+        },
+      });
+      expect(imagesOf(sounds[0])).toHaveLength(6);
+      for (const image of imagesOf(sounds[0])) expect(image).toMatchObject({ gain: 1 });
+      expect(sounds[1].voice.setReflections).toHaveBeenCalledOnce();
+    });
+
+    it('leaves existing reflection glides alone when another voice starts, changes bands or stops', async () => {
+      scene(true);
+      const sounds = await playNine();
+      for (const sound of sounds.slice(0, 8)) expect(sound.voice.setReflections).toHaveBeenCalledOnce();
+
+      handler.receiveRegisteredMessage('Update', { key: 'v1', bandGains: door(0.5) });
+      expect(sounds[1].voice.setReflections).toHaveBeenCalledTimes(2);
+      handler.handleStop({ key: 'v0' } as GMCPMessageClientMediaStop);
+      expect(sounds[8].voice.setReflections).toHaveBeenCalledOnce();
+      expect(sounds[1].voice.setReflections).toHaveBeenCalledTimes(2);
+
+      client.media.setListenerPosition([-2, 1.5, 0]);
+      expect(sounds[1].voice.setReflections).toHaveBeenCalledTimes(3);
+    });
+
     it('gives the eight nearest positioned voices six images each, before their first sample', async () => {
       scene(true);
       const sounds = await playNine();
