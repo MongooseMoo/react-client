@@ -18,4 +18,4 @@ Both versions played without underruns in the short controlled replay with backg
 The sign-in and guest scenes had zero underruns. The affected scene has 10 voices at one doorway and 2 at another.
 
 # Next step
-Use the released Cacophony package for the client build.
+The lockfile now uses the published Cacophony 0.45.0 from ctoth/cacophony #311. The tarball SHA-512 matched registry integrity. Verify playback in the deployed client.
