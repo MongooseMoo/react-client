@@ -135,6 +135,31 @@ own peer connection, so this is what keeps the candidates of several transfers
 between the same two players apart. A candidate without the `transfer` tag is
 dropped.
 
+### `Client.FileTransfer.Relay`
+
+Asks the server which STUN and TURN servers to use. The client sends it with an
+empty object before it makes a connection, and the server answers the asking
+client alone:
+
+```json
+{
+  "iceServers": [
+    { "urls": ["stun:turn.example.org:3478"] },
+    {
+      "urls": ["turn:turn.example.org:3478?transport=udp", "turn:turn.example.org:3478?transport=tcp"],
+      "username": "1797538740:2272",
+      "credential": "..."
+    }
+  ],
+  "ttl": 43200
+}
+```
+
+Each entry of `iceServers` has `urls`, a list of strings; one that needs a login
+also has `username` and `credential`. The login stops working `ttl` seconds after
+it was made. The client uses an answer for the first half of that time, then asks
+again. If no usable answer comes within five seconds, it connects without a relay.
+
 ### `Client.FileTransfer.RequestResend`
 
 No longer sent by this client, and never handled by it. A transfer that lost its

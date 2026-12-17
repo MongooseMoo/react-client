@@ -22,7 +22,7 @@ vi.mock('./FileTransferEngine', () => ({
   },
 }));
 
-import { createFileTransfers, ICE_CONFIGURATION } from './createFileTransfers';
+import { createFileTransfers } from './createFileTransfers';
 import { ownerKey, usePersonalDataStore } from '../stores/personalDataStore';
 import { transferDatabaseName } from './storage';
 
@@ -43,6 +43,7 @@ function fakeGmcp() {
     sendCandidate: vi.fn(),
     sendReject: vi.fn(),
     sendCancel: vi.fn(),
+    sendRelay: vi.fn(),
   };
 }
 
@@ -100,7 +101,7 @@ describe('createFileTransfers', () => {
     options.storage.close();
   });
 
-  it('opens each link as a peer connection with the ICE configuration', async () => {
+  it('opens each link with the relay the server names', async () => {
     const connections: Array<RTCConfiguration | undefined> = [];
     vi.stubGlobal(
       'RTCPeerConnection',
@@ -119,29 +120,26 @@ describe('createFileTransfers', () => {
         close() {}
       },
     );
-    const { options } = create();
+    const gmcp = fakeGmcp();
+    const relay = { urls: ['turn:relay.example:3478'], username: '9:5', credential: 'secret' };
+    gmcp.on.mockImplementation(((event: string, listener: (payload: unknown) => void) => {
+      if (event === 'relay') gmcp.sendRelay.mockImplementation(() => listener({ iceServers: [relay], ttl: 600 }));
+      return () => undefined;
+    }) as never);
+    const { options } = create(gmcp);
 
     const link = options.createLink(linkHandlers);
     await link.createOffer();
     link.close();
 
-    expect(connections).toEqual([ICE_CONFIGURATION]);
-  });
-
-  it('uses the Mongoose TURN and STUN servers with the policies the client has always used', () => {
-    expect(ICE_CONFIGURATION).toEqual({
-      iceServers: [
-        {
-          urls: ['turn:mongoose.world:3478', 'stun:mongoose.world:3478'],
-          username: 'p2p',
-          credential: 'p2p',
-        },
-        { urls: 'stun:stun.l.google.com:19302' },
-      ],
-      iceTransportPolicy: 'all',
-      bundlePolicy: 'max-bundle',
-      rtcpMuxPolicy: 'require',
-    });
+    expect(connections).toEqual([
+      {
+        iceServers: [relay, { urls: 'stun:stun.l.google.com:19302' }],
+        iceTransportPolicy: 'all',
+        bundlePolicy: 'max-bundle',
+        rtcpMuxPolicy: 'require',
+      },
+    ]);
   });
 });
 

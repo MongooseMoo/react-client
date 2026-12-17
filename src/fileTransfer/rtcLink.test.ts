@@ -174,7 +174,7 @@ function setup(configuration: RTCConfiguration = CONFIGURATION): Harness {
     onFrame: vi.fn(),
     onDown: vi.fn(),
   };
-  const link = createRtcTransferLinkFactory(configuration)(handlers as TransferLinkHandlers);
+  const link = createRtcTransferLinkFactory(async () => configuration)(handlers as TransferLinkHandlers);
   return { link, handlers };
 }
 
@@ -248,8 +248,21 @@ describe('rtcLink', () => {
       expect(onlyConnection().configuration).toBe(CONFIGURATION);
     });
 
+    it('opens no connection when closed while the configuration is on its way', async () => {
+      let arrive!: (configuration: RTCConfiguration) => void;
+      const waiting = new Promise<RTCConfiguration>((resolve) => { arrive = resolve; });
+      const link = createRtcTransferLinkFactory(() => waiting)(setup().handlers as TransferLinkHandlers);
+
+      const offer = link.createOffer();
+      link.close();
+      arrive(CONFIGURATION);
+
+      await expect(offer).rejects.toMatchObject({ code: 'connection-failed' });
+      expect(FakePeerConnection.instances).toHaveLength(0);
+    });
+
     it('gives every link its own connection and channel', async () => {
-      const factory = createRtcTransferLinkFactory(CONFIGURATION);
+      const factory = createRtcTransferLinkFactory(async () => CONFIGURATION);
       const first = setup().handlers as TransferLinkHandlers;
       const second = setup().handlers as TransferLinkHandlers;
 
