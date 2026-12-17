@@ -7,27 +7,12 @@
 import type { GMCPClientFileTransfer } from '../gmcp/Client/FileTransfer';
 import { FileTransferEngine } from './FileTransferEngine';
 import { createGmcpTransferSignaling } from './gmcpSignaling';
+import { createIceConfiguration } from './iceServers';
 import { attachSharing, sharedFile } from './sharing';
 import { createRtcTransferLinkFactory } from './rtcLink';
 import { createIndexedDbTransferStorage, createMemoryTransferStorage } from './storage';
 import { ownerKey, usePersonalDataStore } from '../stores/personalDataStore';
 import type { FileTransfers, ReceivedFile } from './types';
-
-export const ICE_CONFIGURATION: RTCConfiguration = {
-  iceServers: [
-    {
-      urls: ['turn:mongoose.world:3478', 'stun:mongoose.world:3478'],
-      username: 'p2p',
-      credential: 'p2p',
-    },
-    {
-      urls: 'stun:stun.l.google.com:19302',
-    },
-  ],
-  iceTransportPolicy: 'all',
-  bundlePolicy: 'max-bundle',
-  rtcpMuxPolicy: 'require',
-};
 
 export function createFileTransfers(gmcp: GMCPClientFileTransfer): FileTransfers {
   const { owner, visitor, policyReady } = usePersonalDataStore.getState();
@@ -37,7 +22,7 @@ export function createFileTransfers(gmcp: GMCPClientFileTransfer): FileTransfers
     signaling: createGmcpTransferSignaling(gmcp),
     storage: capturedOwner && policyReady && !visitor
       ? createIndexedDbTransferStorage({ owner: capturedOwner }) : createMemoryTransferStorage(),
-    createLink: createRtcTransferLinkFactory(ICE_CONFIGURATION),
+    createLink: createRtcTransferLinkFactory(createIceConfiguration(gmcp)),
     deliver(file) {
       const current = usePersonalDataStore.getState();
       if (current.visitor !== visitor || (current.owner ? ownerKey(current.owner) : undefined) !== capturedOwner) return;

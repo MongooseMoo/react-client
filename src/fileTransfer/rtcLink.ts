@@ -24,7 +24,7 @@ class RtcTransferLink implements TransferLink {
   private readonly listeners = new AbortController();
 
   constructor(
-    private readonly configuration: RTCConfiguration,
+    private readonly configuration: () => Promise<RTCConfiguration>,
     private readonly handlers: TransferLinkHandlers,
   ) {}
 
@@ -72,7 +72,7 @@ class RtcTransferLink implements TransferLink {
   }
 
   private async offer(): Promise<RTCSessionDescriptionInit> {
-    const connection = this.connect();
+    const connection = await this.connect();
     this.adoptChannel(connection.createDataChannel(CHANNEL_LABEL, { ordered: true }));
     const offer = await this.whileOpen(connection.createOffer());
     await this.whileOpen(connection.setLocalDescription(offer));
@@ -80,7 +80,7 @@ class RtcTransferLink implements TransferLink {
   }
 
   private async answer(offer: RTCSessionDescriptionInit): Promise<RTCSessionDescriptionInit> {
-    const connection = this.connect();
+    const connection = await this.connect();
     connection.addEventListener(
       'datachannel',
       (event) => {
@@ -94,9 +94,9 @@ class RtcTransferLink implements TransferLink {
     return answer;
   }
 
-  private connect(): RTCPeerConnection {
+  private async connect(): Promise<RTCPeerConnection> {
     this.assertNotClosed();
-    const connection = new RTCPeerConnection(this.configuration);
+    const connection = new RTCPeerConnection(await this.whileOpen(this.configuration()));
     const { signal } = this.listeners;
     connection.addEventListener(
       'icecandidate',
@@ -243,7 +243,10 @@ class RtcTransferLink implements TransferLink {
 /**
  * Links made by the returned factory each own one `RTCPeerConnection` and one data
  * channel. A link never reconnects: when it goes down it reports that once and is done.
+ * `configuration` is asked for when a link starts, because a relay login expires.
  */
-export function createRtcTransferLinkFactory(configuration: RTCConfiguration): TransferLinkFactory {
+export function createRtcTransferLinkFactory(
+  configuration: () => Promise<RTCConfiguration>,
+): TransferLinkFactory {
   return (handlers) => new RtcTransferLink(configuration, handlers);
 }

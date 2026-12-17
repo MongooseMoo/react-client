@@ -118,6 +118,12 @@ export interface FileTransferRequestRequest {
   hash: string;
 }
 
+/** The STUN and TURN servers to connect with; a TURN login lasts `ttl` seconds. */
+export interface FileTransferRelay {
+  iceServers: Array<{ urls: string[]; username?: string; credential?: string }>;
+  ttl: number;
+}
+
 const fileTransferOffer = gmcpJsonMessage<
   'Offer',
   FileTransferOffer,
@@ -173,6 +179,11 @@ const fileTransferRequest = gmcpJsonMessage<
   FileTransferRequestRequest
 >('Request');
 
+// Asked with an empty message; the server answers the asker only.
+const fileTransferRelay = gmcpJsonMessage<'Relay', FileTransferRelay, Record<string, never>>(
+  'Relay',
+);
+
 /** The messages that arrive; each waits for the file transfer code to load. */
 const INBOUND = [
   'Offer',
@@ -185,6 +196,7 @@ const INBOUND = [
   'Search',
   'Result',
   'Request',
+  'Relay',
 ];
 
 const GMCPClientFileTransferBase = GMCPPackage.with({
@@ -201,6 +213,7 @@ const GMCPClientFileTransferBase = GMCPPackage.with({
     duplex(fileTransferSearch),
     duplex(fileTransferResult),
     duplex(fileTransferRequest),
+    duplex(fileTransferRelay),
   ] as const,
 });
 
