@@ -6,7 +6,7 @@ reporting. It is implemented in `src/gmcp/Client/Haptics.ts`.
 ## Package
 
 - Name: `Client.Haptics`
-- Version: `1`
+- Version: `2` (version 2 adds `delay` to `Client.Haptics.Actuate` commands)
 - Source: Mongoose
 - Direction: bidirectional
 - Support advertisement: dynamic, based on the user's haptics preference.
@@ -32,6 +32,13 @@ reporting. It is implemented in `src/gmcp/Client/Haptics.ts`.
 
 `actuator` may be `null` for all actuators when the underlying command supports
 that.
+
+`delay` (version 2, optional) is the number of milliseconds after the message
+arrives before that command runs; commands without it run at once. A server
+sends a whole pattern (a stall buffet, a touchdown thump) as one message with
+rising delays, so its rhythm does not depend on the server's task timing.
+`Client.Haptics.Stop` cancels delayed commands not yet run, for the named
+actuator or for all.
 
 ### `Client.Haptics.Stop`
 

@@ -112,8 +112,8 @@ describe("GMCPClientHaptics", () => {
     expect(handler.packageName).toBe("Client.Haptics");
   });
 
-  it("has packageVersion 1", () => {
-    expect(handler.packageVersion).toBe(1);
+  it("has packageVersion 2", () => {
+    expect(handler.packageVersion).toBe(2);
   });
 
   // -----------------------------------------------------------------
@@ -163,6 +163,67 @@ describe("GMCPClientHaptics", () => {
       duration: undefined,
       clockwise: true,
     });
+  });
+
+  it("runs delayed commands at their delay, grouped by delay", () => {
+    vi.useFakeTimers();
+    try {
+      mockPreferencesState.haptics.enabled = true;
+      handler.handleActuate({
+        source: "game",
+        commands: [
+          { actuator: 0, type: "Vibrate", intensity: 0.8, duration: 70 },
+          { actuator: 0, type: "Vibrate", intensity: 0.5, duration: 70, delay: 110 },
+          { actuator: 1, type: "Vibrate", intensity: 0.4, duration: 70, delay: 110 },
+        ],
+      });
+      expect(mockHapticsService.actuate).toHaveBeenCalledTimes(1);
+      expect(mockHapticsService.actuate.mock.calls[0][0]).toHaveLength(1);
+      vi.advanceTimersByTime(109);
+      expect(mockHapticsService.actuate).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1);
+      expect(mockHapticsService.actuate).toHaveBeenCalledTimes(2);
+      const later = mockHapticsService.actuate.mock.calls[1][0];
+      expect(later.map((c: { actuator: number }) => c.actuator)).toEqual([0, 1]);
+      expect(later[0]).toEqual({
+        actuator: 0,
+        type: "Vibrate",
+        intensity: 0.5,
+        duration: 70,
+        clockwise: undefined,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("Stop cancels delayed commands for that actuator, or all", () => {
+    vi.useFakeTimers();
+    try {
+      mockPreferencesState.haptics.enabled = true;
+      const pattern: HapticsActuateData = {
+        source: "game",
+        commands: [
+          { actuator: 0, type: "Vibrate", intensity: 0.5, delay: 100 },
+          { actuator: 1, type: "Vibrate", intensity: 0.5, delay: 100 },
+        ],
+      };
+      handler.handleActuate(pattern);
+      handler.handleStop({ source: "game", actuator: 0 });
+      vi.advanceTimersByTime(100);
+      expect(mockHapticsService.actuate).toHaveBeenCalledTimes(1);
+      expect(
+        mockHapticsService.actuate.mock.calls[0][0].map(
+          (c: { actuator: number }) => c.actuator
+        )
+      ).toEqual([1]);
+      handler.handleActuate(pattern);
+      handler.handleStop({ source: "game", actuator: null });
+      vi.advanceTimersByTime(100);
+      expect(mockHapticsService.actuate).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("does not actuate hapticsService when local pref is disabled", () => {
@@ -440,7 +501,7 @@ describe("GMCPClientHaptics", () => {
     handler.advertiseHapticsSupport();
 
     const coreSupports = mockClient.gmcp.handlers["Core.Supports"];
-    expect(coreSupports.sendAdd).toHaveBeenCalledWith(["Client.Haptics 1"]);
+    expect(coreSupports.sendAdd).toHaveBeenCalledWith(["Client.Haptics 2"]);
   });
 
   it("does not double-advertise", () => {

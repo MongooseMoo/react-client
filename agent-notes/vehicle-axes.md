@@ -12,8 +12,10 @@ Plan: C:/Users/Q/projects/mongoose/agent-notes/vehicle-controls-design.md (Q: "M
 
 ## State
 - 2026-12-19: spec written.
+- 2026-12-19 03:36: plan step 5 (haptics) needed a client change, carried on this branch: `Client.Haptics` version 2 adds `delay` (ms after arrival) to Actuate commands, and Stop cancels pending ones, so the MOO can send a whole pattern in one message. Haptics.test.ts 39/39 (new: delayed commands grouped by delay run at 110 ms; Stop for one actuator and for all cancels pending ones); `tsc --noEmit` clean; biome clean.
 
 ## Surprises
+- 2026-12-19: live, the MOO's `$haptics_registry:play` timed a pattern's pulses with server suspends; on the loaded server a stall buffet's 70 ms pulses reached a guest 2 to 6 s apart (wire at 57.1 s and 62.6 s, touchdown's two at 60.5 s and 68.3 s). Timing moved to the client (`delay`).
 - 2026-12-19: `npm ci` failed in this worktree on the git dependency @xrnavigation/webaudio-tinysynth: npm 11.19.1 exported `allow-scripts` from ~/.npmrc into the git-dep child install, which refuses it (npm/cli #9913, backport #9937, first in 11.20.0). Fixed by `npm install -g npm@11.21.3` for Node 22.18; ~/.npmrc unchanged.
 
 ## Decisions
