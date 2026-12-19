@@ -41,6 +41,54 @@ Adds a layer, or replaces the layer with the same `id`.
 | `bindings[].label` | What the key does, in a few words. Required. |
 | `bindings[].autosend` | `true` (default) sends at once; `false` puts the command in the input box for the player to finish. |
 
+### Axes and pad buttons
+
+A layer may also carry `axes`: controls with a range, such as a flight stick's pitch and bank or a
+throttle. A game controller moves them (see "Game controllers" in Preferences > Keys). The server says
+what each axis is and which ordinary command carries its value, so a player without a controller can
+type the same command.
+
+```json
+"axes": [
+  {"name": "pitch", "label": "Pitch", "min": -20, "max": 20, "step": 1, "unit": "degrees", "centre": "zero", "command": "stick {pitch} {bank}"},
+  {"name": "bank", "label": "Bank", "min": -45, "max": 45, "step": 5, "unit": "degrees", "centre": "zero", "command": "stick {pitch} {bank}"},
+  {"name": "throttle", "label": "Throttle", "min": 0, "max": 100, "step": 10, "unit": "per cent", "centre": "hold", "command": "throttle {throttle}"}
+]
+```
+
+| Field | Meaning |
+|---|---|
+| `axes[].name` | Unique in the layer. `{name}` in a command is replaced by this axis's value. |
+| `axes[].label` | What the axis is, for speech and the controller assignment. |
+| `axes[].min`, `axes[].max` | The values the command accepts. |
+| `axes[].step` | The value is rounded to a multiple of this before it is sent. |
+| `axes[].unit` | Said after the value. |
+| `axes[].centre` | `zero`: a sprung control. Its value follows the control's position and goes back to 0 when it is let go. `hold`: the value stays where it was left; pushing a sprung stick moves it up or down at a rate (half its range a second at full deflection). |
+| `axes[].command` | Sent with every `{name}` in it filled with that axis's current value. Several axes can share one command (pitch and bank both go in `stick`). |
+
+A command is sent only when one of its rounded values changes: at most every 250 ms while the control
+moves, and once more when it settles. Values are written with no trailing zeros (`5`, `-2.5`). Axes
+live and leave with their layer, like its keys. A layer without `axes` has none.
+
+A binding may give `pad` in place of `key`: a button of a controller with the standard mapping
+([Gamepad, Remapping](https://w3c.github.io/gamepad/#remapping)). Its `modifiers` are `[]`.
+
+| `pad` | Standard mapping | | `pad` | Standard mapping |
+|---|---|---|---|---|
+| `a` | buttons[0], bottom of the right cluster | | `back` | buttons[8], left of the centre cluster |
+| `b` | buttons[1], right of the right cluster | | `start` | buttons[9], right of the centre cluster |
+| `x` | buttons[2], left of the right cluster | | `ls` | buttons[10], left stick pressed |
+| `y` | buttons[3], top of the right cluster | | `rs` | buttons[11], right stick pressed |
+| `lb` | buttons[4], top left front | | `up` | buttons[12], top of the left cluster |
+| `rb` | buttons[5], top right front | | `down` | buttons[13], bottom of the left cluster |
+| `lt` | buttons[6], bottom left front | | `left` | buttons[14], left of the left cluster |
+| `rt` | buttons[7], bottom right front | | `right` | buttons[15], right of the left cluster |
+| | | | `home` | buttons[16], centre of the centre cluster |
+
+A pad button fires its binding once when pressed (holding it does not repeat) whenever the page has
+focus and no dialog is open. It needs no keys mode and never makes a layer modal. In key help a pressed
+pad button says its binding's label.
+
 ### `Client.Keystrokes.RemoveLayer`
 
 `{"id": "#4936"}`. Removes that layer. Removing a layer that is not there does nothing.
