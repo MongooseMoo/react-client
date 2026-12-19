@@ -6,6 +6,7 @@ import {
   type LocalStorageSchema,
 } from "../persistence";
 import type { Chord } from "../keystrokeChords";
+import type { DeviceAssignment, GamepadAssignments } from "../gamepad/axes";
 
 export enum AutoreadMode {
   Off = "off",
@@ -126,6 +127,8 @@ export type PrefState = {
   // Keys the player chose for server key layers, keyed by layer id and then by
   // bindingId (the key the server sent). Older choices are keyed by command.
   keystrokes: KeystrokeOverrides;
+  // Which control of each game controller moves which axis, by Gamepad.id; a standard pad without one uses the default.
+  gamepads: GamepadAssignments;
 };
 
 export type KeystrokeOverrides = {
@@ -147,6 +150,8 @@ type PrefActions = {
   setVoiceInput: (data: VoiceInputPreferences) => void;
   setStatus: (data: StatusPreferences) => void;
   setKeystrokeOverride: (layerId: string, bindingId: string, chord: Chord) => void;
+  /** Saves a controller's assignment; undefined goes back to the default. */
+  setGamepadAssignment: (deviceId: string, assignment: DeviceAssignment | undefined) => void;
 };
 
 const STORAGE_KEY = "preferences";
@@ -187,6 +192,7 @@ function getInitialPreferences(): PrefState {
       effectSpeech: { enabled: true },
     },
     keystrokes: {},
+    gamepads: {},
   };
 }
 
@@ -216,6 +222,7 @@ function mergePreferences(initial: PrefState, stored: PrefState): PrefState {
       effectSpeech: { ...initial.status.effectSpeech, ...stored.status?.effectSpeech },
     },
     keystrokes: { ...initial.keystrokes, ...stored.keystrokes },
+    gamepads: { ...initial.gamepads, ...stored.gamepads },
   };
 }
 
@@ -295,6 +302,11 @@ export const usePreferences = create<PrefState & PrefActions>()(
           [layerId]: { ...s.keystrokes[layerId], [bindingId]: chord },
         },
       })),
+    setGamepadAssignment: (deviceId, assignment) =>
+      set((s) => {
+        const { [deviceId]: _old, ...others } = s.gamepads;
+        return { gamepads: assignment ? { ...others, [deviceId]: assignment } : others };
+      }),
   })),
 );
 
