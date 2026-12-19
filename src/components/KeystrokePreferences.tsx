@@ -12,6 +12,7 @@ import {
   useKeystrokesStore,
 } from "../stores/keystrokesStore";
 import { usePreferences } from "../stores/preferencesStore";
+import GamepadPreferences from "./GamepadPreferences";
 import "./KeystrokePreferences.css";
 
 function say(message: string): void {
@@ -135,6 +136,7 @@ const KeystrokePreferencesTab: React.FC = () => {
           </tbody>
         </table>
       ))}
+      <GamepadPreferences />
     </div>
   );
 };

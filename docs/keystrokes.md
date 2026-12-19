@@ -65,6 +65,9 @@ type the same command.
 | `axes[].unit` | Said after the value. |
 | `axes[].centre` | `zero`: a sprung control. Its value follows the control's position and goes back to 0 when it is let go. `hold`: the value stays where it was left; pushing a sprung stick moves it up or down at a rate (half its range a second at full deflection). |
 | `axes[].command` | Sent with every `{name}` in it filled with that axis's current value. Several axes can share one command (pitch and bank both go in `stick`). |
+| `axes[].value` | Optional, for a `hold` axis: its value when the layer was sent, which the controller moves on from. A command the player sends from the input in the axis's own form (`throttle 30`) also sets it. |
+
+In Preferences > Keys, "Game controllers" lists each connected controller and which of its controls moves each axis. A standard-mapping pad starts with the left stick on pitch and bank, and on turn and climb (pulled back is positive), and the right stick forward and back on throttle (forward opens it). Any control can be assigned by moving it toward the axis's maximum; on a controller without the standard mapping, a hold axis assigned so is a lever, whose position is the value.
 
 A command is sent only when one of its rounded values changes: at most every 250 ms while the control
 moves, and once more when it settles. Values are written with no trailing zeros (`5`, `-2.5`). Axes

@@ -774,6 +774,81 @@ describe("GMCPClientKeystrokes", () => {
     });
   });
 
+  describe("game controllers", () => {
+    let pressed: boolean[];
+    let axes: number[];
+    const flight = {
+      id: "#64763",
+      label: "Flight controls",
+      modal: false,
+      bindings: [{ pad: "a", modifiers: [], command: "takeoff", label: "Take off", autosend: true }],
+      axes: [{ name: "throttle", label: "Throttle", min: 0, max: 100, step: 10, centre: "hold", command: "throttle {throttle}", value: 70 }],
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "performance"] });
+      pressed = Array.from({ length: 17 }, () => false);
+      axes = [0, 0, 0, 0];
+      Object.defineProperty(navigator, "getGamepads", {
+        configurable: true,
+        value: () => [
+          {
+            id: "Xbox pad",
+            index: 0,
+            connected: true,
+            mapping: "standard",
+            axes: [...axes],
+            buttons: pressed.map((down) => ({ pressed: down, touched: down, value: down ? 1 : 0 })),
+          },
+        ],
+      });
+      vi.spyOn(document, "hasFocus").mockReturnValue(true);
+      document.querySelector("dialog")?.remove();
+      handler.shutdown();
+      handler = new GMCPClientKeystrokes(client as never);
+      handler.receiveRegisteredMessage("Layer", flight);
+      vi.advanceTimersByTime(100);
+      mockAnnounce.mockClear();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(navigator, "getGamepads");
+    });
+
+    it("sends a pad button's command once per press", () => {
+      pressed[0] = true;
+      vi.advanceTimersByTime(200);
+      expect(client.sendCommand).toHaveBeenCalledTimes(1);
+      expect(client.sendCommand).toHaveBeenCalledWith("takeoff");
+    });
+
+    it("says a pad button's label in key help instead of sending", () => {
+      press(document.body, { key: "F1", code: "F1", altKey: true, shiftKey: true });
+      mockAnnounce.mockClear();
+      pressed[0] = true;
+      vi.advanceTimersByTime(100);
+      expect(client.sendCommand).not.toHaveBeenCalled();
+      expect(mockAnnounce).toHaveBeenCalledWith("a button: Take off", "assertive", 2000);
+    });
+
+    it("moves the throttle on from a typed throttle command", () => {
+      useKeystrokesStore.getState().commandSent("throttle 30");
+      axes[3] = -1;
+      vi.advanceTimersByTime(100);
+      expect(client.sendCommand).toHaveBeenLastCalledWith("throttle 40");
+    });
+
+    it("sends nothing while a dialog is open", () => {
+      document.body.insertAdjacentHTML("beforeend", "<dialog open></dialog>");
+      pressed[0] = true;
+      axes[3] = -1;
+      vi.advanceTimersByTime(1000);
+      expect(client.sendCommand).not.toHaveBeenCalled();
+    });
+  });
+
   it("stops listening on shutdown", () => {
     handler.receiveRegisteredMessage("Layer", helmLayer);
     handler.shutdown();

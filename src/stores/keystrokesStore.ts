@@ -39,6 +39,8 @@ export interface KeystrokeAxis {
   centre: "zero" | "hold";
   /** {name} placeholders take the axes' values. */
   command: string;
+  /** A hold axis's value when the layer was sent; the controller moves it from there. */
+  value?: number;
 }
 
 export interface KeystrokeLayer {
@@ -75,8 +77,10 @@ interface KeystrokesState {
   setKeysMode: (on: boolean) => void;
   /** Keys mode off until the player sends the command a binding staged. */
   pauseKeysMode: () => void;
+  /** The last command the player sent from the input, as a new object each time. */
+  lastCommand: { text: string } | undefined;
   /** The player sent a command; true when that turned keys mode back on. */
-  commandSent: () => boolean;
+  commandSent: (text?: string) => boolean;
 }
 
 export const useKeystrokesStore = create<KeystrokesState>((set, get) => ({
@@ -105,7 +109,9 @@ export const useKeystrokesStore = create<KeystrokesState>((set, get) => ({
   clearLayers: () => set({ layers: [], keysMode: false, resumeOnSend: false }),
   setKeysMode: (keysMode) => set({ keysMode, resumeOnSend: false }),
   pauseKeysMode: () => set({ keysMode: false, resumeOnSend: true }),
-  commandSent: () => {
+  lastCommand: undefined,
+  commandSent: (text) => {
+    if (text !== undefined) set({ lastCommand: { text } });
     if (!get().resumeOnSend) return false;
     set({ keysMode: true, resumeOnSend: false });
     return true;

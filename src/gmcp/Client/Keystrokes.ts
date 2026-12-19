@@ -11,6 +11,7 @@ import {
     type KeystrokeAxis,
     type KeystrokeBinding,
     type KeystrokeLayer,
+    type PadBinding,
     useKeystrokesStore,
 } from "../../stores/keystrokesStore";
 import { usePreferences } from "../../stores/preferencesStore";
@@ -19,6 +20,7 @@ import { isInteractModeToggle, isKeysHelpToggle, isKeysModeToggle, reservedReaso
 import { useItemsStore } from "../../stores/itemsStore";
 import { useRoomStore } from "../../stores/roomStore";
 import { gmcpJsonMessage } from "../messages";
+import { startGamepadInput } from "../../gamepad/GamepadInput";
 
 const INTERACT_CHORD: Chord = { key: "i", modifiers: ["ctrl"] };
 
@@ -183,6 +185,8 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
     /** The exit interact mode last landed on; a thing it is on is the items store's one selection. */
     private interactExit: string | null = null;
     private keysModeBeforeInteract = false;
+    private readonly gamepad: ReturnType<typeof startGamepadInput>;
+    private readonly stopNotingCommands: () => void;
 
     constructor(client: ConstructorParameters<typeof GMCPClientKeystrokesBase>[0]) {
         super(client);
@@ -195,11 +199,41 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
         this.on("listBindings", () => this.sendBindingsList(this.listBindings()));
         // Capture, so a binding runs before the input's or output's own key handling.
         document.addEventListener("keydown", this.boundKeyDownHandler, true);
+        this.gamepad = startGamepadInput({
+            layers: () => useKeystrokesStore.getState().layers,
+            assignments: () => usePreferences.getState().gamepads,
+            active: () => document.hasFocus() && document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]') === null,
+            send: (command) => this.client.sendCommand(command),
+            pad: (binding) => this.firePad(binding),
+        });
+        this.stopNotingCommands = useKeystrokesStore.subscribe((state, before) => {
+            if (state.lastCommand && state.lastCommand !== before.lastCommand) this.gamepad.input.noteCommand(state.lastCommand.text);
+        });
     }
 
     shutdown() {
         this.reset();
         document.removeEventListener("keydown", this.boundKeyDownHandler, true);
+        this.gamepad.stop();
+        this.stopNotingCommands();
+    }
+
+    /** A pad button was pressed: in key help it says its label; otherwise it sends or stages its command as a key does. */
+    private firePad(binding: PadBinding): void {
+        const label = binding.label ?? binding.command;
+        if (this.keysHelp) {
+            say(`${binding.pad} button: ${label}`);
+            return;
+        }
+        if (binding.autosend) {
+            this.client.sendCommand(binding.command);
+            return;
+        }
+        useInputStore.getState().setText(binding.command);
+        if (useKeystrokesStore.getState().keysMode) {
+            useKeystrokesStore.getState().pauseKeysMode();
+            say("Keys mode off");
+        }
     }
 
     /**

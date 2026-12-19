@@ -124,7 +124,7 @@ const CommandInput = ({ onSend, inputRef }: Props) => {
     // From the store, not the render: a voice command sets the text and sends at once.
     const currentInput = useInputStore.getState().text;
     onSend(currentInput);
-    if (useKeystrokesStore.getState().commandSent()) announce("Keys mode on", "assertive", 2000);
+    if (useKeystrokesStore.getState().commandSent(currentInput)) announce("Keys mode on", "assertive", 2000);
     if (currentInput.trim() && owner) {
       commandHistoryRef.current.addCommand(currentInput);
       saveHistory();
