@@ -19,11 +19,35 @@ export interface KeystrokeBinding {
   autosend: boolean;
 }
 
+/** A game controller button binding: the button by its standard-mapping name (docs/keystrokes.md). */
+export interface PadBinding {
+  pad: string;
+  command: string;
+  label?: string;
+  autosend: boolean;
+}
+
+/** A continuous control the server offers: a stick axis, throttle or pedal moves it (docs/keystrokes.md). */
+export interface KeystrokeAxis {
+  name: string;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  unit?: string;
+  /** zero: sprung, back to 0 when let go; hold: stays where it was left. */
+  centre: "zero" | "hold";
+  /** {name} placeholders take the axes' values. */
+  command: string;
+}
+
 export interface KeystrokeLayer {
   id: string;
   label: string;
   modal: boolean;
   bindings: KeystrokeBinding[];
+  pads?: PadBinding[];
+  axes?: KeystrokeAxis[];
 }
 
 export interface ResolvedBinding {
@@ -145,6 +169,27 @@ export function findBinding(
     if (found) return found;
   }
   return undefined;
+}
+
+/** The binding a pad button fires, if any: the newest layer first, the last binding in a layer first. */
+export function findPadBinding(layers: readonly KeystrokeLayer[], pad: string): PadBinding | undefined {
+  for (const layer of [...layers].reverse()) {
+    const found = [...(layer.pads ?? [])].reverse().find((binding) => binding.pad === pad);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** The axes on offer: every layer's, a newer layer's axis replacing an older one of the same name. */
+export function activeAxes(layers: readonly KeystrokeLayer[]): KeystrokeAxis[] {
+  const byName = new Map<string, KeystrokeAxis>();
+  for (const layer of layers) {
+    for (const axis of layer.axes ?? []) {
+      byName.delete(axis.name);
+      byName.set(axis.name, axis);
+    }
+  }
+  return [...byName.values()];
 }
 
 /** Bindings that fire only in keys mode: installed, on a key without Ctrl, Alt or Meta. */

@@ -90,6 +90,26 @@ describe("GMCPClientKeystrokes", () => {
       expect(event.defaultPrevented).toBe(true);
     });
 
+    it("keeps a Layer's pad buttons and axes apart from its keys", () => {
+      const throttle = { name: "throttle", label: "Throttle", min: 0, max: 100, step: 10, unit: "per cent", centre: "hold", command: "throttle {throttle}" };
+      handler.receiveRegisteredMessage("Layer", {
+        id: "#64763",
+        label: "Flight controls",
+        modal: false,
+        bindings: [
+          { key: "s", modifiers: ["ctrl"], command: "start", label: "Start" },
+          { pad: "a", modifiers: [], command: "takeoff", label: "Take off", autosend: true },
+        ],
+        axes: [throttle],
+      });
+
+      const [layer] = useKeystrokesStore.getState().layers;
+      expect(layer.bindings).toEqual([{ key: "s", modifiers: ["ctrl"], command: "start", label: "Start", autosend: true }]);
+      expect(layer.pads).toEqual([{ pad: "a", command: "takeoff", label: "Take off", autosend: true }]);
+      expect(layer.axes).toEqual([throttle]);
+      expect(mockAnnounce).toHaveBeenCalledWith("Flight controls keys: 1", "assertive", 2000);
+    });
+
     it("keeps Bind, Unbind and Bind_all on the server keys layer", () => {
       handler.receiveRegisteredMessage("Bind", { key: "F1", modifiers: ["alt"], command: "look", autosend: true });
       handler.receiveRegisteredMessage("Bind", { key: "F3", modifiers: ["alt"], command: "score", autosend: true });

@@ -6,12 +6,16 @@ Plan: C:/Users/Q/projects/mongoose/agent-notes/vehicle-controls-design.md (Q: "M
 
 - [x] Spec: axes and pad buttons in `docs/keystrokes.md` (`git diff origin/master -- docs/keystrokes.md`). Done when the Layer section documents `axes` and `pad` with the standard-mapping table. Evidence: section "Axes and pad buttons", standard mapping checked against https://w3c.github.io/gamepad/#remapping on 2026-12-19.
 - [x] MOO sends axes and pad bindings (`$keys:layer`, console `.axismap`; `run_tests $keys`). Done when a manned Cessna console's layer carries its axes and $keys tests pass. | Evidence: 2026-12-19 02:00, $keys 3/3 (new test_layer_axes); a guest announcing Client.Keystrokes got the Cessna #51062 layer with turn, climb, trim, throttle axes after `controls point` and pitch, bank, trim, throttle after `controls attitude`. MOO: `$keys:layer` (pad:<button> keys, axes), `$keys:send_layer` (owner:axis_rows), `#64761.axismap`, `#64761:axis_rows`, `#4158:offered_commands` (shared by key_rows and axis_rows).
-- [ ] Client reads the layer's axes and pad bindings into the keystrokes store (`npx vitest run src/stores/keystrokesStore.test.ts`). Done when the store keeps axes per layer and tests pass.
+- [x] Client reads the layer's axes and pad bindings into the keystrokes store (`npx vitest run src/stores/keystrokesStore.test.ts`). Done when the store keeps axes per layer and tests pass. | Evidence: 2026-12-19 02:09, keystrokesStore.test.ts and Keystrokes.test.ts 78/78 (new: findPadBinding, activeAxes, Layer splits pad buttons and axes from keys); `tsc --noEmit` clean.
 - [ ] Gamepad input service: polling, shaping, sending, pad buttons, assignment in Preferences > Keys (`npx vitest run src/gamepad`). Done when vitest passes with a stubbed `navigator.getGamepads`.
 - [ ] PR to MongooseMoo/react-client (`gh pr create`, `gh pr checks --watch`). Done when CI is green.
 
 ## State
 - 2026-12-19: spec written.
 
+## Surprises
+- 2026-12-19: `npm ci` failed in this worktree on the git dependency @xrnavigation/webaudio-tinysynth: npm 11.19.1 exported `allow-scripts` from ~/.npmrc into the git-dep child install, which refuses it (npm/cli #9913, backport #9937, first in 11.20.0). Fixed by `npm install -g npm@11.21.3` for Node 22.18; ~/.npmrc unchanged.
+
 ## Decisions
+- Pad bindings and axes are kept on the layer as `pads` and `axes`, beside the key `bindings`, so the key code paths (resolve, find, overrides) are unchanged.
 - Pad buttons are named by position in the W3C standard mapping (a = buttons[0] ... home = buttons[16]), not by a vendor's letters.

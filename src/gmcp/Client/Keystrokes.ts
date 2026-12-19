@@ -8,6 +8,7 @@ import {
     keysModeBindings,
     keysModeLayers,
     resolveLayer,
+    type KeystrokeAxis,
     type KeystrokeBinding,
     type KeystrokeLayer,
     useKeystrokesStore,
@@ -21,9 +22,10 @@ import { gmcpJsonMessage } from "../messages";
 
 const INTERACT_CHORD: Chord = { key: "i", modifiers: ["ctrl"] };
 
-/** A binding as it arrives on the wire. */
+/** A binding as it arrives on the wire: a key, or in a Layer a pad button instead. */
 interface WireBinding {
     key: string;
+    pad?: string;
     modifiers: string[];
     command: string;
     label?: string;
@@ -35,6 +37,7 @@ class GMCPMessageClientKeystrokesLayer extends GMCPMessage {
     public readonly label!: string;
     public readonly modal?: boolean;
     public readonly bindings!: WireBinding[];
+    public readonly axes?: KeystrokeAxis[];
 }
 
 class GMCPMessageClientKeystrokesRemoveLayer extends GMCPMessage {
@@ -398,8 +401,18 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
             id: data.id,
             label: data.label,
             modal: data.modal ?? false,
-            bindings: data.bindings.map(toBinding),
+            bindings: data.bindings.filter((wire) => wire.pad === undefined).map(toBinding),
         };
+        const pads = data.bindings.filter((wire) => wire.pad !== undefined);
+        if (pads.length > 0) {
+            layer.pads = pads.map((wire) => ({
+                pad: wire.pad as string,
+                command: wire.command,
+                label: wire.label,
+                autosend: wire.autosend ?? true,
+            }));
+        }
+        if (data.axes && data.axes.length > 0) layer.axes = data.axes;
         if (!useKeystrokesStore.getState().putLayer(layer)) return;
         if (layer.modal) {
             say(`${layer.label} keys available. Alt+Shift+H for keys mode.`);
