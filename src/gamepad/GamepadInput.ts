@@ -62,7 +62,7 @@ export class GamepadInput {
   poll(now: number): void {
     const step = this.lastPoll === undefined ? 0 : Math.min(MAX_STEP_S, Math.max(0, (now - this.lastPoll) / 1000));
     this.lastPoll = now;
-    const gamepads = this.deps.getGamepads().filter((gamepad): gamepad is Gamepad => gamepad !== null && gamepad.connected);
+    const gamepads = this.deps.getGamepads().filter((gamepad): gamepad is Gamepad => Boolean(gamepad?.connected));
     const layers = this.deps.layers();
     const active = this.deps.active();
     this.pollButtons(gamepads, layers, active);

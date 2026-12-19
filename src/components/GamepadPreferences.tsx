@@ -18,7 +18,7 @@ const STANDARD_AXES = ["left stick, side to side", "left stick, forward and back
 
 function connectedPads(): Gamepad[] {
   if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") return [];
-  return navigator.getGamepads().filter((gamepad): gamepad is Gamepad => gamepad !== null && gamepad.connected);
+  return navigator.getGamepads().filter((gamepad): gamepad is Gamepad => Boolean(gamepad?.connected));
 }
 
 function controlText(gamepad: Pick<Gamepad, "mapping">, assigned: AxisAssignment | undefined): string {
@@ -44,7 +44,13 @@ function AssignButton({ gamepad, axis }: { gamepad: Gamepad; axis: KeystrokeAxis
     setListening(false);
   };
 
-  useEffect(() => stop, []);
+  // Listening ends with the button.
+  useEffect(
+    () => () => {
+      if (timer.current !== undefined) clearInterval(timer.current);
+    },
+    [],
+  );
 
   const start = () => {
     const rest = connectedPads().find((pad) => pad.id === gamepad.id)?.axes.slice() ?? [];
