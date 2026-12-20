@@ -17,6 +17,8 @@ test('search and cancel preserve the draft, selection and playback', async ({ pa
   await page.keyboard.press('Control+Shift+P');
   const search = page.getByRole('combobox', { name: 'Find an action or setting' });
   await expect(search).toBeFocused();
+  await expect(page.getByRole('option', { name: /^Select buffer 1 / })).toHaveCount(1);
+  await expect(page.getByRole('option', { name: /^Select buffer 2 / })).toHaveCount(0);
   await search.fill('volume');
   const selected = page.getByRole('option', { selected: true });
   await expect(selected).toContainText('Volume');

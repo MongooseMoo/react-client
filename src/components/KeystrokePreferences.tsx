@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { announce } from "@react-aria/live-announcer";
 import { chordFromEvent, formatChord, isTypingChord } from "../keystrokeChords";
 import {
+  activeBindings,
   bindingId,
   bindingLabel,
   keyTakenBy,
@@ -23,12 +24,14 @@ function keyText({ binding, chord }: ResolvedBinding): string {
   return chord ? formatChord(chord) : [...binding.modifiers, binding.key].join("+");
 }
 
-function statusText({ chord, unavailable, changed }: ResolvedBinding): string {
+function statusText({ chord, unavailable, changed, binding }: ResolvedBinding, active: Set<ResolvedBinding["binding"]>, keysMode: boolean): string {
   const status = unavailable
     ? `Unavailable: ${unavailable}`
-    : chord && isTypingChord(chord)
-      ? "Keys mode only"
-      : "Ready";
+    : !active.has(binding)
+      ? "Unavailable: another action takes this key"
+      : chord && isTypingChord(chord) && !keysMode
+        ? "Keys mode only"
+        : "Ready";
   return changed ? `${status}. You changed this key.` : status;
 }
 
@@ -78,6 +81,7 @@ function KeyButton({ layer, resolved }: { layer: KeystrokeLayer; resolved: Resol
   return (
     <button
       type="button"
+      data-action-name={`Change key for ${label}`}
       aria-label={listening ? prompt : `Change key for ${label}, now ${keyText(resolved)}`}
       onClick={() => {
         if (!listening) start();
@@ -98,7 +102,12 @@ function KeyButton({ layer, resolved }: { layer: KeystrokeLayer; resolved: Resol
 const KeystrokePreferencesTab: React.FC = () => {
   const layers = useKeystrokesStore((state) => state.layers);
   const keysMode = useKeystrokesStore((state) => state.keysMode);
+  const interacting = useKeystrokesStore((state) => state.interacting);
+  usePreferences((state) => state.keyboard.navigationKeyScheme);
   const overrides = usePreferences((state) => state.keystrokes);
+  // Include the winning typing keys even when paused, to distinguish keys
+  // that need keys mode from keys another layer has replaced.
+  const active = new Set([...activeBindings(layers, overrides, true, keysMode && interacting)].map(entry => entry.binding));
 
   return (
     <div>
@@ -130,7 +139,7 @@ const KeystrokePreferencesTab: React.FC = () => {
                   <KeyButton layer={layer} resolved={resolved} />
                 </td>
                 <td>{resolved.binding.command}</td>
-                <td>{statusText(resolved)}</td>
+                <td>{statusText(resolved, active, keysMode)}</td>
               </tr>
             ))}
           </tbody>

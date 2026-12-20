@@ -1,4 +1,4 @@
-import { useLayoutEffect, useReducer } from 'react';
+import { createContext, useContext, useLayoutEffect, useReducer } from 'react';
 import type MudClient from '../client';
 import { type Chord, formatChord } from '../keystrokeChords';
 import {
@@ -22,6 +22,10 @@ export interface ActionTargets {
   sidebar: (id: string) => void;
   preferences: (target: HTMLElement) => void;
 }
+
+export const ChannelBuffers = createContext<{ bufferOrder: string[]; currentBufferIndex: number }>({
+  bufferOrder: ['all'], currentBufferIndex: 0,
+});
 
 function controlName(control: HTMLElement): string {
   const label = (control as HTMLInputElement).labels?.[0];
@@ -75,6 +79,7 @@ function press(target: HTMLElement, key: string, modifiers: KeyboardEventInit = 
 export function useClientActions(targets?: ActionTargets): ClientAction[] {
   useLiveControls(!!targets);
   const scheme = usePreferences(state => state.keyboard.navigationKeyScheme);
+  const { bufferOrder, currentBufferIndex } = useContext(ChannelBuffers);
   const tracking = usePreferences(state => state.sound.headTracking);
   const overrides = usePreferences(state => state.keystrokes);
   const { layers, keysMode, interacting, keysHelp } = useKeystrokesStore();
@@ -133,7 +138,7 @@ export function useClientActions(targets?: ActionTargets): ClientAction[] {
       if (control.matches(':disabled, [type="hidden"]') || !control.closest('dialog')?.matches('.preferences-dialog')) continue;
       const panel = control.closest('[role="tabpanel"]');
       const section = panel && document.getElementById(panel.getAttribute('aria-labelledby') ?? '')?.textContent;
-      const name = controlName(control).replace(/^(Change key for .+), now .+$/, '$1');
+      const name = control.dataset.actionName ?? controlName(control);
       if (!name) continue;
       actions.push({ name: section ? name : `${name} preferences`,
         description: section ? `Focus this setting in Preferences, ${section}.` : 'Open this section of Preferences.',
@@ -191,13 +196,15 @@ export function useClientActions(targets?: ActionTargets): ClientAction[] {
   }
   keyboard('Copy message', 'Copy the reviewed channel message.', ' ', shifted);
   keyboard('Toggle timestamps', 'Change whether message times are spoken.', 't', shifted);
-  keyboard('Channel reading', 'Change how the current channel is read aloud.', 'r', shifted);
-  keyboard('Delete buffer', 'Remove the current channel buffer.', 'Delete', shifted);
+  if (bufferOrder[currentBufferIndex] !== 'all') {
+    keyboard('Channel reading', 'Change how the current channel is read aloud.', 'r', shifted);
+    keyboard('Delete buffer', 'Remove the current channel buffer.', 'Delete', shifted);
+  }
   for (let i = 1; i <= 10; i++) {
     const key = String(i % 10);
     keyboard(`Recent output ${i}`, 'Read from newest to oldest. Repeat within half a second to copy.', key, { ctrlKey: true });
     keyboard(`Recent message ${i}`, 'Read from the current channel. Repeat to copy.', key, alt);
-    keyboard(`Select buffer ${i}`, 'Jump to this numbered channel buffer.', key, shifted);
+    if (bufferOrder[i - 1]) keyboard(`Select buffer ${i}`, `Jump to ${bufferOrder[i - 1]}.`, key, shifted);
   }
 
   for (const { layer, binding, chord } of active) {

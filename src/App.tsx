@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { eventKey, matchesEvent } from "./keystrokeChords";
 import { PALETTE_CHORD } from "./reservedShortcuts";
 import CommandPalette from "./components/CommandPalette";
+import { ChannelBuffers } from "./components/clientActions";
 import { useBeforeunload } from "react-beforeunload";
 import "./App.css";
 import { HOLDING_LISTS, type HoldingList } from "./boundNames";
@@ -149,7 +150,7 @@ function App() {
     roomId: null,
     guestCount: 0,
   });
-  const { clearAllBuffers, linkPickerLinks, closeLinkPicker } = useChannelHistory();
+  const { clearAllBuffers, linkPickerLinks, closeLinkPicker, bufferOrder, currentBufferIndex } = useChannelHistory();
   useStatusKeys();
   const outRef = React.useRef<OutputWindow | null>(null);
   const inRef = React.useRef<HTMLTextAreaElement | null>(null);
@@ -631,16 +632,18 @@ function App() {
           <footer style={{ gridArea: "status" }}>
             <Statusbar />
           </footer>
-          <PreferencesDialog ref={prefsDialogRef} media={client.media} searching={searching} />
-          {searching && !browserPaused && <CommandPalette client={client} close={() => setSearching(false)}
-            preferences={target => prefsDialogRef.current?.open(target)}
-            sidebar={id => {
-              const index = sidebarRef.current?.indexOfTab(id) ?? -1;
-              if (index < 0) return;
-              setShowSidebar(true);
-              setSidebarCollapsed(false);
-              setSidebarFocusRequest({ index });
-            }} />}
+          <ChannelBuffers.Provider value={{ bufferOrder, currentBufferIndex }}>
+            <PreferencesDialog ref={prefsDialogRef} media={client.media} searching={searching} />
+            {searching && !browserPaused && <CommandPalette client={client} close={() => setSearching(false)}
+              preferences={target => prefsDialogRef.current?.open(target)}
+              sidebar={id => {
+                const index = sidebarRef.current?.indexOfTab(id) ?? -1;
+                if (index < 0) return;
+                setShowSidebar(true);
+                setSidebarCollapsed(false);
+                setSidebarFocusRequest({ index });
+              }} />}
+          </ChannelBuffers.Provider>
           <AutoLogDialog ref={autoLogDialogRef} />
         </div>
       )}
