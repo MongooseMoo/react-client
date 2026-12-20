@@ -192,12 +192,23 @@ try {
   await page.keyboard.press('Escape');
   await expect(command).toHaveValue('drop Bo now');
   assert.equal(await command.evaluate(element => element.selectionStart), 7);
+  // Visibility precedes the lookup effect. Reply to the actual wire request,
+  // including its topic, so an early fixture cannot race the subscription.
+  await page.evaluate(() => {
+    const { gmcp } = window.mudClient;
+    const send = gmcp.send;
+    gmcp.send = function (name, payload) {
+      if (name !== 'Help.Get') return send.call(this, name, payload);
+      gmcp.send = send;
+      gmcp.handlers.Help.receiveRegisteredMessage('Topic', {
+        query: JSON.parse(payload).topic, topic: '', db: 'game', audience: 'player', status: 'none', lines: [], choices: [],
+      });
+    };
+  });
   await page.keyboard.press('Control+F1');
   const verbHelp = page.getByRole('dialog', { name: 'Command help' });
   await expect(verbHelp).toBeVisible();
-  await page.evaluate(() => window.mudClient.gmcp.handlers.Help.handleTopic({
-    query: 'drop', topic: '', db: 'game', audience: 'player', status: 'none', lines: [], choices: [],
-  }));
+  await expect(verbHelp.getByRole('heading', { name: 'drop', exact: true })).toBeFocused();
   await expect(verbHelp.getByText('No help found.')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(command).toBeFocused();
