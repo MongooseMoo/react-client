@@ -65,6 +65,17 @@ try {
   await a.goto(origin);
   progress('Waiting for the session grant in the first tab');
   await expect.poll(() => a.evaluate(() => window.mudClient?.gmcp.require('Auth.Autologin').currentGrant?.playerUuid)).toBe('native-owner-a');
+  // The first tab registers the service worker once loaded. clients.claim() skips a page still loading
+  // (Service Worker spec, claim() step "execution ready flag is unset"), and a page whose load began before
+  // the worker was active stays uncontrolled; a second tab opened during that window never got a controller.
+  // Opened after the worker controls the first tab, the second tab's load goes through the active worker.
+  progress('Waiting for the service worker to control the first tab');
+  await a.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    await new Promise(resolve => {
+      if (navigator.serviceWorker.controller) resolve(); else navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true });
+    });
+  });
   progress('Opening the second game tab');
   const b = await context.newPage();
   await b.goto(origin);
