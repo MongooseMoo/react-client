@@ -46,6 +46,7 @@ import { usePreferences } from "./stores/preferencesStore";
 import { useRoomStore } from "./stores/roomStore";
 import { useConnectionStore } from "./stores/connectionStore";
 import { useMenuStore } from "./stores/menuStore";
+import { useKeystrokesStore } from "./stores/keystrokesStore";
 import { useOutputStore } from "./stores/outputStore";
 import { usePersonalDataStore } from './stores/personalDataStore';
 import { stripMudAnsiTags } from "./stripMudAnsiTags";
@@ -490,7 +491,9 @@ function App() {
     (text: string) => {
       noteCommandSent();
       if (client) {
-        client.sendCommand(text);
+        const { interacting, resumeOnSend } = useKeystrokesStore.getState();
+        if (interacting && resumeOnSend) client.sendCommand(text, { answer: true });
+        else client.sendCommand(text);
       }
     },
     [client],

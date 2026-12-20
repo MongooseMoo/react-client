@@ -1,10 +1,7 @@
 import type React from "react";
 import type { LayoutThing } from "../gmcp/Room";
 
-/** The key of a part's Inspect button among a thing's controls. */
-export const inspectKey = (id: string, lifetime: string, role: string) => JSON.stringify([id, lifetime, role]);
-/** The key of a drawer's Open/Close button among a thing's controls. */
-export const fittingKey = (lifetime: string) => JSON.stringify([lifetime]);
+import { roomControls } from "../map/roomControls";
 
 interface RoomThingControlsProps {
   thing: LayoutThing;
@@ -21,12 +18,8 @@ interface RoomThingControlsProps {
  * `look <role> on <id>`. Renders nothing for a thing with neither.
  */
 const RoomThingControls: React.FC<RoomThingControlsProps> = ({ thing, name, onCommand, buttons }) => {
-  const { id, lifetime } = thing;
-  const parts = lifetime && /^#\d+$/.test(id)
-    ? (thing.form_parts ?? []).flatMap(({ role, label, fitting }) => role && label && !fitting ? [{ role, label }] : [])
-    : [];
-  const fittings = new Map(thing.form_parts?.flatMap(({ fitting }) => fitting ? [[fitting.lifetime, fitting] as const] : []));
-  if (parts.length === 0 && fittings.size === 0) return null;
+  const { parts, fittings } = roomControls(thing);
+  if (!parts.length && !fittings.length) return null;
   const keep = (key: string) => (node: HTMLButtonElement | null) => {
     if (node) buttons.current.set(key, node);
     else buttons.current.delete(key);
@@ -34,32 +27,30 @@ const RoomThingControls: React.FC<RoomThingControlsProps> = ({ thing, name, onCo
 
   return (
     <div className="room-thing-controls">
-      {parts.length > 0 && lifetime && (
+      {parts.length > 0 && (
         <ul aria-label={`Parts of ${name}`}>
-          {parts.map(({ role, label }) => {
-            const key = inspectKey(id, lifetime, role);
-            const ambiguous = parts.some((part) => part.label === label && part.role !== role);
-            return <li key={key}><button type="button" ref={keep(key)} onClick={() => onCommand(`look ${role} on ${id}`)}>
-              Inspect {label}{ambiguous && ` (${role})`}
-            </button></li>;
-          })}
+          {parts.map(part => (
+            <li key={part.key}><button type="button" ref={keep(part.key)} onClick={() => onCommand(part.command)}>
+              Inspect {part.name}
+            </button></li>
+          ))}
         </ul>
       )}
-      {fittings.size > 0 && (
+      {fittings.length > 0 && (
         <ul aria-label={`Fittings of ${name}`}>
-          {Array.from(fittings.values(), (fitting) => (
-            <li key={fitting.lifetime}>
+          {fittings.map(fitting => (
+            <li key={fitting.key}>
               <button type="button" aria-expanded={fitting.opened} disabled={!fitting.command}
-                ref={keep(fittingKey(fitting.lifetime))}
+                ref={keep(fitting.key)}
                 onClick={() => onCommand(fitting.command)}>
-                {fitting.opened ? "Close" : "Open"} {fitting.name}
+                {fitting.label}
               </button>
               {fitting.opened && (fitting.contents.length ? (
                 <ul aria-label={`Contents of ${fitting.name}`}>
                   {fitting.contents.map((item) => (
                     <li key={item.lifetime}>
                       <button type="button" disabled={!item.command} onClick={() => {
-                        buttons.current.get(fittingKey(fitting.lifetime))?.focus({ preventScroll: true });
+                        buttons.current.get(fitting.key)?.focus({ preventScroll: true });
                         onCommand(item.command);
                       }}>Get {item.name}</button>
                     </li>

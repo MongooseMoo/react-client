@@ -48,6 +48,12 @@ textarea:focus {
   overflow-wrap: anywhere;
 }
 
+.interact-message {
+  max-height: 40vh;
+  overflow: auto;
+  line-height: 1.5;
+}
+
 .command-dialog {
   box-sizing: border-box;
   width: min(92vw, 38rem);

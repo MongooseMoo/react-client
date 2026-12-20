@@ -6,7 +6,7 @@ import {
   matchesEvent,
   parseChord,
 } from "../keystrokeChords";
-import { INTERACT_CHORD, reservedReason } from "../reservedShortcuts";
+import { INTERACT_CHORD, interactKeyHelp, reservedReason } from "../reservedShortcuts";
 import type { KeystrokeOverrides } from "./preferencesStore";
 
 /** One binding as the server sent it, with defaults filled in. */
@@ -67,6 +67,7 @@ interface KeystrokesState {
   layers: KeystrokeLayer[];
   keysMode: boolean;
   interacting: boolean;
+  interactMessage?: string;
   keysHelp: boolean;
   /** A staged command turned keys mode off; sending it turns keys mode back on. */
   resumeOnSend: boolean;
@@ -170,7 +171,7 @@ export function* activeBindings(
     for (const resolved of resolveLayer(layer, overrides).reverse()) {
       const { chord, unavailable } = resolved;
       if (!chord || unavailable || (!keysMode && isTypingChord(chord))) continue;
-      if (keysMode && interacting && chordsEqual(chord, INTERACT_CHORD)) continue;
+      if (keysMode && interacting && (chordsEqual(chord, INTERACT_CHORD) || interactKeyHelp(chord))) continue;
       const id = [...chord.modifiers, chord.key].join("+");
       if (seen.has(id)) continue;
       seen.add(id);

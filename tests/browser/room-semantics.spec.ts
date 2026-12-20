@@ -53,3 +53,102 @@ test('native room semantics survive physical updates without acoustic membership
   await expect(page.locator('#focus')).toBeFocused();
   await expect(page.locator('[aria-live]')).toHaveCount(0);
 });
+
+async function startInteractFixture(page: import('@playwright/test').Page, items: { id: string; name: string; verbs?: string[][] }[]) {
+  await page.routeWebSocket(/.*/, () => {});
+  await page.goto(process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:5173');
+  await page.waitForFunction(() => !!window.mudClient);
+  await page.evaluate(items => {
+    const client = window.mudClient;
+    client.gmcp.handlers.Char.receiveRegisteredMessage('Name', { uuid: 'explorer', name: '#101', fullname: 'Explorer' });
+    client.gmcp.handlers['Char.Items'].handleList({ location: 'inv', items });
+    client.autosay = true;
+    window.sent = [];
+    client.send = (line: string) => window.sent.push(line);
+  }, items);
+}
+
+test('Interact explores a desk, acts on a key and returns to the selected draft', async ({ page }) => {
+  await startInteractFixture(page, [{ id: '#3', name: 'lamp' }]);
+  await page.evaluate(() => {
+    window.mudClient.gmcp.handlers.Room.handleInfo({ num: 1, name: 'Study', area: 'Home', exits: { west: 2 } });
+  });
+  const drawer = (opened: boolean) => page.evaluate(opened => {
+    const box = { shape: 'box', center: [0, 0, 0], size: [1, 1, 1] };
+    window.mudClient.gmcp.handlers.Room.receiveRegisteredMessage('Layout', {
+      num: 1, size: [6, 6, 3], exits: [], things: [{
+        id: '#15', lifetime: 'desk-life', name: 'desk', kind: 'object', fixed: true, mounted: false,
+        shapes: [{ box: [[-0.5, 0.5], [2, 3], [0, 1]] }],
+        form_parts: [
+          { ...box, role: 'top', label: 'writing surface' },
+          { ...box, fitting: { id: '#16', name: 'top drawer', lifetime: 'drawer-life', opened,
+            command: opened ? 'close #16' : 'open #16',
+            contents: opened ? [{ id: '#17', lifetime: 'key-life', name: 'brass key', command: 'get #17 from #16' }] : [],
+          } },
+        ],
+      }],
+    });
+  }, opened);
+  await drawer(false);
+  await page.locator('#room-tab').click();
+  const input = page.getByRole('textbox', { name: 'Command', exact: true });
+  await input.fill('give half');
+  await input.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(2, 6, 'backward'));
+  const press = async (key: string, expected: RegExp) => {
+    await page.keyboard.press(key);
+    await expect(page.locator('.interact-message')).toContainText(expected);
+    const announcements = page.getByRole('log').and(page.locator('[aria-live="assertive"]'));
+    await expect(announcements).toContainText(expected);
+    expect(await announcements.ariaSnapshot()).toMatch(expected);
+    await expect(input).toBeFocused();
+  };
+  await press('Alt+Backquote', /Interact mode on/);
+  await press('d', /desk/);
+  await expect(page.getByRole('option', { name: /^desk/, selected: true })).toBeVisible();
+  await expect(page.locator('.rl-selected[data-id="#15"]')).toHaveCount(1);
+  await press('Space', /north wall/);
+  await press('ArrowRight', /writing surface/);
+  await page.keyboard.press('Enter');
+  await press('Tab', /top drawer, closed/);
+  await page.keyboard.press('Enter');
+  await drawer(true);
+  await expect(page.locator('.interact-message')).toContainText('top drawer, open');
+  await press('ArrowRight', /brass key/);
+  await page.keyboard.press('Enter');
+  await drawer(false);
+  await expect(page.locator('.interact-message')).toContainText('top drawer closed');
+  await page.keyboard.press('Enter');
+  await press('ArrowLeft', /desk/);
+  await page.keyboard.press('Escape');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('give half');
+  expect(await input.evaluate((el: HTMLTextAreaElement) =>
+    [el.selectionStart, el.selectionEnd, el.selectionDirection])).toEqual([2, 6, 'backward']);
+  expect(await page.evaluate(() => window.sent)).toEqual(['look top on #15\r\n', 'open #16\r\n', 'get #17 from #16\r\n']);
+});
+
+test('Interact edits an inventory action separately from the original command', async ({ page }) => {
+  await startInteractFixture(page, [{ id: '#7', name: 'lamp', verbs: [['give', '#7', 'to', '<anything>']] }]);
+  const input = page.locator('#command-input');
+  await input.fill('original draft');
+  await input.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(1, 5, 'backward'));
+  await page.keyboard.press('Alt+Backquote');
+  const edit = async () => {
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('.interact-message')).toContainText('Give lamp to');
+    await page.keyboard.press('Enter');
+    await expect(input).toHaveValue('give #7 to ');
+    await input.pressSequentially('Pat');
+  };
+  await edit();
+  await page.keyboard.press('Escape');
+  await expect(input).toHaveValue('original draft');
+  await edit();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(input).toHaveValue('original draft');
+  await expect(input).toBeFocused();
+  await expect.poll(() => input.evaluate((el: HTMLTextAreaElement) =>
+    [el.selectionStart, el.selectionEnd, el.selectionDirection])).toEqual([1, 5, 'backward']);
+  expect(await page.evaluate(() => window.sent)).toEqual(['give #7 to Pat\r\n']);
+});

@@ -9,7 +9,7 @@ import { useInputStore } from "../stores/inputStore";
 import { useKeystrokesStore } from "../stores/keystrokesStore";
 import { type Completion, type Draft, commandVerb, completions } from "../commandCompletion";
 import CommandDialog, { type CommandTool } from "./CommandDialog";
-import { registerCommandInput } from "../inputFocus";
+import { type InputSelection, registerCommandInput } from "../inputFocus";
 import VoiceCommandButton from "./VoiceCommandButton";
 import { personalStorageKey, usePersonalDataStore } from '../stores/personalDataStore';
 import type MudClient from "../client";
@@ -45,6 +45,7 @@ const commandHistorySchema: LocalStorageSchema<string[]> = {
 const CommandInput = ({ onSend, inputRef, client }: Props) => {
   const commandHistoryRef = useRef(new CommandHistory());
   const text = useInputStore((s) => s.text);
+  const interaction = useKeystrokesStore(s => s.interacting && s.keysMode ? s.interactMessage : undefined);
   const owner = usePersonalDataStore((s) => s.owner);
   const visitor = usePersonalDataStore((s) => s.visitor);
   const historyKey = personalStorageKey('commands', owner);
@@ -52,14 +53,14 @@ const CommandInput = ({ onSend, inputRef, client }: Props) => {
   const [cycle, setCycle] = useState<{ draft: Draft; candidate: Completion; status: string }>();
   const [tool, setTool] = useState<CommandTool>();
   const selection = useRef<Draft>();
-  const restore = useRef<Draft>();
+  const restore = useRef<InputSelection>();
 
   // Apply selection only after the controlled textarea contains the new draft.
   useLayoutEffect(() => {
     const next = restore.current;
     restore.current = undefined;
     if (next && inputRef.current?.value === next.text) {
-      inputRef.current.focus();
+      if (!next.preserveFocus) inputRef.current.focus();
       inputRef.current.setSelectionRange(next.start, next.end, next.direction);
     }
   });
@@ -95,9 +96,7 @@ const CommandInput = ({ onSend, inputRef, client }: Props) => {
   }, [historyKey, visitor, owner]);
 
   // Register input ref with InputStore for focus functionality
-  useEffect(() => {
-    registerCommandInput(inputRef);
-  }, [inputRef]);
+  useEffect(() => registerCommandInput(inputRef, restore), [inputRef]);
 
   // Save history when commands are added
   const saveHistory = useCallback(() => {
@@ -212,7 +211,10 @@ const CommandInput = ({ onSend, inputRef, client }: Props) => {
 
   return (
     <div className="command-input-container">
-      <div role="status" className="command-completion">{cycle?.status}</div>
+      <div role="status" className="command-completion">{!interaction && cycle?.status}</div>
+      {interaction && <div className="command-completion interact-message">
+        <strong>Interact</strong> · {interaction}
+      </div>}
       {tool && <CommandDialog tool={tool} finish={finish} />}
       <textarea
         value={text}

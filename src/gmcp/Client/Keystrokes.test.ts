@@ -566,7 +566,7 @@ describe("GMCPClientKeystrokes", () => {
 
       expect(toggle.defaultPrevented).toBe(true);
       expect(useKeystrokesStore.getState().keysMode).toBe(true);
-      expect(said()).toBe("Interact mode on. lamp, 1 of 4. Tab moves, Ctrl+I interacts, Escape ends.");
+      expect(said()).toBe("Interact mode on. lamp, 1 of 4. Tab moves, Ctrl+I interacts, Escape ends. Question mark for help.");
       const moves = [tab, tab, tab, tab].map((key) => {
         const event = press(element("command-input"), key);
         expect(event.defaultPrevented).toBe(true);
@@ -620,9 +620,184 @@ describe("GMCPClientKeystrokes", () => {
       press(document.body, ctrlI);
 
       expect(client.sendCommand).not.toHaveBeenCalled();
-      expect(said()).toBe("That is no longer here. Tab to choose again.");
+      expect(said()).toContain("Now on chest");
+      expect(useItemsStore.getState().selected?.id).toBe("#8");
       press(document.body, tab);
       expect(said()).toBe("chest, 1 of 3");
+    });
+
+    const key = (key: string) => press(element("command-input"), { key });
+    const desk = (opened: boolean, lifetime = "desk") => useRoomStore.getState().setRoomLayout({
+      num: 1, size: [5, 4, 3], exits: [], things: [{
+        id: "#15", lifetime, name: "desk", kind: "object", fixed: true, mounted: false, shapes: [],
+        relation: { kind: "on", target: "#99", text: "on the platform" },
+        front: { axis: [1, 0, 0], yaw: 0, direction: "east" }, state: { lit: true },
+        form_parts: [
+          { shape: "box", center: [0, 0, 0], size: [1, 1, 1], label: "writing surface", role: "top" },
+          { shape: "box", center: [0, 0, 0], size: [1, 1, 1], fitting: {
+            id: "#16", lifetime: "drawer", name: "top drawer", opened, command: opened ? "close #16" : "open #16",
+            contents: [{ id: "#17", lifetime: "brass", name: "key", command: "get #17 from #16" },
+              { id: "#18", lifetime: "iron", name: "key", command: "get #18 from #16" }],
+          } },
+        ],
+      }],
+    });
+
+    it("finds a layout-only desk, inspects a part and takes the second key without touching the draft", () => {
+      desk(false);
+      const input = element("command-input") as HTMLTextAreaElement;
+      input.focus();
+      input.value = "give half";
+      useInputStore.getState().setText(input.value);
+      input.setSelectionRange(3, 7, "backward");
+      press(input, altBacktick);
+      key("d");
+      expect(useItemsStore.getState().selected?.id).toBe("#15");
+      key(" ");
+      expect(said()).toMatch(/desk.*on the platform.*faces east.*lit/);
+      key("ArrowRight");
+      expect(said()).toContain("writing surface");
+      expect(client.sendCommand).not.toHaveBeenCalled();
+      key("Enter");
+      expect(client.sendCommand).toHaveBeenLastCalledWith("look top on #15");
+      key("Tab");
+      expect(said()).toMatch(/top drawer.*closed/);
+      key("ArrowRight");
+      expect(said()).toContain("closed");
+      key("Enter");
+      expect(client.sendCommand).toHaveBeenLastCalledWith("open #16");
+      desk(true);
+      expect(said()).toMatch(/top drawer.*open/);
+      key("ArrowRight");
+      key("Tab");
+      expect(said()).toMatch(/key.*2 of 2/);
+      key("Enter");
+      expect(client.sendCommand).toHaveBeenLastCalledWith("get #18 from #16");
+      key("ArrowLeft");
+      key("ArrowLeft");
+      expect(said()).toContain("desk");
+      key("Escape");
+      expect(useInputStore.getState().text).toBe("give half");
+      expect(document.activeElement).toBe(input);
+      expect([input.selectionStart, input.selectionEnd, input.selectionDirection]).toEqual([3, 7, "backward"]);
+      expect(client.sendCommand).toHaveBeenCalledTimes(3);
+    });
+
+    it("recovers to the drawer on remote close and refuses stale actions and recycled hosts", () => {
+      desk(true);
+      press(document.body, altBacktick);
+      for (const k of ["d", "ArrowRight", "Tab", "ArrowRight"]) key(k);
+      desk(false);
+      expect(said()).toMatch(/top drawer.*closed/);
+      key("Enter");
+      press(document.body, ctrlI);
+      expect(client.sendCommand).not.toHaveBeenCalled();
+      key("ArrowLeft");
+      desk(true, "new desk");
+      expect(said()).toContain("desk");
+      press(document.body, ctrlI);
+      key("Enter");
+      expect(client.sendCommand).not.toHaveBeenCalled();
+    });
+
+    it("jumps groups, searches repeated names and uses current actions without geometry", () => {
+      useRoomStore.getState().setRoomPlayers([{ name: "mar", fullname: "Marlow" }]);
+      useItemsStore.getState().setLocationItems("room", [
+        { id: "#41", name: "desk", verbs: [["read", "#41"]] },
+        { id: "#42", name: "desk", verbs: [["open", "#42"], ["lock", "#42"]] },
+      ]);
+      press(document.body, altBacktick);
+      key("PageDown");
+      expect(said()).toMatch(/People.*Marlow/);
+      key("PageDown");
+      key("Home");
+      expect(said()).toMatch(/Room objects.*desk.*1 of 2/);
+      key("PageDown");
+      expect(said()).toMatch(/Exits.*north/);
+      key("d");
+      key("d");
+      expect(useItemsStore.getState().selected?.id).toBe("#42");
+      key("ArrowDown");
+      key("ArrowDown");
+      expect(said()).toContain("Lock desk");
+      expect(client.sendCommand).not.toHaveBeenCalled();
+      key("Enter");
+      expect(client.sendCommand).toHaveBeenCalledWith("lock #42");
+    });
+
+    it("ignores repeats and describes keys even when a layer binds navigation and typing", () => {
+      handler.receiveRegisteredMessage("Layer", scrabbleLayer);
+      press(document.body, altBacktick);
+      expect(press(document.body, { key: "Enter", repeat: true }).defaultPrevented).toBe(true);
+      key("p");
+      key("ArrowLeft");
+      press(document.body, { key: "F1", code: "F1", altKey: true, shiftKey: true });
+      key("ArrowRight");
+      expect(said()).toContain("Explore inside");
+      expect(client.sendCommand).not.toHaveBeenCalled();
+    });
+
+    it("keeps the original draft through cancellation and sending of actions that need text", () => {
+      useInputStore.getState().setText("give half");
+      useItemsStore.getState().setLocationItems("inv", [{ id: "#7", name: "lamp", verbs: [["give", "#7", "to", "<anything>"]] }]);
+      press(document.body, altBacktick);
+      key("ArrowDown");
+      key("Enter");
+      expect(useInputStore.getState().text).toBe("give #7 to ");
+      expect(useKeystrokesStore.getState().keysMode).toBe(false);
+      key("Escape");
+      expect(useInputStore.getState().text).toBe("give half");
+      expect(useKeystrokesStore.getState().keysMode).toBe(true);
+      key("ArrowDown");
+      key("Enter");
+      useKeystrokesStore.getState().commandSent("give #7 to Pat");
+      useInputStore.getState().clear();
+      key("Escape");
+      expect(useInputStore.getState().text).toBe("give half");
+      expect(useKeystrokesStore.getState().keysMode).toBe(false);
+      expect(client.sendCommand).not.toHaveBeenCalled();
+    });
+
+    it("cancels a staged action if the item disappears while editing it", () => {
+      useInputStore.getState().setText("original draft");
+      useItemsStore.getState().setLocationItems("inv", [{ id: "#7", name: "lamp", verbs: [["give", "#7", "to", "<anything>"]] }]);
+      press(document.body, altBacktick);
+      key("ArrowDown");
+      key("Enter");
+      useItemsStore.getState().setLocationItems("inv", [{ id: "#71", name: "lamp" }]);
+      expect(said()).toContain("no longer here");
+      expect(useInputStore.getState().text).toBe("original draft");
+      expect(useKeystrokesStore.getState().keysMode).toBe(true);
+      expect(key("Enter").defaultPrevented).toBe(true);
+      expect(client.sendCommand).not.toHaveBeenCalled();
+    });
+
+    it("does not send a different action when the server replaces the chosen verb", () => {
+      press(document.body, altBacktick);
+      key("ArrowDown");
+      useItemsStore.getState().updateItem("inv", { id: "#7", name: "lamp", verbs: [["drop", "#7"]] });
+      expect(said()).toContain("Action unavailable");
+      key("Enter");
+      expect(client.sendCommand).not.toHaveBeenCalled();
+      key("ArrowDown");
+      key("Enter");
+      expect(client.sendCommand).toHaveBeenCalledWith("drop #7");
+    });
+
+    it("uses player names and exit directions without layout or earcons", () => {
+      useRoomStore.getState().setRoomInfo({ num: 1, name: "Hall", area: "", exits: { gate: 2 }, directions: { gate: "west" } });
+      useRoomStore.getState().setRoomPlayers([{ name: "mar", fullname: "Marlow" }]);
+      press(document.body, altBacktick);
+      key("m");
+      key("ArrowDown");
+      key("Enter");
+      key("PageUp");
+      key("PageUp");
+      key(" ");
+      expect(said()).toContain("west");
+      key("ArrowDown");
+      key("Enter");
+      expect(client.sendCommand.mock.calls).toEqual([["look mar"], ["gate"]]);
     });
 
     it("ends with Escape or Alt+backtick, leaving keys mode as it was", () => {
@@ -653,12 +828,12 @@ describe("GMCPClientKeystrokes", () => {
       expect(later).not.toHaveBeenCalled();
     });
 
-    it("says an unbound typing key is not bound", () => {
+    it("reports a name search with no matches", () => {
       press(document.body, altBacktick);
 
       press(element("command-input"), { key: "x", code: "KeyX" });
 
-      expect(said()).toBe("X: not bound");
+      expect(said()).toBe("No match for x.");
     });
 
     it("ends when keys mode does", () => {
@@ -729,7 +904,7 @@ describe("GMCPClientKeystrokes", () => {
     it("starts on the thing already selected", () => {
       useItemsStore.getState().select("#8");
       press(document.body, altBacktick);
-      expect(said()).toBe("Interact mode on. chest, 2 of 4. Tab moves, Ctrl+I interacts, Escape ends.");
+      expect(said()).toBe("Interact mode on. chest, 2 of 4. Tab moves, Ctrl+I interacts, Escape ends. Question mark for help.");
       press(document.body, ctrlI);
       expect(client.sendCommand).toHaveBeenCalledWith("interact #8");
     });
