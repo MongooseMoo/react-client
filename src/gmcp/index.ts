@@ -15,6 +15,7 @@ export { GMCPClientMidi } from "./Client/Midi";
 export { GMCPClientHaptics } from "./Client/Haptics";
 export { GMCPClientSpatial } from "./Client/Spatial";
 export { GMCPClientSpeech } from "./Client/Speech";
+export { GMCPClientVehicle } from "./Client/Vehicle";
 export { GMCPClientWebPush } from "./Client/WebPush";
 export { GMCPClientApps } from "./Client/Apps";
 export { GMCPClientTasks } from "./Client/Tasks";

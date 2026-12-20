@@ -22,6 +22,7 @@ import {
   GMCPClientMidi,
   GMCPClientSpatial,
   GMCPClientSpeech,
+  GMCPClientVehicle,
   GMCPClientWebPush,
   GMCPClientApps,
   GMCPClientTasks,
@@ -164,6 +165,7 @@ export function createConfiguredClient(): MudClient {
   client.gmcp.register(GMCPRedirect);
   const room = client.gmcp.register(GMCPRoom);
   client.gmcp.register(GMCPClientHaptics);
+  client.gmcp.register(GMCPClientVehicle);
   client.gmcp.register(GMCPHelp);
   client.gmcp.register(GMCPObjectProperties);
   client.gmcp.register(GMCPClientApps);
