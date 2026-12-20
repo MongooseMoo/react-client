@@ -32,7 +32,7 @@ const VOLUME = 0.3;
 /** One semitone a degree of pitch, at most 24 either way. */
 export function frequencyFor(pitch: number): number {
   const semitones = Math.max(-24, Math.min(24, Number.isFinite(pitch) ? pitch : 0));
-  return BASE_HZ * Math.pow(2, semitones / 12);
+  return BASE_HZ * 2 ** (semitones / 12);
 }
 
 /** Full left or right at 45 degrees of bank. */
