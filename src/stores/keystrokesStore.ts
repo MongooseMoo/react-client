@@ -6,7 +6,7 @@ import {
   matchesEvent,
   parseChord,
 } from "../keystrokeChords";
-import { reservedReason } from "../reservedShortcuts";
+import { INTERACT_CHORD, reservedReason } from "../reservedShortcuts";
 import type { KeystrokeOverrides } from "./preferencesStore";
 
 /** One binding as the server sent it, with defaults filled in. */
@@ -66,6 +66,8 @@ interface KeystrokesState {
   /** In arrival order; the last one wins a key two layers bind. */
   layers: KeystrokeLayer[];
   keysMode: boolean;
+  interacting: boolean;
+  keysHelp: boolean;
   /** A staged command turned keys mode off; sending it turns keys mode back on. */
   resumeOnSend: boolean;
   /** Adds or replaces a layer; true when its id is new. */
@@ -86,6 +88,8 @@ interface KeystrokesState {
 export const useKeystrokesStore = create<KeystrokesState>((set, get) => ({
   layers: [],
   keysMode: false,
+  interacting: false,
+  keysHelp: false,
   resumeOnSend: false,
   putLayer: (layer) => {
     const others = get().layers.filter((existing) => existing.id !== layer.id);
@@ -106,8 +110,8 @@ export const useKeystrokesStore = create<KeystrokesState>((set, get) => ({
     if (removed) set({ layers: get().layers.filter((layer) => layer !== removed) });
     return removed;
   },
-  clearLayers: () => set({ layers: [], keysMode: false, resumeOnSend: false }),
-  setKeysMode: (keysMode) => set({ keysMode, resumeOnSend: false }),
+  clearLayers: () => set({ layers: [], keysMode: false, resumeOnSend: false, interacting: false, keysHelp: false }),
+  setKeysMode: (keysMode) => set({ keysMode, resumeOnSend: false, interacting: keysMode && get().interacting }),
   pauseKeysMode: () => set({ keysMode: false, resumeOnSend: true }),
   lastCommand: undefined,
   commandSent: (text) => {
@@ -154,7 +158,27 @@ export function resolveLayer(layer: KeystrokeLayer, overrides: KeystrokeOverride
   });
 }
 
-/** The binding a key press fires, if any: the newest layer first, the last binding in a layer first. */
+/** Newest layer and last binding win. Stop as soon as dispatch finds its key. */
+export function* activeBindings(
+  layers: readonly KeystrokeLayer[],
+  overrides: KeystrokeOverrides,
+  keysMode: boolean,
+  interacting = useKeystrokesStore.getState().interacting,
+) {
+  const seen = new Set<string>();
+  for (const layer of [...layers].reverse()) {
+    for (const resolved of resolveLayer(layer, overrides).reverse()) {
+      const { chord, unavailable } = resolved;
+      if (!chord || unavailable || (!keysMode && isTypingChord(chord))) continue;
+      if (keysMode && interacting && chordsEqual(chord, INTERACT_CHORD)) continue;
+      const id = [...chord.modifiers, chord.key].join("+");
+      if (seen.has(id)) continue;
+      seen.add(id);
+      yield { ...resolved, chord, layer };
+    }
+  }
+}
+
 export function findBinding(
   layers: readonly KeystrokeLayer[],
   overrides: KeystrokeOverrides,
@@ -162,17 +186,8 @@ export function findBinding(
   event: KeyboardEvent,
 ): ResolvedBinding | undefined {
   if (event.repeat) return undefined;
-  for (const layer of [...layers].reverse()) {
-    const found = resolveLayer(layer, overrides)
-      .reverse()
-      .find(
-        ({ chord, unavailable }) =>
-          chord !== undefined &&
-          unavailable === undefined &&
-          (keysMode || !isTypingChord(chord)) &&
-          matchesEvent(chord, event),
-      );
-    if (found) return found;
+  for (const found of activeBindings(layers, overrides, keysMode)) {
+    if (matchesEvent(found.chord, event)) return found;
   }
   return undefined;
 }

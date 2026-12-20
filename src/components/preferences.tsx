@@ -4,7 +4,7 @@ import { announce } from "@react-aria/live-announcer";
 import type { AutoreadMode, NavigationKeyScheme } from "../stores/preferencesStore";
 import { usePreferences } from "../stores/preferencesStore";
 import { useVoices } from "../hooks/useVoices";
-import Tabs, { type TabProps } from "./tabs";
+import Tabs, { type TabProps, type TabsRef } from "./tabs";
 import AutoLogDialog, { type AutoLogDialogRef } from "./AutoLogDialog";
 import LogFolderPreferences from "./LogFolderPreferences";
 import ChannelPreferencesTab from "./ChannelPreferences";
@@ -13,6 +13,7 @@ import HeadTrackingControls from './HeadTrackingControls';
 import AppIntegrationPreferences from '../launch/AppIntegrationPreferences';
 import VoiceCommandPreferences from "./VoiceCommandPreferences";
 import { clientSpeechSuspended } from "../clientSpeechSuspension";
+import { useClientActions } from "./clientActions";
 
 const AudioDiagnostics = React.lazy(() => import("./AudioDiagnostics"));
 
@@ -213,12 +214,14 @@ const PreviewButton: React.FC = () => {
 
   // Add a ref to track if component is mounted
   const isMounted = React.useRef(true);
+  const previewing = React.useRef(false);
 
   // Clean up on component unmount
   React.useEffect(() => {
+    isMounted.current = true;
     return () => {
       isMounted.current = false;
-      speechSynthesis.cancel();
+      if (previewing.current) speechSynthesis.cancel();
     };
   }, []);
 
@@ -253,12 +256,14 @@ const PreviewButton: React.FC = () => {
       utterance.volume = speech.volume;
 
       utterance.onend = () => {
+        previewing.current = false;
         if (isMounted.current) {
           setIsPlaying(false);
           announce("Voice preview finished", "polite");
         }
       };
       utterance.onerror = (event) => {
+        previewing.current = false;
         if (isMounted.current) {
           console.error('Speech synthesis error:', event);
           setIsPlaying(false);
@@ -270,6 +275,7 @@ const PreviewButton: React.FC = () => {
       speechSynthesis.cancel();
 
       // Speak the new utterance
+      previewing.current = true;
       speechSynthesis.speak(utterance);
     };
 
@@ -537,9 +543,20 @@ const HapticsTab: React.FC = () => {
   );
 };
 
+function ShortcutHelp() {
+  const actions = useClientActions();
+  return <dl>{actions.filter(action => action.shortcut || action.sidebar).map(action => (
+    <React.Fragment key={`${action.name}-${action.shortcut}`}>
+      <dt>{action.name} — {action.shortcut ?? "No shortcut"}</dt>
+      <dd>{action.description}</dd>
+    </React.Fragment>
+  ))}</dl>;
+}
+
 const KeyboardTab: React.FC = () => {
   const keyboard = usePreferences((state) => state.keyboard);
   const setKeyboard = usePreferences((state) => state.setKeyboard);
+  const [showHelp, setShowHelp] = useState(false);
 
   return (
     <div>
@@ -561,30 +578,12 @@ const KeyboardTab: React.FC = () => {
       <p id="keyboard-nav-help" style={{ color: "var(--color-text-secondary)", fontSize: "0.9em", marginTop: "0.5em" }}>
         Alt+arrow keys always work in addition to the selected scheme.
       </p>
-      <details>
+      <details onToggle={event => setShowHelp(event.currentTarget.open)}>
         <summary>Keyboard shortcuts</summary>
-        <dl>
-          <dt>Command</dt>
-          <dd>Enter sends. Shift+Enter adds a line. Tab cycles through suggested verbs, names, exits and missing arguments. Escape undoes completion. Tab with no match and Shift+Tab move focus. Ctrl+F1 looks up the verb. Escape returns to your draft.</dd>
-          <dt>Command history</dt>
-          <dd>Up and Down recall commands starting with your single-line draft. Ctrl+R searches anywhere in a command. Up or Ctrl+R finds older matches, Down finds newer ones. Enter puts the match in the input for editing. Escape keeps your draft.</dd>
-          <dt>Recent output</dt>
-          <dd>Ctrl+1 through Ctrl+0 reviews the newest ten lines (0 is tenth). Repeat the same shortcut within half a second to copy the line.</dd>
-          <dt>Buffers</dt>
-          <dd>Alt+Left/Right changes buffer; Alt+Up/Down reviews messages. The selected letter scheme works with Alt too. Alt+PageUp/PageDown moves ten messages; Alt+Home/End moves to the first/last message.</dd>
-          <dt>Reviewed message</dt>
-          <dd>Alt+Space repeats; Alt+Enter opens its link or offers a link choice; Alt+Shift+Space copies. Alt+Shift+1 through Alt+Shift+0 selects a numbered buffer. Alt+Shift+T toggles timestamps; Alt+Shift+Delete deletes the current buffer.</dd>
-          <dt>Status</dt>
-          <dd>Alt+H reads your health, Alt+M your power reserves, Alt+V your body reserve and Alt+T your target. When your buffer keys use H or T, those stay buffer keys. The Status section turns the status sounds and warnings on and off.</dd>
-          <dt>Sounds</dt>
-          <dd>Escape pauses client sounds. Use Resume sounds in the toolbar to continue playback. Alt+Shift+O recenters head tracking.</dd>
-          <dt>Server keys</dt>
-          <dd>Alt+Shift+H turns keys mode on and off, so a game's or console's keys work on letters and other typing keys. The Keys section lists every key and lets you change it.</dd>
-          <dt>Voice commands</dt>
-          <dd>Alt+Shift+D listens for one spoken command when voice commands are on in the Speech section; press it again to stop sooner, or Escape to discard.</dd>
-        </dl>
-        <p>Ctrl+Shift+number opens and focuses a sidebar tab: 1 is the first tab shown, 2 the second, and so on. The tabs come in this order, and a tab that is not shown takes no number: Room and Map (once you are in a room), Inventory (once you carry something), Users, Help, Voice chat, Files, MIDI and Haptics (when turned on).</p>
-        <p>Browser access keys: L Save log, C Copy log, E Clear log, P Preferences, U Sidebar. Selected player: G Page, S Say to, K Look, F Follow. The activation modifier depends on your browser and operating system.</p>
+        <p>Browser access keys: the modifier depends on your browser and operating system.</p>
+        <p>Shift+Enter adds a line. Escape undoes completion or leaves history search.
+          Shift+Tab moves focus outside interact mode.</p>
+        {showHelp && <ShortcutHelp />}
       </details>
     </div>
   );
@@ -620,7 +619,7 @@ const AutologgingTab: React.FC = () => {
   );
 };
 
-const Preferences: React.FC<{ media: PreferencesMedia }> = ({ media }) => {
+const Preferences: React.FC<{ media: PreferencesMedia; tabsRef?: React.Ref<TabsRef> }> = ({ media, tabsRef }) => {
   const tabs: TabProps[] = [
     { id: "preferences-general-tab", label: "General", content: <GeneralTab /> },
     { id: "preferences-speech-tab", label: "Speech", content: <SpeechTab /> },
@@ -645,7 +644,7 @@ const Preferences: React.FC<{ media: PreferencesMedia }> = ({ media }) => {
     { id: "preferences-autologging-tab", label: "Logging", content: <AutologgingTab /> },
   ];
 
-  return <Tabs tabs={tabs} ariaLabel="Preferences sections" />;
+  return <Tabs ref={tabsRef} tabs={tabs} ariaLabel="Preferences sections" />;
 };
 
 export default Preferences;

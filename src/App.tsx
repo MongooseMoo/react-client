@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { eventKey } from "./keystrokeChords";
+import { eventKey, matchesEvent } from "./keystrokeChords";
+import { PALETTE_CHORD } from "./reservedShortcuts";
+import CommandPalette from "./components/CommandPalette";
+import { ChannelBuffers } from "./components/clientActions";
 import { useBeforeunload } from "react-beforeunload";
 import "./App.css";
 import { HOLDING_LISTS, type HoldingList } from "./boundNames";
@@ -127,6 +130,7 @@ function App() {
   const browserPaused = !canUseGameConnection();
   const [client, setClient] = useState<MudClient | null>(null);
   const [showSidebar, setShowSidebar] = useState<boolean>(false);
+  const [searching, setSearching] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   /** The tab to show and focus; `elementId` names the element of its panel to focus instead of the first control. */
   const [sidebarFocusRequest, setSidebarFocusRequest] = useState<{ index: number; elementId?: string } | null>(null);
@@ -146,7 +150,7 @@ function App() {
     roomId: null,
     guestCount: 0,
   });
-  const { clearAllBuffers, linkPickerLinks, closeLinkPicker } = useChannelHistory();
+  const { clearAllBuffers, linkPickerLinks, closeLinkPicker, bufferOrder, currentBufferIndex } = useChannelHistory();
   useStatusKeys();
   const outRef = React.useRef<OutputWindow | null>(null);
   const inRef = React.useRef<HTMLTextAreaElement | null>(null);
@@ -154,6 +158,7 @@ function App() {
   const autoLogDialogRef = React.useRef<AutoLogDialogRef | null>(null);
   useEffect(() => {
     if (!browserPaused) return;
+    setSearching(false);
     prefsDialogRef.current?.close();
     autoLogDialogRef.current?.close();
     const frame = requestAnimationFrame(() => {
@@ -214,6 +219,13 @@ function App() {
       }
 
       if (browserPaused) return;
+
+      if (!event.isComposing && matchesEvent(PALETTE_CHORD, event) &&
+          !document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) {
+        event.preventDefault();
+        if (!event.repeat) setSearching(true);
+        return;
+      }
 
       const outputReviewLineNumber = getOutputReviewLineNumber(event);
       if (outputReviewLineNumber !== null) {
@@ -570,6 +582,7 @@ function App() {
               onCopyLog={copyLog}
               onToggleSidebar={() => setShowSidebar(!showSidebar)}
               onOpenPrefs={() => prefsDialogRef.current?.open()}
+              onOpenPalette={() => setSearching(true)}
               onOpenLogs={() => autoLogDialogRef.current?.open()}
               showSidebar={showSidebar}
             />
@@ -619,7 +632,18 @@ function App() {
           <footer style={{ gridArea: "status" }}>
             <Statusbar />
           </footer>
-          <PreferencesDialog ref={prefsDialogRef} media={client.media} />
+          <ChannelBuffers.Provider value={{ bufferOrder, currentBufferIndex }}>
+            <PreferencesDialog ref={prefsDialogRef} media={client.media} searching={searching} />
+            {searching && !browserPaused && <CommandPalette client={client} close={() => setSearching(false)}
+              preferences={target => prefsDialogRef.current?.open(target)}
+              sidebar={id => {
+                const index = sidebarRef.current?.indexOfTab(id) ?? -1;
+                if (index < 0) return;
+                setShowSidebar(true);
+                setSidebarCollapsed(false);
+                setSidebarFocusRequest({ index });
+              }} />}
+          </ChannelBuffers.Provider>
           <AutoLogDialog ref={autoLogDialogRef} />
         </div>
       )}

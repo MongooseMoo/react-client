@@ -68,6 +68,20 @@ describe("KeystrokePreferencesTab", () => {
     expect(within(eject).getByText('Unavailable: Unknown modifier "hyper"')).toBeTruthy();
   });
 
+  it("distinguishes shadowed keys from typing keys and restores the winner when a layer leaves", () => {
+    const store = useKeystrokesStore.getState();
+    store.putLayer(scrabble);
+    store.putLayer({ ...helm, bindings: [{ ...scrabble.bindings[1], label: "Scan", command: "scan" }] });
+    render(<KeystrokePreferencesTab />);
+    const status = screen.getByRole("row", { name: /Ship status/ });
+    expect(status).toHaveTextContent("Unavailable: another action takes this key");
+    expect(screen.getByRole("row", { name: /Scan/ })).toHaveTextContent("Ready");
+    act(() => store.removeLayer(helm.id));
+    expect(status).toHaveTextContent("Ready");
+    act(() => store.setKeysMode(true));
+    expect(screen.getByRole("row", { name: /Place the selected tile/ })).toHaveTextContent("Ready");
+  });
+
   it("says whether keys mode is on", () => {
     render(<KeystrokePreferencesTab />);
     expect(screen.getByText(/Keys mode is off/)).toBeTruthy();

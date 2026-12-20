@@ -1,6 +1,7 @@
 import React, { useCallback, useSyncExternalStore } from 'react';
 import {
   FaCog,
+  FaSearch,
   FaCommentDots,
   FaEraser,
   FaSave,
@@ -26,6 +27,7 @@ export interface ToolbarProps {
   onCopyLog: () => void; // <-- Add onCopyLog prop
   onToggleSidebar: () => void;
   onOpenPrefs: () => void;
+  onOpenPalette?: () => void;
   onOpenLogs?: () => void;
   showSidebar?: boolean;
 }
@@ -37,6 +39,7 @@ const Toolbar = ({
   onCopyLog, // <-- Destructure onCopyLog
   onToggleSidebar,
   onOpenPrefs,
+  onOpenPalette,
   onOpenLogs,
   showSidebar,
 }: ToolbarProps) => {
@@ -99,7 +102,7 @@ const Toolbar = ({
           type="button"
           onClick={onSaveLog}
           accessKey="l"
-          aria-label="Save Log"
+          aria-label="Save Log" data-description="Download the game transcript."
           title="Save Log"
         >
           <FaSave />
@@ -109,7 +112,7 @@ const Toolbar = ({
           type="button"
           onClick={onCopyLog}
           accessKey="C"
-          aria-label="Copy Log"
+          aria-label="Copy Log" data-description="Copy the game transcript to the clipboard."
           title="Copy Log"
         >
           <FaCopy />
@@ -119,14 +122,14 @@ const Toolbar = ({
           type="button"
           onClick={onClearLog}
           accessKey="E"
-          aria-label="Clear Log"
+          aria-label="Clear Log" data-description="Clear the game transcript and channel buffers."
           title="Clear Log"
         >
           <FaEraser />
           <span className="toolbar-label">Clear Log</span>
         </button>
         {onOpenLogs && (
-          <button type="button" onClick={onOpenLogs} aria-label="Autologs" title="Autologs">
+          <button type="button" onClick={onOpenLogs} aria-label="Autologs" data-description="Manage automatically saved logs." title="Autologs">
             <FaHistory />
             <span className="toolbar-label">Autologs</span>
           </button>
@@ -137,11 +140,19 @@ const Toolbar = ({
 
       {/* Preferences group */}
       <div className="toolbar-group">
+        {onOpenPalette && (
+          <button type="button" className="palette-button" onClick={onOpenPalette}
+            aria-label="Command palette" aria-keyshortcuts="Control+Shift+P" title="Command palette (Ctrl+Shift+P)"
+            data-description="Find an action or setting by name.">
+            <FaSearch aria-hidden="true" />
+            <span className="toolbar-label">Command palette</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={onOpenPrefs}
           accessKey="p"
-          aria-label="Preferences"
+          aria-label="Preferences" data-description="Open client settings."
           title="Preferences"
         >
           <FaCog />
@@ -156,6 +167,7 @@ const Toolbar = ({
         <button
           type="button"
           onClick={handlePlaybackToggle}
+          data-description={paused ? 'Continue playing game sounds.' : 'Pause game sounds until you resume.'}
           aria-label={paused ? 'Resume sounds' : 'Pause sounds'}
           title={paused ? 'Resume sounds' : 'Pause sounds (Escape)'}
         >
@@ -166,6 +178,7 @@ const Toolbar = ({
         <button
           type="button"
           onClick={handleMuteToggle}
+          data-description={muted ? 'Make game sounds audible again.' : 'Silence game sounds without stopping playback.'}
           aria-label={muted ? 'Unmute' : 'Mute'}
           title={muted ? 'Unmute' : 'Mute'}
         >
@@ -180,7 +193,7 @@ const Toolbar = ({
             max="100"
             value={volume * 100}
             onChange={handleVolumeChange}
-            aria-label="Volume"
+            aria-label="Volume" data-description="Adjust the overall game volume."
           />
         </label>
       </div>
@@ -196,7 +209,7 @@ const Toolbar = ({
             type="checkbox"
             checked={autosay}
             onChange={handleAutosayChange}
-            aria-label="Toggle autosay"
+            aria-label="Toggle autosay" data-description="Choose whether plain text is spoken in the game."
           />
         </label>
       </div>
@@ -209,6 +222,7 @@ const Toolbar = ({
           type="button"
           className={connected ? 'btn-disconnect' : 'btn-connect'}
           onClick={handleConnectionToggle}
+          data-description={connected ? 'Close your game connection.' : 'Connect to the game server.'}
           aria-label={connected ? 'Disconnect' : 'Connect'}
           title={connected ? 'Disconnect' : 'Connect'}
         >
@@ -223,6 +237,7 @@ const Toolbar = ({
         type="button"
         className="toolbar-sidebar-toggle"
         onClick={onToggleSidebar}
+        data-description="Show or hide the sidebar tabs."
         accessKey="U"
         title={showSidebar ? 'Hide Sidebar (Alt+U)' : 'Show Sidebar (Alt+U)'}
         aria-label={showSidebar ? 'Hide Sidebar' : 'Show Sidebar'}

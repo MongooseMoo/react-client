@@ -18,6 +18,8 @@ interface ReservedShortcut {
 // H: Firefox fires access keys on Alt+Shift (K is the player card's "Look"), and Chrome keeps
 // Alt+Shift with A, I, N and T.
 export const KEYS_MODE_CHORD: Chord = { key: "h", modifiers: ["alt", "shift"] };
+export const PALETTE_CHORD: Chord = { key: "p", modifiers: ["ctrl", "shift"] };
+export const INTERACT_CHORD: Chord = { key: "i", modifiers: ["ctrl"] };
 
 /** Alt+Shift+H, the key marked H on the player's layout. */
 export function isKeysModeToggle(event: KeyboardEvent): boolean {
@@ -69,7 +71,7 @@ export function matchesNavKey(e: KeyboardEvent, navKey: string): boolean {
 }
 
 // Alter Aeon's keys. H and T are also Dvorak right-hand buffer keys; the buffer keys win.
-const STATUS_KEYS: Record<string, StatusReadout> = { h: "health", m: "power", v: "body", t: "target" };
+export const STATUS_KEYS: Record<string, StatusReadout> = { h: "health", m: "power", v: "body", t: "target" };
 
 const STATUS_REASONS: Record<StatusReadout, string> = {
   health: "Alt+H reads your health",
@@ -109,6 +111,7 @@ export const BUFFER_LETTERS = ["i", "j", "k", "l", "w", "a", "s", "d", "c", "h",
 const ACCESS_KEYS = ["l", "c", "e", "p", "u", "g", "s", "k", "f"];
 
 const RESERVED_SHORTCUTS: readonly ReservedShortcut[] = [
+  { keys: [PALETTE_CHORD.key], modifiers: PALETTE_CHORD.modifiers, reason: "Ctrl+Shift+P opens the command palette" },
   {
     keys: [KEYS_MODE_CHORD.key],
     modifiers: KEYS_MODE_CHORD.modifiers,

@@ -236,7 +236,7 @@ const CommandInput = ({ onSend, inputRef, client }: Props) => {
         autoFocus
       />
       <VoiceCommandButton onSend={handleSend} />
-      <button type="button" onClick={handleSend} className="send-button">
+      <button type="button" onClick={handleSend} className="send-button" data-description="Send the current command draft.">
         Send
       </button>
     </div>

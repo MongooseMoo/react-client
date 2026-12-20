@@ -22,7 +22,7 @@ export interface TabsProps {
  * Where focus lands after selecting a tab: its tab button, the panel's first control, the element
  * of the panel with this id (the first control when the panel has no such element), or nowhere.
  */
-export type TabFocusTarget = 'tab' | 'panel' | { elementId: string } | false;
+export type TabFocusTarget = 'tab' | 'panel' | { elementId: string } | HTMLElement | false;
 
 export interface TabsRef {
   /** Select a known destination and optionally move focus to it, including reselection. */
@@ -86,7 +86,8 @@ const Tabs = React.forwardRef<TabsRef, TabsProps>(({ tabs, trailingElement, aria
     }
     const panel = panels.current.get(resolvedId);
     if (focusRequest.target !== 'panel') {
-      const named = document.getElementById(focusRequest.target.elementId);
+      const named = focusRequest.target instanceof HTMLElement
+        ? focusRequest.target : document.getElementById(focusRequest.target.elementId);
       if (named && panel?.contains(named)) {
         named.focus();
         return;

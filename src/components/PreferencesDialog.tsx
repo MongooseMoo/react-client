@@ -2,20 +2,23 @@ import CommitHash from 'virtual:commit-hash';
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import "./PreferencesDialog.css";
 import type { PreferencesMedia } from "./preferences";
+import type { TabsRef } from "./tabs";
 
 const Preferences = lazy(() => import('./preferences'));
 
-function ReadyPreferences({ media, onReady }: { media: PreferencesMedia; onReady: () => void }) {
+function ReadyPreferences({ media, onReady, tabsRef }: { media: PreferencesMedia; onReady: () => void; tabsRef: React.RefObject<TabsRef> }) {
   useEffect(onReady, [onReady]);
-  return <Preferences media={media} />;
+  return <Preferences media={media} tabsRef={tabsRef} />;
 }
 
 export type PreferencesDialogRef = {
-  open: () => void;
+  open: (target?: HTMLElement) => void;
   close: () => void;
 };
 
-const PreferencesDialog = React.forwardRef<PreferencesDialogRef, { media: PreferencesMedia }>(({ media }, ref) => {
+const PreferencesDialog = React.forwardRef<PreferencesDialogRef, { media: PreferencesMedia; searching?: boolean }>(({ media, searching }, ref) => {
+  const tabsRef = useRef<TabsRef>(null);
+  const requested = useRef<HTMLElement>();
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const initialFocusPending = useRef(false);
@@ -24,10 +27,11 @@ const PreferencesDialog = React.forwardRef<PreferencesDialogRef, { media: Prefer
   const markReady = React.useCallback(() => setContentReady(true), []);
 
   React.useImperativeHandle(ref, () => ({
-    open() {
+    open(target) {
+      requested.current = target;
       initialFocusPending.current = true;
       interacted.current = false;
-      setContentReady(false);
+      if (!searching) setContentReady(false);
       setIsOpen(true);
     },
     close() {
@@ -58,6 +62,12 @@ const PreferencesDialog = React.forwardRef<PreferencesDialogRef, { media: Prefer
     if (isOpen && contentReady && initialFocusPending.current) {
       initialFocusPending.current = false;
       if (!interacted.current) {
+        const target = requested.current;
+        if (target && dialogRef.current?.contains(target)) {
+          const panel = target.closest('[role="tabpanel"]');
+          const id = panel?.getAttribute('aria-labelledby') ?? target.id;
+          if (id && tabsRef.current?.selectTab(id, panel ? target : 'tab')) return;
+        }
         dialogRef.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();
       }
     }
@@ -100,7 +110,7 @@ const PreferencesDialog = React.forwardRef<PreferencesDialogRef, { media: Prefer
         backgroundColor: "black"
       }
       }  >Preferences</h2>
-      {isOpen && <Suspense fallback={<p role="status">Loading preferences…</p>}><ReadyPreferences media={media} onReady={markReady} /></Suspense>}
+      {(isOpen || searching) && <Suspense fallback={<p role="status">Loading preferences…</p>}><ReadyPreferences media={media} onReady={markReady} tabsRef={tabsRef} /></Suspense>}
       <button type="button" onClick={() => setIsOpen(false)}>Close</button>
       <br />
       <span id="commit-hash">

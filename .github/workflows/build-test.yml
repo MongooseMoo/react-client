@@ -68,7 +68,7 @@ jobs:
             fi
             sleep 1
           done
-          node node_modules/@playwright/test/cli.js test tests/browser/editor-ownership.spec.ts tests/browser/room-semantics.spec.ts tests/browser/room-exposure.spec.ts --workers=1 --reporter=line
+          node node_modules/@playwright/test/cli.js test tests/browser/editor-ownership.spec.ts tests/browser/room-semantics.spec.ts tests/browser/room-exposure.spec.ts tests/browser/command-palette.spec.ts --workers=1 --reporter=line
 
           # The lighting test uses its own browser and can bake while the session checks run.
           node node_modules/@playwright/test/cli.js test tests/browser/room-bounce-level.spec.ts --workers=1 --reporter=line --output "$RUNNER_TEMP/room-bounce-test-results" &
