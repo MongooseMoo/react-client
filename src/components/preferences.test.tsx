@@ -123,12 +123,13 @@ it('retains the valid timeout through an invalid edit and accepts a replacement 
   expect(usePreferences.getState().haptics.autoStopTimeout).toBe(30);
 });
 
-it('has a Keys section and lists Alt+Shift+H with the keyboard shortcuts', () => {
+it('has a Keys section and lists Alt+Shift+H with the keyboard shortcuts', async () => {
   render(<Preferences media={media} />);
   fireEvent.click(screen.getByRole('tab', { name: 'Keys' }));
   expect(screen.getByText(/No keys yet/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'Keyboard' }));
-  expect(screen.getByText(/Alt\+Shift\+H turns keys mode on and off/)).toBeInTheDocument();
+  fireEvent.click(screen.getByText('Keyboard shortcuts'));
+  expect(await screen.findByText('Keys mode — Alt+Shift+H')).toBeInTheDocument();
 });
 
 it('has a Status section that turns each status cue on and off and sets its volume', () => {
@@ -152,11 +153,16 @@ it('has a Status section that turns each status cue on and off and sets its volu
   }
 });
 
-it('lists the status keys with the keyboard shortcuts, and no access key for Mute or Volume', () => {
+it('lists current status and navigation shortcuts, and no access key for Mute or Volume', async () => {
   render(<Preferences media={media} />);
   fireEvent.click(screen.getByRole('tab', { name: 'Keyboard' }));
   const keyboard = within(screen.getByRole('tabpanel'));
-  expect(keyboard.getByText(/Alt\+M your power reserves, Alt\+V your body reserve/)).toBeInTheDocument();
+  fireEvent.click(keyboard.getByText('Keyboard shortcuts'));
+  expect(await keyboard.findByText(/Read power — Alt\+M/)).toBeInTheDocument();
+  expect(keyboard.getByText(/Read body — Alt\+V/)).toBeInTheDocument();
+  fireEvent.change(keyboard.getByRole('combobox'), { target: { value: 'dvorak-rh' } });
+  expect(keyboard.queryByText(/Read health — Alt\+H/)).toBeNull();
+  expect(keyboard.getByText('Previous buffer — Alt+Left Arrow or Alt+H')).toBeInTheDocument();
   expect(keyboard.getByText(/Browser access keys:/).textContent).not.toMatch(/Mute|Volume/);
 });
 

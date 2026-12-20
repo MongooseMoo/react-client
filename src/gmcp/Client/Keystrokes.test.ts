@@ -502,7 +502,7 @@ describe("GMCPClientKeystrokes", () => {
         "Key help on. Press a key to hear what it does. Escape ends key help.", "assertive", 2000);
 
       const bound = press(element("command-input"), { key: "p", code: "KeyP" });
-      expect(mockAnnounce).toHaveBeenLastCalledWith("P: Place the selected tile", "assertive", 2000);
+      expect(mockAnnounce).toHaveBeenLastCalledWith("P: Place the selected tile (keys mode only)", "assertive", 2000);
       press(element("command-input"), { key: "x", code: "KeyX" });
       expect(mockAnnounce).toHaveBeenLastCalledWith("X: not bound", "assertive", 2000);
       press(element("command-input"), altShiftH);

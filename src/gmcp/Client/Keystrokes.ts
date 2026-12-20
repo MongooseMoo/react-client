@@ -15,14 +15,13 @@ import {
     useKeystrokesStore,
 } from "../../stores/keystrokesStore";
 import { usePreferences } from "../../stores/preferencesStore";
-import { chordFromEvent, chordsEqual, formatChord, matchesEvent, parseChord, type Chord } from "../../keystrokeChords";
-import { isInteractModeToggle, isKeysHelpToggle, isKeysModeToggle, reservedReason } from "../../reservedShortcuts";
+import { chordFromEvent, chordsEqual, formatChord, matchesEvent, parseChord } from "../../keystrokeChords";
+import { INTERACT_CHORD, isInteractModeToggle, isKeysHelpToggle, isKeysModeToggle, reservedReason } from "../../reservedShortcuts";
 import { useItemsStore } from "../../stores/itemsStore";
 import { useRoomStore } from "../../stores/roomStore";
 import { gmcpJsonMessage } from "../messages";
 import { startGamepadInput } from "../../gamepad/GamepadInput";
 
-const INTERACT_CHORD: Chord = { key: "i", modifiers: ["ctrl"] };
 
 /** A binding as it arrives on the wire: a key, or in a Layer a pad button instead. */
 interface WireBinding {
@@ -180,8 +179,10 @@ const NOTHING_TO_INTERACT_WITH = "Nothing here to interact with";
 
 export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
     private readonly boundKeyDownHandler = (event: KeyboardEvent) => this.handleKeydown(event);
-    private keysHelp = false;
-    private interacting = false;
+    private get keysHelp() { return useKeystrokesStore.getState().keysHelp; }
+    private set keysHelp(keysHelp: boolean) { useKeystrokesStore.setState({ keysHelp }); }
+    private get interacting() { return useKeystrokesStore.getState().interacting; }
+    private set interacting(interacting: boolean) { useKeystrokesStore.setState({ interacting }); }
     /** The exit interact mode last landed on; a thing it is on is the items store's one selection. */
     private interactExit: string | null = null;
     private keysModeBeforeInteract = false;
@@ -219,7 +220,7 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
     }
 
     /** A pad button was pressed: in key help it says its label; otherwise it sends or stages its command as a key does. */
-    private firePad(binding: PadBinding): void {
+    public firePad(binding: PadBinding): void {
         const label = binding.label ?? binding.command;
         if (this.keysHelp) {
             say(`${binding.pad} button: ${label}`);
@@ -279,10 +280,7 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
             return;
         }
 
-        const { layers, keysMode, resumeOnSend } = useKeystrokesStore.getState();
-        // Interact mode lives inside keys mode and ends with it, however keys mode ended. A pause
-        // for typing (resumeOnSend) keeps the current thing for when keys mode comes back.
-        if (!keysMode && !resumeOnSend) this.interacting = false;
+        const { layers, keysMode } = useKeystrokesStore.getState();
         if (keysMode && this.interactKey !== null && this.handleInteractKey(event)) {
             consume(event);
             return;
@@ -297,13 +295,17 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
             if (chord) say(`${formatChord(chord)}: not bound`);
             return;
         }
-        const command = this.parseCommand(found.binding.command, useInputStore.getState().text);
-        if (found.binding.autosend) {
+        this.runBinding(found.binding);
+    }
+
+    public runBinding(binding: KeystrokeBinding): void {
+        const command = this.parseCommand(binding.command, useInputStore.getState().text);
+        if (binding.autosend) {
             this.client.sendCommand(command);
             return;
         }
         useInputStore.getState().setText(command);
-        if (keysMode) {
+        if (useKeystrokesStore.getState().keysMode) {
             // The player types the rest; sending it turns keys mode back on.
             useKeystrokesStore.getState().pauseKeysMode();
             say("Keys mode off");
@@ -320,14 +322,27 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
             say("Key help off");
             return;
         }
-        const { layers } = useKeystrokesStore.getState();
-        const found = findBinding(layers, usePreferences.getState().keystrokes, true, event);
+        const { layers, keysMode, interacting } = useKeystrokesStore.getState();
+        if (keysMode && interacting && matchesEvent(INTERACT_CHORD, event)) {
+            say("Ctrl+I interacts with the selected thing");
+            return;
+        }
+        const found = findBinding(layers, usePreferences.getState().keystrokes, keysMode, event);
         const keyName = formatChord(found?.chord ?? chord);
         if (found) {
             say(`${keyName}: ${bindingLabel(found.binding)}`);
             return;
         }
-        say(reservedReason(chord) ?? `${keyName}: not bound`);
+        const inactive = !keysMode && findBinding(layers, usePreferences.getState().keystrokes, true, event);
+        if (inactive) {
+            say(`${keyName}: ${bindingLabel(inactive.binding)} (keys mode only)`);
+            return;
+        }
+        const tab = Array.from(document.querySelectorAll<HTMLElement>('.sidebar [role="tab"]'))
+            .find(button => button.getAttribute("aria-keyshortcuts")?.replace("Control", "Ctrl") === keyName);
+        if (tab) say(`${keyName}: Open ${tab.textContent}`);
+        else if (/^Ctrl\+Shift\+\d$/.test(keyName)) say(`${keyName}: not bound`);
+        else say(reservedReason(chord) ?? `${keyName}: not bound`);
     }
 
     /** Tab and Shift+Tab move between things, Ctrl+I interacts, Escape ends. Whether the key was one of these. */
