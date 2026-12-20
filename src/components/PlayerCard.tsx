@@ -1,6 +1,7 @@
 import React from 'react';
 import type { RoomPlayer } from '../gmcp/Room';
 import { setInputTextAndFocus } from '../inputFocus';
+import { playerActions } from '../itemActions';
 import './PlayerCard.css';
 import { useFocusRecovery } from '../hooks/useFocusRecovery';
 import { appearanceLabel } from '../avatar/figure';
@@ -30,14 +31,15 @@ const PlayerCard: React.FC<PlayerCardProps> = ({
   const cardRef = React.useRef<HTMLDivElement>(null);
   const label = appearanceLabel(appearance);
   useFocusRecovery(cardRef, focusReturnId, focusFallbackId);
+  const actions = playerActions(player);
   const handlePageClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setInputTextAndFocus(`page ${player.name} `);
+    setInputTextAndFocus(actions.page.command);
   };
 
   const handleSayToClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setInputTextAndFocus(`-${player.name} `);
+    setInputTextAndFocus(actions.say.command);
   };
 
   const handleLookClick = (e: React.MouseEvent) => {

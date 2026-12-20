@@ -21,6 +21,28 @@ export const KEYS_MODE_CHORD: Chord = { key: "h", modifiers: ["alt", "shift"] };
 export const PALETTE_CHORD: Chord = { key: "p", modifiers: ["ctrl", "shift"] };
 export const INTERACT_CHORD: Chord = { key: "i", modifiers: ["ctrl"] };
 
+export const interactKeys = [
+  ["PageDown", "Next group", "Jump to the next group with items."],
+  ["PageUp", "Previous group", "Jump to the previous group with items."],
+  ["Home", "Group and position", "Read the group, name and position."],
+  [" ", "Describe selection", "Read placement, state and available actions."],
+  ["ArrowRight", "Explore inside", "Browse parts, fittings or visible contents."],
+  ["ArrowLeft", "Back to parent", "Return to the containing object."],
+  ["ArrowDown", "Next action", "Hear the next action without running it."],
+  ["ArrowUp", "Previous action", "Hear the previous action without running it."],
+  ["Enter", "Use action", "Run the chosen action or use a part, drawer or visible item."],
+  ["?", "Interact help", "Hear how to explore by keyboard."],
+] as const;
+
+export function interactKeyHelp(chord: Chord): string | undefined {
+  if (chord.key === "tab" && chord.modifiers.every(mod => mod === "shift")) return chord.modifiers.length ? "Previous thing" : "Next thing";
+  if (chord.modifiers.some(mod => mod !== "shift")) return;
+  if (chord.key.length === 1 && chord.key !== " " && chord.key !== "?") return "Find by name";
+  if (chord.modifiers.length && chord.key !== "?") return;
+  if (chord.key === "escape") return "End interact mode";
+  return interactKeys.find(([key]) => key.toLowerCase() === chord.key)?.[1];
+}
+
 /** Alt+Shift+H, the key marked H on the player's layout. */
 export function isKeysModeToggle(event: KeyboardEvent): boolean {
   return matchesEvent(KEYS_MODE_CHORD, event);

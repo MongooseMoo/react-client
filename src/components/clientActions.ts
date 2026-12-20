@@ -2,7 +2,7 @@ import { createContext, useContext, useLayoutEffect, useReducer } from 'react';
 import type MudClient from '../client';
 import { type Chord, formatChord } from '../keystrokeChords';
 import {
-  HEAD_RECENTER_CHORD, INTERACT_CHORD, INTERACT_MODE_CHORD, KEYS_HELP_CHORD,
+  HEAD_RECENTER_CHORD, INTERACT_CHORD, INTERACT_MODE_CHORD, interactKeys, KEYS_HELP_CHORD,
   KEYS_MODE_CHORD, navigationKeyMaps, STATUS_KEYS,
 } from '../reservedShortcuts';
 import { activeBindings, bindingLabel, findPadBinding, useKeystrokesStore } from '../stores/keystrokesStore';
@@ -118,7 +118,7 @@ export function useClientActions(targets?: ActionTargets): ClientAction[] {
     let keys = shortcut(control);
     if (choice) keys = control.querySelector('.menu-prompt-key')?.textContent ?? undefined;
     if (control.matches('.menu-prompt-cancel')) keys = 'Escape';
-    if (control.matches('.send-button')) keys = 'Enter';
+    if (control.matches('.send-button') && !interact) keys = 'Enter';
     if (name === 'Pause sounds' && !interact && command) keys = 'Escape';
     if (keysHelp && !control.matches('.palette-button')) keys = control.accessKey ? keys : undefined;
     actions.push({ name, shortcut: keys,
@@ -154,9 +154,10 @@ export function useClientActions(targets?: ActionTargets): ClientAction[] {
   if (keysHelp) return actions;
 
   mode('Keys mode', 'Turn game bindings on typing keys on or off.', KEYS_MODE_CHORD, 'KeyH');
-  mode('Interact mode', 'Move between things and exits and open their menus.', INTERACT_MODE_CHORD, 'Backquote');
+  mode('Interact mode', 'Type a name to find a possession, person, room object or exit. Press ? for help.', INTERACT_MODE_CHORD, 'Backquote');
   if (tracking) mode('Recenter head tracking', 'Make the current direction straight ahead.', HEAD_RECENTER_CHORD, 'KeyO');
   if (interact) {
+    for (const [key, name, description] of interactKeys) keyboard(name, description, key, {});
     keyboard('Next thing', 'Select the next thing or exit.', 'Tab', {});
     keyboard('Previous thing', 'Select the previous thing or exit.', 'Tab', { shiftKey: true });
     keyboard('Interact', 'Open the selected thing’s menu.', INTERACT_CHORD.key, { ctrlKey: true });
@@ -167,14 +168,16 @@ export function useClientActions(targets?: ActionTargets): ClientAction[] {
     actions.push({ name: 'Command input', description: 'Return to your draft.', run: () => command.focus() });
     keyboard('Command history', 'Search previous commands. Escape keeps your draft.', 'r', { ctrlKey: true });
     keyboard('Verb help', 'Look up the command at the cursor.', 'F1', { ctrlKey: true });
-    keyboard('Older command', 'Recall an older match for a single-line draft.', 'ArrowUp', {});
-    keyboard('Newer command', 'Recall a newer match for a single-line draft.', 'ArrowDown', {});
+    if (!interact) {
+      keyboard('Older command', 'Recall an older match for a single-line draft.', 'ArrowUp', {});
+      keyboard('Newer command', 'Recall a newer match for a single-line draft.', 'ArrowDown', {});
+    }
     if (!interact) keyboard('Complete command', 'Suggest a verb, name, exit or missing argument.', 'Tab', {});
   }
   if (output) {
     actions.push({ name: 'Game output', description: 'Focus the transcript to review lines.', run: () => output.focus() });
     for (const [key, line] of [['Home', 'first'], ['End', 'last'], ['ArrowUp', 'previous'], ['ArrowDown', 'next']]) {
-      keyboard(`Read ${line} output line`, 'Review a line with focus in game output.', key, {}, output);
+      if (!interact || key === 'End') keyboard(`Read ${line} output line`, 'Review a line with focus in game output.', key, {}, output);
     }
   }
   actions.push({ name: 'Stop speech', description: 'Cancel the current spoken message.', shortcut: 'Ctrl',

@@ -1,5 +1,6 @@
 import type MudClient from "./client";
 import type { Item } from "./gmcp/Char/Items";
+import type { RoomPlayer } from "./gmcp/Room";
 import { setInputTextAndFocus } from "./inputFocus";
 
 /** Stands in a verb's syntax where the player supplies the text. */
@@ -70,6 +71,19 @@ export function itemActions(item: Item): ItemAction[] {
     }
   }
   return [...actions.values()];
+}
+
+export function playerActions({ name, fullname }: RoomPlayer) {
+  const action = (verb: string, label: string, command: string): ItemAction => ({
+    verb, label, description: `${label} ${fullname}`, command,
+    caret: command.endsWith(" ") ? command.length : undefined,
+  });
+  return {
+    look: action("look", "Look at", `look ${name}`),
+    follow: action("follow", "Follow", `follow ${name}`),
+    page: action("page", "Page", `page ${name} `),
+    say: action("say", "Say to", `-${name} `),
+  };
 }
 
 /** Send a complete command; put an incomplete one in the input for the player to finish. */

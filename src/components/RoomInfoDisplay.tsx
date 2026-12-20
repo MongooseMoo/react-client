@@ -4,7 +4,7 @@ import type MudClient from "../client";
 import type { RoomPlayer } from "../gmcp/Room";
 import { useRoomStore } from "../stores/roomStore";
 import type { Item } from "../gmcp/Char/Items";
-import { type ItemAction, performItemAction } from "../itemActions";
+import { type ItemAction, performItemAction, playerActions } from "../itemActions";
 import { useItemsStore } from "../stores/itemsStore";
 import { useSpatialStore } from "../stores/spatialStore";
 import { stripMudAnsiTags } from "../stripMudAnsiTags";
@@ -17,7 +17,8 @@ import AccessibleList from "./AccessibleList";
 import ItemCard from "./ItemCard";
 import PlayerCard from "./PlayerCard";
 import RoomLayoutView from "./RoomLayoutView";
-import RoomThingControls, { fittingKey, inspectKey } from "./RoomThingControls";
+import RoomThingControls from "./RoomThingControls";
+import { fittingKey, inspectKey } from "../map/roomControls";
 import "./RoomInfoDisplay.css";
 
 interface RoomInfoDisplayProps {
@@ -82,11 +83,11 @@ const RoomInfoDisplay: React.FC<RoomInfoDisplayProps> = ({ client }) => {
   }, [client]);
 
   const handleLookAtPlayer = useCallback((player: RoomPlayer) => {
-    client.sendCommand(`look ${player.name}`);
+    client.sendCommand(playerActions(player).look.command);
   }, [client]);
 
   const handleFollowPlayer = useCallback((player: RoomPlayer) => {
-    client.sendCommand(`follow ${player.name}`);
+    client.sendCommand(playerActions(player).follow.command);
   }, [client]);
 
   // A spatial pick moves focus to the real control. Only activating that control sends a command.

@@ -147,36 +147,45 @@ bindings fire only in **keys mode**. Every other binding fires whenever focus al
 ## Interact mode
 
 **Alt+backtick** (the key left of 1, matched by physical key) turns interact mode on and off. It belongs
-to the client and no layer can bind it. Interact mode is keys mode with a current thing: what the
-player carries (`Char.Items` `inv`), who and what is in the room (`room`), then the room's exits
-(`Room.Info` `exits`). An item whose `verbs` is an empty list is left out.
+to the client and no layer can bind it. Start in the command input or output. The current selection
+appears above the command input and is announced. Press **?** for the keyboard guide.
 
-The thing interact mode is on is the client's one selection (`docs/room-layout.md`, "The Room tab"):
-landing on a thing selects it, so it is the selected row in the Room tab's or Inventory tab's list
-and the outlined thing in the room picture; landing on an exit selects nothing. A thing selected
-there while interact mode is on (a row, a click in the picture) becomes the thing Ctrl+I acts on
-and Tab moves on from. Ending interact mode leaves the selection as it is. Focus does not move.
+- **Tab** and **Shift+Tab** cycle through possessions, room entries and exits. Items keep their server
+  order. People and objects known only to the Room tab are included. An item explicitly sent with no
+  verbs stays out of the cycle unless it also has a layout or person entry.
+- **Page Down** and **Page Up** jump between nonempty groups in this order — possessions, people,
+  room objects, exits. **Home** reads the group and position, or the parent and position inside it.
+- Type the start of a name to jump to it at this level. Repeat the first letter to cycle through
+  matches. **Space** describes the selection using the information available, even without sound.
+- **Right Arrow** enters a thing's parts and fittings or an open drawer's visible contents.
+  **Tab** and **Shift+Tab** now cycle at that level. **Left Arrow** returns to the parent.
+- **Up Arrow** and **Down Arrow** choose an action without sending it. **Enter** uses the chosen
+  action. On a part, drawer or visible item, Enter directly inspects, opens or closes, or gets it.
+  At the top level, Enter with no action chosen reads the first action. If the action needs more
+  text, edit it in the input, then press Enter to send or Escape to cancel the edit.
 
-- Turning it on says "Interact mode on. lamp, 1 of 4. Tab moves, Ctrl+I interacts, Escape ends." With
-  nothing around it says "Nothing here to interact with" and stays off. It starts on the thing already
-  selected when that is one of its things ("chest, 2 of 4"), otherwise on the first.
-- **Tab** and **Shift+Tab** move to the next and previous thing and say "chest, 2 of 4". An exit is
-  said as "north exit".
+For example, type **d** for desk. Press Space to hear where it is, then Right Arrow and Tab to find
+the drawer. Press Enter to open it. Once it opens, press Right Arrow, type **k** for key, then Enter
+to take it. Left Arrow returns to the drawer, and another Left Arrow returns to the desk.
+
+The Room or Inventory row, the outline in the picture and Interact share the same selection.
+The host stays selected while exploring its parts. Selecting a different row or object changes
+the target. An exit clears the object selection. If the selection vanishes, Interact announces
+the change and returns to a surviving parent or another target. Use Space to check it or navigate
+again before acting. Nothing is sent by browsing.
+
 - Landing on a thing (turning interact mode on, Tab, Shift+Tab) plays its **earcon**: the item's
   `earcon` in `Char.Items`, or the exit's entry in `Room.Info`'s `earcons` (same keys as `exits`).
   Each is a `Client.Media.Play` payload placed at the thing (an exit at its doorway), played like a
   Play under the one key `earcon`, so the next earcon replaces the last. A thing with no earcon plays
   nothing. In the MOO, an object's sound is its `earcon_snd` (default on #1; exits have their own
   default on `$exitwaif`).
-- **Ctrl+I** sends `interact #7` for an item, or `interact north` for an exit. The server answers with
-  its menu (`world.mongoose.menu`), the same one typing that command brings up. If the thing has gone,
-  the client says "That is no longer here. Tab to choose again."
-- **Escape** or Alt+backtick ends it and says "Interact mode off". That Escape goes no further, so it
-  does not also pause the client's sounds. Keys mode goes off too, unless it
-  was on before interact mode started. Anything else that ends keys mode ends interact mode, except
-  the pause below.
-- While interact mode is on, Tab, Shift+Tab, Ctrl+I and Escape do only this, even when a layer binds
-  them. Every other key works as in keys mode. To type, end interact mode.
+- **Ctrl+I** opens the server menu with `interact #7` for an item or `interact north` for an exit.
+  Inside an object it uses the part, fitting or content action.
+- **Escape** or Alt+backtick ends Interact without pausing sounds. The selection remains. The
+  previous draft, text selection, focus and keys mode return. When there is nothing to explore,
+  the shortcut says so and leaves keys mode alone.
+- Interact takes precedence over bindings on its keys. Other shortcuts still work.
 - A menu choice whose label has `<anything>` in it (such as "give lamp to <anything>") is followed by
   the server asking for that text. Choosing one while keys mode is on pauses keys mode and says
   "Keys mode off", so the player can type the text. Sending it turns keys mode back on, and interact

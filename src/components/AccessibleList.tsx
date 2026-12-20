@@ -1,6 +1,7 @@
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import { useFocusRecovery } from '../hooks/useFocusRecovery';
 import './AccessibleList.css';
+import { typeaheadIndex } from '../typeahead';
 
 interface AccessibleListItem {
   id: string;
@@ -100,18 +101,7 @@ const AccessibleList = <T extends AccessibleListItem>({
         return;
       default: {
         if (event.key.length !== 1 || event.key === ' ') return;
-        const now = Date.now();
-        const prior = now - typeahead.current.time < 700 ? typeahead.current.text : '';
-        const text = prior + event.key.toLowerCase();
-        const repeated = [...text].every((character) => character === text[0]);
-        const query = repeated ? text[0] : text;
-        const start = prior && !repeated ? Math.max(selectedIndex, 0) : (selectedIndex + 1) % items.length;
-        typeahead.current = { text: repeated ? query : text, time: now };
-        next = -1;
-        for (let offset = 0; offset < items.length; offset++) {
-          const index = (start + offset) % items.length;
-          if (getItemTextValue(items[index]).toLowerCase().startsWith(query)) { next = index; break; }
-        }
+        next = typeaheadIndex(typeahead.current, event.key, items, selectedIndex, getItemTextValue);
         if (next < 0) return;
         event.preventDefault();
         select(next);

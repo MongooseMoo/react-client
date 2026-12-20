@@ -33,6 +33,16 @@ describe("itemsStore selection", () => {
     expect(useItemsStore.getState().selected).toBeNull();
   });
 
+  it("learns the lifetime of an item selected before its layout and rejects a recycled id", () => {
+    useRoomStore.getState().setRoomInfo(info(1));
+    useItemsStore.getState().setLocationItems("room", [{ id: "#7", name: "desk" }]);
+    useItemsStore.getState().select("#7");
+    useRoomStore.getState().setRoomLayout(layout(1, [{ id: "#7", lifetime: "original" }]));
+    expect(useItemsStore.getState().selected?.lifetime).toBe("original");
+    useRoomStore.getState().setRoomLayout(layout(1, [{ id: "#7", lifetime: "replacement" }]));
+    expect(useItemsStore.getState().selected).toBeNull();
+  });
+
   it("clears when the selected thing leaves its list", () => {
     useItemsStore.getState().setLocationItems("room", [{ id: "#7", name: "radio" }, { id: "#8", name: "note" }]);
     useItemsStore.getState().select("#7");

@@ -45,6 +45,7 @@ const commandHistorySchema: LocalStorageSchema<string[]> = {
 const CommandInput = ({ onSend, inputRef, client }: Props) => {
   const commandHistoryRef = useRef(new CommandHistory());
   const text = useInputStore((s) => s.text);
+  const interaction = useKeystrokesStore(s => s.interacting && s.keysMode ? s.interactMessage : undefined);
   const owner = usePersonalDataStore((s) => s.owner);
   const visitor = usePersonalDataStore((s) => s.visitor);
   const historyKey = personalStorageKey('commands', owner);
@@ -212,7 +213,10 @@ const CommandInput = ({ onSend, inputRef, client }: Props) => {
 
   return (
     <div className="command-input-container">
-      <div role="status" className="command-completion">{cycle?.status}</div>
+      <div role="status" className="command-completion">{!interaction && cycle?.status}</div>
+      {interaction && <div className="command-completion interact-message">
+        <strong>Interact</strong> · {interaction}
+      </div>}
       {tool && <CommandDialog tool={tool} finish={finish} />}
       <textarea
         value={text}

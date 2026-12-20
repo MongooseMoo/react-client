@@ -106,6 +106,10 @@ useRoomStore.subscribe((room, before) => {
   if (!selected) return;
   const moved = room.roomInfo?.num !== before.roomInfo?.num && !carried(itemsByLocation, selected.id);
   if (moved || !here(selected, itemsByLocation, room)) useItemsStore.setState({ selected: null });
+  else if (selected.lifetime === undefined && room.roomLayout !== before.roomLayout) {
+    // An item may be selected before its first layout arrives. Remember its incarnation from then on.
+    useItemsStore.getState().select(selected.id);
+  }
 });
 
 function itemWithLocation(location: ItemLocation, item: Item): Item {

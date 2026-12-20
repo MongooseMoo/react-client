@@ -16,9 +16,8 @@ import {
 } from "../../stores/keystrokesStore";
 import { usePreferences } from "../../stores/preferencesStore";
 import { chordFromEvent, chordsEqual, formatChord, matchesEvent, parseChord } from "../../keystrokeChords";
-import { INTERACT_CHORD, isInteractModeToggle, isKeysHelpToggle, isKeysModeToggle, reservedReason } from "../../reservedShortcuts";
-import { useItemsStore } from "../../stores/itemsStore";
-import { useRoomStore } from "../../stores/roomStore";
+import { INTERACT_CHORD, interactKeyHelp, isInteractModeToggle, isKeysHelpToggle, isKeysModeToggle, reservedReason } from "../../reservedShortcuts";
+import { Interact } from "../../Interact";
 import { gmcpJsonMessage } from "../messages";
 import { startGamepadInput } from "../../gamepad/GamepadInput";
 
@@ -144,48 +143,13 @@ function consume(event: KeyboardEvent): void {
 
 const NOTHING_NEEDS_KEYS_MODE = "No keys here need keys mode";
 
-/** Something interact mode can land on, and the command that brings up its menu. */
-interface InteractTarget {
-    key: string;
-    name: string;
-    command: string;
-    /** A thing (its key is its id, the shared selection's) rather than an exit. */
-    thing: boolean;
-    /** The sound to play on landing here, as the server sent it (Char.Items earcon, Room.Info earcons). */
-    earcon?: unknown;
-}
-
-/**
- * What the player carries, who and what is in the room, then the room's exits: the same things
- * the MOO's bare `interact` offers. An item the server says has no verbs is left out.
- */
-function interactTargets(): InteractTarget[] {
-    const { itemsByLocation } = useItemsStore.getState();
-    const things = [...(itemsByLocation.inv ?? []), ...(itemsByLocation.room ?? [])]
-        .filter((item) => item.verbs === undefined || item.verbs.length > 0)
-        .map((item) => ({ key: item.id, name: item.name, command: `interact ${item.id}`, thing: true, earcon: item.earcon }));
-    const roomInfo = useRoomStore.getState().roomInfo;
-    const exits = Object.keys(roomInfo?.exits ?? {}).map((direction) => ({
-        key: `exit ${direction}`,
-        name: `${direction} exit`,
-        command: `interact ${direction}`,
-        thing: false,
-        earcon: roomInfo?.earcons?.[direction],
-    }));
-    return [...things, ...exits];
-}
-
-const NOTHING_TO_INTERACT_WITH = "Nothing here to interact with";
 
 export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
     private readonly boundKeyDownHandler = (event: KeyboardEvent) => this.handleKeydown(event);
     private get keysHelp() { return useKeystrokesStore.getState().keysHelp; }
     private set keysHelp(keysHelp: boolean) { useKeystrokesStore.setState({ keysHelp }); }
     private get interacting() { return useKeystrokesStore.getState().interacting; }
-    private set interacting(interacting: boolean) { useKeystrokesStore.setState({ interacting }); }
-    /** The exit interact mode last landed on; a thing it is on is the items store's one selection. */
-    private interactExit: string | null = null;
-    private keysModeBeforeInteract = false;
+    private explorer?: Interact;
     private readonly gamepad: ReturnType<typeof startGamepadInput>;
     private readonly stopNotingCommands: () => void;
 
@@ -208,6 +172,7 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
             pad: (binding) => this.firePad(binding),
         });
         this.stopNotingCommands = useKeystrokesStore.subscribe((state, before) => {
+            if (before.interacting && !state.interacting) this.explorer = undefined;
             if (state.lastCommand && state.lastCommand !== before.lastCommand) this.gamepad.input.noteCommand(state.lastCommand.text);
         });
     }
@@ -237,24 +202,23 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
         }
     }
 
-    /**
-     * The key of the thing interact mode is on, or null when interact mode is off: the selected thing
-     * (wherever it was selected), else the exit it landed on. It matches no target once that has gone.
-     */
-    private get interactKey(): string | null {
-        if (!this.interacting) return null;
-        return useItemsStore.getState().selected?.id ?? this.interactExit ?? "";
-    }
 
     override reset(): void {
         this.keysHelp = false;
-        this.interacting = false;
-        this.interactExit = null;
+        this.explorer = undefined;
         useKeystrokesStore.getState().clearLayers();
     }
 
     private handleKeydown(event: KeyboardEvent): void {
-        if (event.repeat || event.isComposing || !keysWorkAt(event.target)) return;
+        if (event.isComposing || !keysWorkAt(event.target)) return;
+        const store = useKeystrokesStore.getState();
+        const chord = chordFromEvent(event);
+        const menu = matchesEvent(INTERACT_CHORD, event);
+        const explore = store.keysMode && store.interacting && (menu || (chord && interactKeyHelp(chord)));
+        if (event.repeat) {
+            if (explore) consume(event);
+            return;
+        }
 
         if (isKeysHelpToggle(event)) {
             consume(event);
@@ -270,10 +234,16 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
 
         if (isInteractModeToggle(event)) {
             consume(event);
-            this.toggleInteractMode();
+            if (this.interacting) this.explorer?.key("Escape", false, false);
+            else this.explorer = new Interact(this.client);
             return;
         }
 
+        if (store.resumeOnSend && event.key === "Escape" && !event.altKey && !event.metaKey &&
+            !event.ctrlKey && !event.shiftKey && this.explorer?.cancelEdit()) {
+            consume(event);
+            return;
+        }
         if (isKeysModeToggle(event)) {
             consume(event);
             this.toggleKeysMode();
@@ -281,8 +251,9 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
         }
 
         const { layers, keysMode } = useKeystrokesStore.getState();
-        if (keysMode && this.interactKey !== null && this.handleInteractKey(event)) {
+        if (explore) {
             consume(event);
+            this.explorer?.key(event.key, event.shiftKey, menu);
             return;
         }
         const found = findBinding(layers, usePreferences.getState().keystrokes, keysMode, event);
@@ -327,6 +298,11 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
             say("Ctrl+I interacts with the selected thing");
             return;
         }
+        const description = keysMode && interacting && interactKeyHelp(chord);
+        if (description) {
+            say(`${formatChord(chord)}: ${description}`);
+            return;
+        }
         const found = findBinding(layers, usePreferences.getState().keystrokes, keysMode, event);
         const keyName = formatChord(found?.chord ?? chord);
         if (found) {
@@ -345,77 +321,6 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
         else say(reservedReason(chord) ?? `${keyName}: not bound`);
     }
 
-    /** Tab and Shift+Tab move between things, Ctrl+I interacts, Escape ends. Whether the key was one of these. */
-    private handleInteractKey(event: KeyboardEvent): boolean {
-        if (event.altKey || event.metaKey) return false;
-        if (event.key === "Tab" && !event.ctrlKey) {
-            this.moveInteract(event.shiftKey ? -1 : 1);
-            return true;
-        }
-        if (event.key === "Escape" && !event.ctrlKey && !event.shiftKey) {
-            // This Escape only ends interact mode: App.tsx listens on the document too, and its Escape pauses every sound.
-            event.stopImmediatePropagation();
-            this.endInteractMode();
-            return true;
-        }
-        if (matchesEvent(INTERACT_CHORD, event)) {
-            const target = interactTargets().find((candidate) => candidate.key === this.interactKey);
-            if (target) {
-                this.client.sendCommand(target.command);
-            } else {
-                say("That is no longer here. Tab to choose again.");
-            }
-            return true;
-        }
-        return false;
-    }
-
-    private moveInteract(step: number): void {
-        const targets = interactTargets();
-        if (targets.length === 0) {
-            say(NOTHING_TO_INTERACT_WITH);
-            return;
-        }
-        const index = targets.findIndex((target) => target.key === this.interactKey);
-        const next = index < 0 ? (step > 0 ? 0 : targets.length - 1) : (index + step + targets.length) % targets.length;
-        this.landOn(targets[next]);
-        say(`${targets[next].name}, ${next + 1} of ${targets.length}`);
-    }
-
-    /** Makes target the current thing (selecting it, or nothing for an exit) and plays its earcon, if the server sent one. */
-    private landOn(target: InteractTarget): void {
-        this.interacting = true;
-        this.interactExit = target.thing ? null : target.key;
-        useItemsStore.getState().select(target.thing ? target.key : null);
-        if (target.earcon !== undefined) this.client.gmcp.handlers["Client.Media"]?.playEarcon(target.earcon);
-    }
-
-    private toggleInteractMode(): void {
-        if (this.interactKey !== null && useKeystrokesStore.getState().keysMode) {
-            this.endInteractMode();
-            return;
-        }
-        const targets = interactTargets();
-        if (targets.length === 0) {
-            say(NOTHING_TO_INTERACT_WITH);
-            return;
-        }
-        const store = useKeystrokesStore.getState();
-        this.keysModeBeforeInteract = store.keysMode;
-        store.setKeysMode(true);
-        // It starts on the thing already selected, when that is something to interact with.
-        const selectedId = useItemsStore.getState().selected?.id;
-        const start = Math.max(0, targets.findIndex((target) => target.thing && target.key === selectedId));
-        this.landOn(targets[start]);
-        say(`Interact mode on. ${targets[start].name}, ${start + 1} of ${targets.length}. Tab moves, Ctrl+I interacts, Escape ends.`);
-    }
-
-    /** Leaves interact mode, and keys mode too unless it was on before. */
-    private endInteractMode(): void {
-        this.interacting = false;
-        if (!this.keysModeBeforeInteract) useKeystrokesStore.getState().setKeysMode(false);
-        say("Interact mode off");
-    }
 
     /** Keys mode is only for keys that need it: with none bound it stays off and says so. */
     private toggleKeysMode(): void {
