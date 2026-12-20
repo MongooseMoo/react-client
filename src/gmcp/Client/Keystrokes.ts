@@ -8,8 +8,10 @@ import {
     keysModeBindings,
     keysModeLayers,
     resolveLayer,
+    type KeystrokeAxis,
     type KeystrokeBinding,
     type KeystrokeLayer,
+    type PadBinding,
     useKeystrokesStore,
 } from "../../stores/keystrokesStore";
 import { usePreferences } from "../../stores/preferencesStore";
@@ -18,12 +20,14 @@ import { isInteractModeToggle, isKeysHelpToggle, isKeysModeToggle, reservedReaso
 import { useItemsStore } from "../../stores/itemsStore";
 import { useRoomStore } from "../../stores/roomStore";
 import { gmcpJsonMessage } from "../messages";
+import { startGamepadInput } from "../../gamepad/GamepadInput";
 
 const INTERACT_CHORD: Chord = { key: "i", modifiers: ["ctrl"] };
 
-/** A binding as it arrives on the wire. */
+/** A binding as it arrives on the wire: a key, or in a Layer a pad button instead. */
 interface WireBinding {
     key: string;
+    pad?: string;
     modifiers: string[];
     command: string;
     label?: string;
@@ -35,6 +39,7 @@ class GMCPMessageClientKeystrokesLayer extends GMCPMessage {
     public readonly label!: string;
     public readonly modal?: boolean;
     public readonly bindings!: WireBinding[];
+    public readonly axes?: KeystrokeAxis[];
 }
 
 class GMCPMessageClientKeystrokesRemoveLayer extends GMCPMessage {
@@ -180,6 +185,8 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
     /** The exit interact mode last landed on; a thing it is on is the items store's one selection. */
     private interactExit: string | null = null;
     private keysModeBeforeInteract = false;
+    private readonly gamepad: ReturnType<typeof startGamepadInput>;
+    private readonly stopNotingCommands: () => void;
 
     constructor(client: ConstructorParameters<typeof GMCPClientKeystrokesBase>[0]) {
         super(client);
@@ -192,11 +199,41 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
         this.on("listBindings", () => this.sendBindingsList(this.listBindings()));
         // Capture, so a binding runs before the input's or output's own key handling.
         document.addEventListener("keydown", this.boundKeyDownHandler, true);
+        this.gamepad = startGamepadInput({
+            layers: () => useKeystrokesStore.getState().layers,
+            assignments: () => usePreferences.getState().gamepads,
+            active: () => document.hasFocus() && document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]') === null,
+            send: (command) => this.client.sendCommand(command),
+            pad: (binding) => this.firePad(binding),
+        });
+        this.stopNotingCommands = useKeystrokesStore.subscribe((state, before) => {
+            if (state.lastCommand && state.lastCommand !== before.lastCommand) this.gamepad.input.noteCommand(state.lastCommand.text);
+        });
     }
 
     shutdown() {
         this.reset();
         document.removeEventListener("keydown", this.boundKeyDownHandler, true);
+        this.gamepad.stop();
+        this.stopNotingCommands();
+    }
+
+    /** A pad button was pressed: in key help it says its label; otherwise it sends or stages its command as a key does. */
+    private firePad(binding: PadBinding): void {
+        const label = binding.label ?? binding.command;
+        if (this.keysHelp) {
+            say(`${binding.pad} button: ${label}`);
+            return;
+        }
+        if (binding.autosend) {
+            this.client.sendCommand(binding.command);
+            return;
+        }
+        useInputStore.getState().setText(binding.command);
+        if (useKeystrokesStore.getState().keysMode) {
+            useKeystrokesStore.getState().pauseKeysMode();
+            say("Keys mode off");
+        }
     }
 
     /**
@@ -398,8 +435,18 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
             id: data.id,
             label: data.label,
             modal: data.modal ?? false,
-            bindings: data.bindings.map(toBinding),
+            bindings: data.bindings.filter((wire) => wire.pad === undefined).map(toBinding),
         };
+        const pads = data.bindings.filter((wire) => wire.pad !== undefined);
+        if (pads.length > 0) {
+            layer.pads = pads.map((wire) => ({
+                pad: wire.pad as string,
+                command: wire.command,
+                label: wire.label,
+                autosend: wire.autosend ?? true,
+            }));
+        }
+        if (data.axes && data.axes.length > 0) layer.axes = data.axes;
         if (!useKeystrokesStore.getState().putLayer(layer)) return;
         if (layer.modal) {
             say(`${layer.label} keys available. Alt+Shift+H for keys mode.`);

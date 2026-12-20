@@ -18,6 +18,8 @@ export interface HapticsActuateData {
     intensity: number;
     duration?: number;
     clockwise?: boolean;
+    /** Version 2: milliseconds after the message arrives before this command runs. */
+    delay?: number;
   }>;
 }
 
@@ -88,7 +90,9 @@ const GMCPClientHapticsBase = GMCPPackage.with({
 // ---------------------------------------------------------------------------
 
 export class GMCPClientHaptics extends GMCPClientHapticsBase {
-  public packageVersion?: number = 1;
+  // Version 2 adds `delay` to Actuate commands, so a server can send a whole
+  // pattern in one message and the timing does not depend on its task queue.
+  public packageVersion?: number = 2;
 
   private isAdvertised: boolean = false;
 
@@ -103,6 +107,10 @@ export class GMCPClientHaptics extends GMCPClientHapticsBase {
 
   // Service event listener cleanup
   private serviceCleanup: Array<() => void> = [];
+
+  // Delayed Actuate commands still waiting to run, by their timer
+  private pending: Map<ReturnType<typeof setTimeout>, HapticsCommand[]> =
+    new Map();
 
   get enabled(): boolean {
     return usePreferences.getState().haptics.enabled;
@@ -156,20 +164,57 @@ export class GMCPClientHaptics extends GMCPClientHapticsBase {
 
   handleActuate(data: HapticsActuateData): void {
     if (!this.enabled) return;
-    const commands: HapticsCommand[] = data.commands.map((cmd) => ({
-      actuator: cmd.actuator,
-      type: cmd.type as HapticsCommand["type"],
-      intensity: cmd.intensity,
-      duration: cmd.duration,
-      clockwise: cmd.clockwise,
-    }));
-    hapticsService.actuate(commands);
+    const byDelay = new Map<number, HapticsCommand[]>();
+    for (const cmd of data.commands) {
+      const delay = cmd.delay && cmd.delay > 0 ? cmd.delay : 0;
+      const group = byDelay.get(delay) ?? [];
+      group.push({
+        actuator: cmd.actuator,
+        type: cmd.type as HapticsCommand["type"],
+        intensity: cmd.intensity,
+        duration: cmd.duration,
+        clockwise: cmd.clockwise,
+      });
+      byDelay.set(delay, group);
+    }
+    for (const [delay, commands] of byDelay) {
+      if (delay === 0) {
+        hapticsService.actuate(commands);
+        continue;
+      }
+      const timer = setTimeout(() => {
+        const due = this.pending.get(timer);
+        this.pending.delete(timer);
+        if (due?.length && this.enabled) {
+          hapticsService.actuate(due);
+        }
+      }, delay);
+      this.pending.set(timer, commands);
+    }
+  }
+
+  /** Drop delayed commands for one actuator, or all of them when none is named. */
+  private cancelPending(actuator?: number): void {
+    for (const [timer, commands] of this.pending) {
+      const left =
+        actuator === undefined
+          ? []
+          : commands.filter((cmd) => cmd.actuator !== actuator);
+      if (left.length) {
+        this.pending.set(timer, left);
+      } else {
+        clearTimeout(timer);
+        this.pending.delete(timer);
+      }
+    }
   }
 
   handleStop(data: HapticsStopData): void {
     if (data.actuator !== null && data.actuator !== undefined) {
+      this.cancelPending(data.actuator);
       hapticsService.stop(data.actuator);
     } else {
+      this.cancelPending();
       hapticsService.stop();
     }
   }
@@ -281,6 +326,7 @@ export class GMCPClientHaptics extends GMCPClientHapticsBase {
       cleanup();
     }
     this.sensorSubscriptions.clear();
+    this.cancelPending();
     this.isAdvertised = false;
     this.serverEnabled = false;
     this.serverMaxCommandRate = 0;

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  activeAxes,
   bindingId,
+  findPadBinding,
   findBinding,
   keyTakenBy,
   keysModeLayers,
@@ -208,5 +210,42 @@ describe("keyTakenBy", () => {
 
   it("does not count the binding being changed", () => {
     expect(keyTakenBy([scrabble], {}, { key: "p", modifiers: [] }, scrabble.id, "key:p")).toBeUndefined();
+  });
+});
+
+describe("pad bindings and axes", () => {
+  const throttle = { name: "throttle", label: "Throttle", min: 0, max: 100, step: 10, centre: "hold" as const, command: "throttle {throttle}" };
+  const pitch = { name: "pitch", label: "Pitch", min: -20, max: 20, step: 1, centre: "zero" as const, command: "stick {pitch} {bank}" };
+  const cockpit: KeystrokeLayer = {
+    id: "#64763",
+    label: "Flight controls",
+    modal: true,
+    bindings: [],
+    pads: [
+      { pad: "a", command: "takeoff", label: "Take off", autosend: true },
+      { pad: "a", command: "land", label: "Land", autosend: true },
+    ],
+    axes: [throttle, pitch],
+  };
+  const gunner: KeystrokeLayer = {
+    id: "#70000",
+    label: "Gunner",
+    modal: false,
+    bindings: [],
+    pads: [{ pad: "rt", command: "fire", label: "Fire", autosend: true }],
+    axes: [{ ...throttle, label: "Traverse", command: "traverse {throttle}" }],
+  };
+
+  it("finds a pad button in the newest layer first, the last binding in a layer first", () => {
+    expect(findPadBinding([cockpit], "a")?.command).toBe("land");
+    expect(findPadBinding([cockpit, gunner], "rt")?.command).toBe("fire");
+    expect(findPadBinding([cockpit, gunner], "b")).toBeUndefined();
+    expect(findPadBinding([scrabble], "a")).toBeUndefined();
+  });
+
+  it("offers every layer's axes, a newer layer's axis replacing one of the same name", () => {
+    expect(activeAxes([cockpit]).map((axis) => axis.label)).toEqual(["Throttle", "Pitch"]);
+    expect(activeAxes([cockpit, gunner]).map((axis) => axis.label)).toEqual(["Pitch", "Traverse"]);
+    expect(activeAxes([scrabble, helm])).toEqual([]);
   });
 });
