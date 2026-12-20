@@ -1,18 +1,18 @@
 import type React from "react";
 import { eventKey } from "../keystrokeChords";
 import { BUFFER_LETTERS } from "../reservedShortcuts";
-import { useRef, useEffect, useCallback } from "react";
+import { useRef, useEffect, useCallback, useLayoutEffect, useState } from "react";
 import { CommandHistory } from "../CommandHistory";
 import "./input.css";
 import { announce } from "@react-aria/live-announcer";
 import { useInputStore } from "../stores/inputStore";
 import { useKeystrokesStore } from "../stores/keystrokesStore";
-import { useRoomStore } from "../stores/roomStore";
+import { type Completion, type Draft, commandVerb, completions } from "../commandCompletion";
+import CommandDialog, { type CommandTool } from "./CommandDialog";
 import { registerCommandInput } from "../inputFocus";
 import VoiceCommandButton from "./VoiceCommandButton";
 import { personalStorageKey, usePersonalDataStore } from '../stores/personalDataStore';
-import type MudClient from "../client"; // Import MudClient
-import type { RoomPlayer } from "../gmcp/Room"; // Import RoomPlayer type
+import type MudClient from "../client";
 import {
   loadStoredValue,
   saveStoredValue,
@@ -42,49 +42,51 @@ const commandHistorySchema: LocalStorageSchema<string[]> = {
   },
 };
 
-// Helper function to quote name if needed
-const quoteNameIfNeeded = (name: string): string => {
-  return name.includes(" ") ? `"${name}"` : name;
-};
-
-// Helper function to parse a word for tab completion parts
-const parseWordForCompletion = (word: string): { leadingPunctuation: string, namePart: string } => {
-  if (word.startsWith('"')) {
-    // For user input like "Dav, namePart should be Dav.
-    // If the input is fully quoted like "David Miller", namePart is "David Miller".
-    // The quoteNameIfNeeded will handle re-quoting the completed name.
-    // Leading punctuation is considered empty as quotes handle the structure.
-    const namePart = word.substring(1);
-    // Don't strip trailing quote from user's partial input like "David M
-    // if (namePart.endsWith('"')) {
-    //   namePart = namePart.substring(0, namePart.length - 1);
-    // }
-    return { leadingPunctuation: "", namePart };
-  } else {
-    // Matches leading non-alphanumeric, non-whitespace, non-quote characters
-    const punctuationMatch = word.match(/^([^\w\s"]+)(.*)$/);
-    if (punctuationMatch) {
-      return { leadingPunctuation: punctuationMatch[1], namePart: punctuationMatch[2] };
-    }
-    return { leadingPunctuation: "", namePart: word };
-  }
-};
-
-const CommandInput = ({ onSend, inputRef }: Props) => {
+const CommandInput = ({ onSend, inputRef, client }: Props) => {
   const commandHistoryRef = useRef(new CommandHistory());
   const text = useInputStore((s) => s.text);
   const owner = usePersonalDataStore((s) => s.owner);
   const visitor = usePersonalDataStore((s) => s.visitor);
   const historyKey = personalStorageKey('commands', owner);
 
-  // Refs for tab completion state
-  const completionCandidatesRef = useRef<string[]>([]);
-  const completionIndexRef = useRef<number>(0);
-  // Stores the full word (e.g., "-Da", "David") that initiated the current completion sequence
-  const completionActiveOriginalWordRef = useRef<string | null>(null);
+  const [cycle, setCycle] = useState<{ draft: Draft; candidate: Completion; status: string }>();
+  const [tool, setTool] = useState<CommandTool>();
+  const selection = useRef<Draft>();
+  const restore = useRef<Draft>();
+
+  // Apply selection only after the controlled textarea contains the new draft.
+  useLayoutEffect(() => {
+    const next = restore.current;
+    restore.current = undefined;
+    if (next && inputRef.current?.value === next.text) {
+      inputRef.current.focus();
+      inputRef.current.setSelectionRange(next.start, next.end, next.direction);
+    }
+  });
+
+  const edit = (draft: Draft) => {
+    restore.current = draft;
+    useInputStore.getState().setText(draft.text);
+  };
+
+  const finish = (command?: string) => {
+    const draft = selection.current;
+    selection.current = undefined;
+    setTool(undefined);
+    if (!draft || useInputStore.getState().text !== draft.text) return;
+    if (command === undefined) edit(draft);
+    else {
+      edit({ text: command, start: command.length, end: command.length, direction: "none" });
+      // A held Enter accepting a match must never send it on repeat.
+      useInputStore.getState().setNeedsFreshEnter(true);
+    }
+  };
 
   // Load saved history on component mount
-  useEffect(() => {
+  useLayoutEffect(() => {
+    setTool(undefined);
+    selection.current = undefined;
+    setCycle(undefined);
     commandHistoryRef.current = new CommandHistory();
     const savedHistory = historyKey ? loadStoredValue({ ...commandHistorySchema, key: historyKey }, []) : [];
     savedHistory.forEach((command) => {
@@ -111,12 +113,6 @@ const CommandInput = ({ onSend, inputRef }: Props) => {
     }
   }, [historyKey]);
 
-  const resetCompletionState = useCallback(() => {
-    completionCandidatesRef.current = [];
-    completionIndexRef.current = 0;
-    completionActiveOriginalWordRef.current = null; // Reset active original word
-  }, []);
-
   const handleSend = useCallback(() => {
     // While a voice command listens, the text is not yet the player's: Enter or
     // Send finishes listening, and the final transcript is sent instead.
@@ -131,10 +127,10 @@ const CommandInput = ({ onSend, inputRef }: Props) => {
     }
     useInputStore.getState().clear();
     inputRef.current?.focus();
-    resetCompletionState();
-  }, [onSend, inputRef, resetCompletionState, saveHistory, owner]);
+    setCycle(undefined);
+  }, [onSend, inputRef, saveHistory, owner]);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     const commandHistory = commandHistoryRef.current;
     const currentInputText = text;
     const textArea = inputRef.current;
@@ -142,102 +138,56 @@ const CommandInput = ({ onSend, inputRef }: Props) => {
     const canRecallHistory = !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
       !currentInputText.includes('\n') && textArea?.selectionStart === textArea?.selectionEnd;
 
-    if (e.key === "Tab") {
-      // e.preventDefault(); // Remove from here
+    if (!textArea || e.nativeEvent.isComposing) return;
+    const draft: Draft = {
+      text, start: textArea.selectionStart, end: textArea.selectionEnd, direction: textArea.selectionDirection,
+    };
+    const active = cycle && cycle.candidate.text === text && cycle.candidate.caret === draft.start &&
+      draft.start === draft.end ? cycle : undefined;
+    const plain = !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
 
-      if (!textArea || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) {
-        resetCompletionState();
+    if (plain && e.key === "Tab") {
+      const original = active?.draft ?? draft;
+      const choices = completions(original);
+      if (!choices.length) {
+        if (active) edit(original);
+        setCycle(undefined);
         return;
       }
-
-      // If the entire input field is empty, reset completion state and do nothing further.
-      // This handles the case where Tab is pressed in a completely empty input.
-      if (currentInputText === "") {
-        resetCompletionState();
-        return; // Allow default tab behavior if input is empty
-      }
-
-      const cursorPos = textArea.selectionStart;
-      const textBeforeCursor = currentInputText.substring(0, cursorPos);
-      const wordMatch = textBeforeCursor.match(/(?:[^"\s]\S*|"[^"]*"?)$/);
-      const currentWord = wordMatch ? wordMatch[0] : "";
-      const wordStartIndex = wordMatch ? textBeforeCursor.lastIndexOf(currentWord) : -1;
-
-      // If tabbing on empty space with no active completion, reset and do nothing further.
-      if (currentWord === "" && completionActiveOriginalWordRef.current === null) {
-        resetCompletionState();
-        return;
-      }
-
-      let isCycling = false;
-      if (completionActiveOriginalWordRef.current !== null && completionCandidatesRef.current.length > 0) {
-        const activeCompletion = completionCandidatesRef.current[completionIndexRef.current];
-        isCycling = currentWord === activeCompletion;
-      }
-
-      if (isCycling) { // We are cycling
+      e.preventDefault();
+      const previous = choices.findIndex(candidate => candidate.key === active?.candidate.key);
+      const index = (previous + 1) % choices.length;
+      const candidate = choices[index];
+      const { text: replacement, caret } = candidate;
+      edit({ text: replacement, start: caret, end: caret, direction: "none" });
+      setCycle({ draft: original, candidate, status: `${candidate.label}, ${index + 1} of ${choices.length}` });
+      return;
+    }
+    if (e.key === "Escape" && active) {
+      e.preventDefault();
+      edit(active.draft);
+      setCycle(undefined);
+      return;
+    }
+    if (["Control", "Alt", "Meta", "Shift"].includes(e.key)) return;
+    setCycle(undefined);
+    if (e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+      if (eventKey(e.nativeEvent) === "r") {
         e.preventDefault();
-        completionIndexRef.current = (completionIndexRef.current + 1) % completionCandidatesRef.current.length;
-        const completedName = completionCandidatesRef.current[completionIndexRef.current];
-
-        const newText = currentInputText.substring(0, wordStartIndex) + completedName + currentInputText.substring(cursorPos);
-        useInputStore.getState().setText(newText);
-        const newCursorPos = wordStartIndex + completedName.length;
-        requestAnimationFrame(() => textArea.setSelectionRange(newCursorPos, newCursorPos));
-      } else { // This is for initial completion or if currentWord changed (breaking the cycle)
-        resetCompletionState(); // Reset before starting a new completion sequence
-
-        const { leadingPunctuation: initialLeadingPunctuation, namePart: initialNamePart } = parseWordForCompletion(currentWord);
-
-        // If, after parsing, the namePart is empty (e.g., currentWord was just "-" or ""), do not attempt to complete.
-        if (initialNamePart === "") {
-          // No resetCompletionState() here as it was called above, and we don't want to clear a just-started valid prefix
-          return;
-        }
-
-        const visibleCommandCandidates =
-          wordStartIndex === 0 && initialLeadingPunctuation === "" && !currentWord.startsWith('"')
-            ? useInputStore
-                .getState()
-                .visibleCommands.filter((command) =>
-                  command.toLowerCase().startsWith(initialNamePart.toLowerCase()),
-                )
-            : [];
-
-        const roomPlayersData: RoomPlayer[] = useRoomStore.getState().roomPlayers;
-        const playerCandidates = roomPlayersData
-          .filter(p => {
-            const nameMatch = typeof p.name === 'string' && p.name.toLowerCase().startsWith(initialNamePart.toLowerCase());
-            const fullnameWords = typeof p.fullname === 'string' ? p.fullname.toLowerCase().split(' ') : [];
-            const fullnameMatch = fullnameWords.some(word => word.startsWith(initialNamePart.toLowerCase()));
-            return nameMatch || fullnameMatch;
-          })
-          .sort((a, b) => { // Sort by name first, then fullname for tie-breaking
-            const nameCompare = a.name.localeCompare(b.name);
-            if (nameCompare !== 0) return nameCompare;
-            return a.fullname.localeCompare(b.fullname);
-          })
-          .map((player) => initialLeadingPunctuation + quoteNameIfNeeded(player.name));
-        const completionCandidates = [
-          ...new Set([...visibleCommandCandidates, ...playerCandidates]),
-        ];
-
-        if (completionCandidates.length > 0) {
-          e.preventDefault();
-          completionActiveOriginalWordRef.current = currentWord; // Store the word that initiated this sequence
-          completionCandidatesRef.current = completionCandidates;
-          completionIndexRef.current = 0;
-          const completedName = completionCandidates[0];
-
-          const newText = currentInputText.substring(0, wordStartIndex) + completedName + currentInputText.substring(cursorPos);
-          useInputStore.getState().setText(newText);
-          const newCursorPos = wordStartIndex + completedName.length;
-          requestAnimationFrame(() => textArea.setSelectionRange(newCursorPos, newCursorPos));
-        } else {
-          // No candidates found, ensure state is reset (already done at the start of this block)
-        }
+        selection.current = draft;
+        setTool({ history: commandHistory });
+        return;
       }
-    } else if (e.key === "Enter" && !e.shiftKey) {
+      if (e.key === "F1" && client) {
+        e.preventDefault();
+        selection.current = draft;
+        const line = text.slice(text.lastIndexOf("\n", draft.start - 1) + 1).split("\n", 1)[0];
+        setTool({ client, verb: commandVerb(line) });
+        return;
+      }
+    }
+
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       // A held Enter must not send a time-limited voice command before the player has checked it.
       if (e.repeat && useInputStore.getState().needsFreshEnter) return;
@@ -253,33 +203,28 @@ const CommandInput = ({ onSend, inputRef }: Props) => {
       e.preventDefault();
       const prevCommand = commandHistory.navigateUp(currentInputText);
       useInputStore.getState().setText(prevCommand);
-      resetCompletionState();
     } else if (e.key === "ArrowDown" && canRecallHistory) {
       e.preventDefault();
       const nextCommand = commandHistory.navigateDown(currentInputText);
       useInputStore.getState().setText(nextCommand);
-      resetCompletionState();
-    } else {
-      // For other keys that might change the text (like Backspace, Delete, or character input)
-      // we reset the completion state. The onChange handler will also catch this.
-      // Non-text-altering keys (Shift, Ctrl, Alt) won't reset here.
-      if (e.key.length === 1 || e.key === "Backspace" || e.key === "Delete") {
-        resetCompletionState();
-      }
     }
-  }, [text, inputRef, resetCompletionState, handleSend]); // Added handleSend and resetCompletionState
+  };
 
   return (
     <div className="command-input-container">
+      <div role="status" className="command-completion">{cycle?.status}</div>
+      {tool && <CommandDialog tool={tool} finish={finish} />}
       <textarea
         value={text}
         onChange={(e) => {
           useInputStore.getState().setText(e.target.value);
-          // If user types, reset tab completion state.
-          // This ensures that typing new characters clears any ongoing completion.
-          resetCompletionState();
+          setCycle(undefined);
         }}
         onKeyDown={handleKeyDown}
+        onBlur={() => setCycle(undefined)}
+        onClick={() => setCycle(undefined)}
+        data-completing={cycle ? "" : undefined}
+        aria-keyshortcuts="Control+r Control+F1"
         onKeyUp={(e) => {
           if (e.key === "Enter" && useInputStore.getState().needsFreshEnter) {
             useInputStore.getState().setNeedsFreshEnter(false);

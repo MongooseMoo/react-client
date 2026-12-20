@@ -3,7 +3,16 @@ import type { Item } from "./gmcp/Char/Items";
 import { setInputTextAndFocus } from "./inputFocus";
 
 /** Stands in a verb's syntax where the player supplies the text. */
-const ANYTHING = "<anything>";
+export const ANYTHING = "<anything>";
+
+/** Keep the abbreviation marks until a typed verb has been matched. */
+export function verbNames(names: string): string[] {
+  return names.replaceAll(ANYTHING, "").split("/");
+}
+
+export function fullVerb(name: string): string {
+  return name.replaceAll("*", "");
+}
 
 export interface ItemAction {
   /** The verb's first name in full, e.g. "take"; picks the button's icon. */
@@ -27,7 +36,7 @@ export interface ItemAction {
 export function itemActions(item: Item): ItemAction[] {
   const actions = new Map<string, ItemAction>();
   for (const [names, ...args] of item.verbs ?? []) {
-    const name = names.split("/")[0].replaceAll("*", "").replaceAll(ANYTHING, "");
+    const name = fullVerb(verbNames(names)[0]);
     if (name === "") {
       continue;
     }
