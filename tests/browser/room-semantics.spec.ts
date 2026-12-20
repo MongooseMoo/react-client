@@ -54,18 +54,24 @@ test('native room semantics survive physical updates without acoustic membership
   await expect(page.locator('[aria-live]')).toHaveCount(0);
 });
 
-test('Interact explores a desk, acts on a key and returns to the selected draft', async ({ page }) => {
+async function startInteractFixture(page: import('@playwright/test').Page, items: { id: string; name: string; verbs?: string[][] }[]) {
   await page.routeWebSocket(/.*/, () => {});
   await page.goto(process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:5173');
   await page.waitForFunction(() => !!window.mudClient);
-  await page.evaluate(() => {
+  await page.evaluate(items => {
     const client = window.mudClient;
     client.gmcp.handlers.Char.receiveRegisteredMessage('Name', { uuid: 'explorer', name: '#101', fullname: 'Explorer' });
-    client.gmcp.handlers.Room.handleInfo({ num: 1, name: 'Study', area: 'Home', exits: { west: 2 } });
-    client.gmcp.handlers['Char.Items'].handleList({ location: 'inv', items: [{ id: '#3', name: 'lamp' }] });
+    client.gmcp.handlers['Char.Items'].handleList({ location: 'inv', items });
     client.autosay = true;
     window.sent = [];
     client.send = (line: string) => window.sent.push(line);
+  }, items);
+}
+
+test('Interact explores a desk, acts on a key and returns to the selected draft', async ({ page }) => {
+  await startInteractFixture(page, [{ id: '#3', name: 'lamp' }]);
+  await page.evaluate(() => {
+    window.mudClient.gmcp.handlers.Room.handleInfo({ num: 1, name: 'Study', area: 'Home', exits: { west: 2 } });
   });
   const drawer = (opened: boolean) => page.evaluate(opened => {
     const box = { shape: 'box', center: [0, 0, 0], size: [1, 1, 1] };
@@ -119,4 +125,30 @@ test('Interact explores a desk, acts on a key and returns to the selected draft'
   expect(await input.evaluate((el: HTMLTextAreaElement) =>
     [el.selectionStart, el.selectionEnd, el.selectionDirection])).toEqual([2, 6, 'backward']);
   expect(await page.evaluate(() => window.sent)).toEqual(['look top on #15\r\n', 'open #16\r\n', 'get #17 from #16\r\n']);
+});
+
+test('Interact edits an inventory action separately from the original command', async ({ page }) => {
+  await startInteractFixture(page, [{ id: '#7', name: 'lamp', verbs: [['give', '#7', 'to', '<anything>']] }]);
+  const input = page.locator('#command-input');
+  await input.fill('original draft');
+  await input.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(1, 5, 'backward'));
+  await page.keyboard.press('Alt+Backquote');
+  const edit = async () => {
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('.interact-message')).toContainText('Give lamp to');
+    await page.keyboard.press('Enter');
+    await expect(input).toHaveValue('give #7 to ');
+    await input.pressSequentially('Pat');
+  };
+  await edit();
+  await page.keyboard.press('Escape');
+  await expect(input).toHaveValue('original draft');
+  await edit();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(input).toHaveValue('original draft');
+  await expect(input).toBeFocused();
+  await expect.poll(() => input.evaluate((el: HTMLTextAreaElement) =>
+    [el.selectionStart, el.selectionEnd, el.selectionDirection])).toEqual([1, 5, 'backward']);
+  expect(await page.evaluate(() => window.sent)).toEqual(['give #7 to Pat\r\n']);
 });

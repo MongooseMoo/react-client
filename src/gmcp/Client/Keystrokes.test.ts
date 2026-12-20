@@ -758,6 +758,20 @@ describe("GMCPClientKeystrokes", () => {
       expect(client.sendCommand).not.toHaveBeenCalled();
     });
 
+    it("cancels a staged action if the item disappears while editing it", () => {
+      useInputStore.getState().setText("original draft");
+      useItemsStore.getState().setLocationItems("inv", [{ id: "#7", name: "lamp", verbs: [["give", "#7", "to", "<anything>"]] }]);
+      press(document.body, altBacktick);
+      key("ArrowDown");
+      key("Enter");
+      useItemsStore.getState().setLocationItems("inv", [{ id: "#71", name: "lamp" }]);
+      expect(said()).toContain("no longer here");
+      expect(useInputStore.getState().text).toBe("original draft");
+      expect(useKeystrokesStore.getState().keysMode).toBe(true);
+      expect(key("Enter").defaultPrevented).toBe(true);
+      expect(client.sendCommand).not.toHaveBeenCalled();
+    });
+
     it("does not send a different action when the server replaces the chosen verb", () => {
       press(document.body, altBacktick);
       key("ArrowDown");

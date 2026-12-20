@@ -1,7 +1,7 @@
 import { announce } from "@react-aria/live-announcer";
 import type MudClient from "./client";
 import { groups, interactTargets, type Root, type Target } from "./interactTargets";
-import { setInputTextAndFocus } from "./inputFocus";
+import { selectDraft, setInputTextAndFocus } from "./inputFocus";
 import { useInputStore } from "./stores/inputStore";
 import { useItemsStore } from "./stores/itemsStore";
 import { useKeystrokesStore } from "./stores/keystrokesStore";
@@ -74,6 +74,7 @@ export class Interact {
           this.restore();
         } else if (state.keysMode && before.resumeOnSend) {
           this.editing = false;
+          this.action = undefined;
         } else if (before.keysMode && state.resumeOnSend && useInputStore.getState().text === this.draft.text) {
           // A server menu is asking for free text. Don't submit the player's old command as the answer.
           useInputStore.getState().clear();
@@ -86,19 +87,14 @@ export class Interact {
     const state = useInputStore.getState();
     const { owner, visitor } = usePersonalDataStore.getState();
     if (state.ownerResets !== this.draft.ownerResets || owner !== this.owner.owner || visitor !== this.owner.visitor) return;
+    const { input, range } = this;
+    if (range && input) {
+      selectDraft({ text: this.draft.text, start: range[0], end: range[1], direction: range[2] }, input);
+    }
     if (state.text !== this.draft.text) {
       useInputStore.setState({ text: this.draft.text, needsFreshEnter: this.draft.needsFreshEnter });
     }
     if (this.focus instanceof HTMLElement && this.focus.isConnected) this.focus.focus();
-    const { input, range } = this;
-    if (!input || !range) return;
-    const restoreRange = () => {
-      if (input.value === this.draft.text && useInputStore.getState().ownerResets === this.draft.ownerResets) {
-        input.setSelectionRange(...range);
-      }
-    };
-    if (input.value === this.draft.text) restoreRange();
-    else requestAnimationFrame(restoreRange);
   }
 
   private get siblings(): Target[] {
@@ -127,6 +123,7 @@ export class Interact {
       if (!oldRoot) return;
       // Show a surviving target, but require a deliberate choice before either activation shortcut works.
       const fallback = this.roots.find(item => item.key !== oldRoot.key);
+      this.cancelEdit(false);
       this.path = fallback ? [fallback] : [];
       this.action = undefined;
       this.recovered = true;
@@ -138,6 +135,7 @@ export class Interact {
     }
     this.path = [root];
     if (root.key !== oldRoot?.key) {
+      this.cancelEdit();
       this.action = undefined;
       this.recovered = false;
       useKeystrokesStore.setState({ interactMessage: position(root, this.roots) });
@@ -160,6 +158,7 @@ export class Interact {
       this.action = undefined;
       say([brief(current), current.detail].filter(Boolean).join(", "));
     } else if (this.action && !current.actions.some(a => a.command === this.action)) {
+      this.cancelEdit(false);
       this.action = undefined;
       this.recovered = true;
       say(`Action unavailable. Back on ${brief(current)}. Use Up or Down to choose again.`);
@@ -186,9 +185,10 @@ export class Interact {
     const action = this.action ? target.actions.find(a => a.command === this.action) :
       this.path.length > 1 ? target.actions[0] : undefined;
     if (!action) return this.choose(target, 1);
-    this.action = undefined;
-    if (action.caret === undefined) this.send(action.command);
-    else {
+    if (action.caret === undefined) {
+      this.action = undefined;
+      this.send(action.command);
+    } else {
       this.editing = true;
       useKeystrokesStore.getState().pauseKeysMode();
       setInputTextAndFocus(action.command, action.caret);
@@ -197,11 +197,11 @@ export class Interact {
     }
   }
 
-  cancelEdit(): boolean {
+  cancelEdit(announceCancellation = true): boolean {
     if (!this.editing) return false;
     this.restore();
     useKeystrokesStore.getState().setKeysMode(true);
-    say("Action cancelled. Interact mode on.");
+    if (announceCancellation) say("Action cancelled. Interact mode on.");
     return true;
   }
 
