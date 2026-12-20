@@ -34,6 +34,94 @@ textarea:focus {
   box-shadow: 0 0 0 2px var(--color-success-subtle);
 }
 
+.command-completion:not(:empty) {
+  position: absolute;
+  inset-inline-start: var(--space-2);
+  bottom: 100%;
+  z-index: 1;
+  max-width: calc(100% - 2rem);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.command-dialog {
+  box-sizing: border-box;
+  width: min(92vw, 38rem);
+  max-height: 85vh;
+  padding: var(--space-4);
+  background: var(--color-bg-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  overflow-wrap: anywhere;
+}
+
+.command-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.command-dialog h2,
+.command-dialog label {
+  display: block;
+  margin: 0 0 var(--space-2);
+  font-size: 1.2rem;
+  font-weight: bold;
+}
+
+#command-search {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-2);
+  font: inherit;
+  background: var(--color-bg-deep);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.command-match {
+  background: var(--color-bg-deep);
+  padding: var(--space-3);
+  border-inline-start: 3px solid var(--color-primary);
+}
+
+.command-match strong {
+  display: block;
+  margin-top: var(--space-1);
+  white-space: pre-wrap;
+  font-family: var(--font-family-mono);
+}
+
+.command-search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.command-dialog > button,
+.command-search-actions button {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
+}
+
+.command-dialog button:disabled {
+  opacity: 0.55;
+}
+
+.command-dialog :focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
 .send-button {
   width: 60px;
   flex-shrink: 0;

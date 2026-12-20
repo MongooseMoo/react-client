@@ -204,8 +204,9 @@ function App() {
         client.cancelSpeech();
       }
 
-      // Escape in a server menu cancels the menu; sounds keep playing.
-      if (event.key === "Escape" && !(event.target instanceof Element && event.target.closest(".menu-prompt"))) {
+      // Escape cancels the current menu or command edit without pausing sounds.
+      if (event.key === "Escape" && !(event.target instanceof Element &&
+        event.target.closest(".menu-prompt, .command-dialog, #command-input[data-completing]"))) {
         void client.pauseAllSounds().catch(() => {
           useOutputStore.getState().addError(new Error('Could not pause sounds. Try again.'));
         });

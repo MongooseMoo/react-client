@@ -143,6 +143,8 @@ const RESERVED_SHORTCUTS: readonly ReservedShortcut[] = [
   { keys: ["enter"], modifiers: [], reason: "Enter sends the command" },
   { keys: ["tab"], modifiers: [], reason: "Tab completes and moves focus" },
   { keys: ["tab"], modifiers: ["shift"], reason: "Shift+Tab moves focus" },
+  { keys: ["r"], modifiers: ["ctrl"], reason: "Ctrl+R searches command history" },
+  { keys: ["f1"], modifiers: ["ctrl"], reason: "Ctrl+F1 looks up the command's verb" },
   { keys: ARROWS, modifiers: ["alt"], reason: "Changes buffer and reviews channel messages" },
   { keys: BUFFER_LETTERS, modifiers: ["alt"], reason: "Changes buffer and reviews channel messages" },
   { keys: DIGITS, modifiers: ["alt"], reason: "Reads a recent channel message" },

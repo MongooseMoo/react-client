@@ -20,24 +20,22 @@ export class CommandHistory {
     this.unsentInput = "";
   }
 
+  /** Newest first, without moving the Up/Down cursor. */
+  search(query: string, prefixOnly = false): string[] {
+    const needle = query.toLowerCase();
+    const seen = new Set<string>();
+    for (let i = this.history.length - 1; i >= 0; i--) {
+      const command = this.history[i];
+      const lower = command.toLowerCase();
+      if (prefixOnly ? lower.startsWith(needle) : lower.includes(needle)) seen.add(command);
+    }
+    return [...seen];
+  }
+
   /** Begin a new walk anchored to the current input as prefix filter. */
   private startWalk(currentInput: string): void {
     this.unsentInput = currentInput;
-    const prefix = currentInput.toLowerCase();
-    const filtered =
-      prefix === ""
-        ? this.history
-        : this.history.filter((command) => command.toLowerCase().startsWith(prefix));
-    // Deduplicate, keeping the most recent occurrence of each command.
-    const seen = new Set<string>();
-    const deduped: string[] = [];
-    for (let i = filtered.length - 1; i >= 0; i--) {
-      if (!seen.has(filtered[i])) {
-        seen.add(filtered[i]);
-        deduped.unshift(filtered[i]);
-      }
-    }
-    this.matches = deduped;
+    this.matches = this.search(currentInput, true).reverse();
     this.matchIndex = -1;
   }
 

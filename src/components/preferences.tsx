@@ -565,7 +565,9 @@ const KeyboardTab: React.FC = () => {
         <summary>Keyboard shortcuts</summary>
         <dl>
           <dt>Command</dt>
-          <dd>Enter sends; Shift+Enter adds a line. Tab completes a matching command or name; with no match or after a space, Tab leaves. Shift+Tab always leaves without changing your draft. Up/Down recalls history for a single-line draft.</dd>
+          <dd>Enter sends. Shift+Enter adds a line. Tab cycles through suggested verbs, names, exits and missing arguments. Escape undoes completion. Tab with no match and Shift+Tab move focus. Ctrl+F1 looks up the verb. Escape returns to your draft.</dd>
+          <dt>Command history</dt>
+          <dd>Up and Down recall commands starting with your single-line draft. Ctrl+R searches anywhere in a command. Up or Ctrl+R finds older matches, Down finds newer ones. Enter puts the match in the input for editing. Escape keeps your draft.</dd>
           <dt>Recent output</dt>
           <dd>Ctrl+1 through Ctrl+0 reviews the newest ten lines (0 is tenth). Repeat the same shortcut within half a second to copy the line.</dd>
           <dt>Buffers</dt>
