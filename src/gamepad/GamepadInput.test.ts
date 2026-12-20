@@ -131,6 +131,55 @@ describe("GamepadInput", () => {
     expect(fired).toHaveLength(1);
   });
 
+  it("drives a car on a standard pad with nothing assigned: left stick steers, right stick sets the speed", () => {
+    // The car layer #64761 sends at the wheel: steer sprung -1..1, speed held -5..30 with no value yet.
+    layers = [
+      {
+        id: "#64763",
+        label: "Driving controls",
+        modal: true,
+        bindings: [],
+        pads: [],
+        axes: [
+          { name: "steer", label: "Steering", min: -1, max: 1, step: 0.05, centre: "zero", command: "steer {steer}" },
+          { name: "speed", label: "Speed", min: -5, max: 30, step: 0.5, centre: "hold", command: "speed {speed}" },
+        ],
+      },
+    ];
+    input.poll(0);
+    gamepads = [pad([0.55, 0, 0, 0])];
+    input.poll(50);
+    expect(send).toHaveBeenLastCalledWith("steer 0.5");
+    // Right stick pushed fully forward: 17.5 m/s a second from a standstill (0.875 + 3 x 1.75 = 6.125 by 400 ms).
+    gamepads = [pad([0.55, 0, 0, -1])];
+    for (const at of [100, 200, 300, 400]) input.poll(at);
+    expect(send).toHaveBeenLastCalledWith("speed 6");
+    // Pulled back, it slows through zero into reverse and stops at the 5 m/s reverse limit.
+    gamepads = [pad([0.55, 0, 0, 1])];
+    for (let at = 500; at <= 1400; at += 100) input.poll(at);
+    expect(send).toHaveBeenLastCalledWith("speed -5");
+  });
+
+  it("lays the standard controls under a standard pad's saved assignment", () => {
+    saved = { "Xbox pad": { throttle: { index: 2 } } };
+    layers = [
+      {
+        id: "#12459",
+        label: "Gunner's controls",
+        modal: true,
+        bindings: [],
+        pads: [],
+        axes: [
+          { name: "traverse", label: "Gun bearing", min: 0, max: 359, step: 1, centre: "hold", command: "train {traverse}", value: 100 },
+        ],
+      },
+    ];
+    input.poll(0);
+    gamepads = [pad([1, 0, 0, 0])];
+    input.poll(200);
+    expect(send).toHaveBeenLastCalledWith("train 136");
+  });
+
   it("does nothing while the page is away, and forgets a layer's axes when it goes", () => {
     input.poll(0);
     active = false;

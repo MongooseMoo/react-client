@@ -19,23 +19,35 @@ export type GamepadAssignments = Record<string, DeviceAssignment>;
 /** Stick travel ignored around the centre. */
 export const DEADZONE = 0.1;
 
-/** Standard mapping: axes 0 and 1 are the left stick (right and pulled back positive), 2 and 3 the right stick. */
+/**
+ * Standard mapping: axes 0 and 1 are the left stick (right and pulled back positive), 2 and 3 the right stick.
+ * The left stick steers whatever the console offers: side to side banks, turns, steers a car, swings a ship's
+ * heading or traverses a gun; pulled back it pitches up, climbs, raises a ship's heading or elevates a gun.
+ * The right stick pushed forward opens the throttle or raises a car's or ship's speed.
+ */
 export function standardAssignment(): DeviceAssignment {
   return {
     bank: { index: 0 },
     turn: { index: 0 },
+    steer: { index: 0 },
+    xy: { index: 0 },
+    traverse: { index: 0 },
     pitch: { index: 1 },
     climb: { index: 1 },
+    z: { index: 1 },
+    elevation: { index: 1 },
     throttle: { index: 3, invert: true },
+    speed: { index: 3, invert: true },
   };
 }
 
-/** The saved assignment for a controller, or the standard one for a standard-mapping pad, or none. */
+/** For a standard-mapping pad, the standard assignment with the saved choices over it; any other controller has only what was saved. */
 export function assignmentFor(
   gamepad: Pick<Gamepad, "id" | "mapping">,
   saved: GamepadAssignments,
 ): DeviceAssignment {
-  return saved[gamepad.id] ?? (gamepad.mapping === "standard" ? standardAssignment() : {});
+  const own = saved[gamepad.id] ?? {};
+  return gamepad.mapping === "standard" ? { ...standardAssignment(), ...own } : own;
 }
 
 /** -1..1 with the deadzone removed and the rest stretched back to the full range. */

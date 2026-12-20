@@ -58,5 +58,14 @@ describe("axis shaping", () => {
     expect(assignmentFor({ id: "stick", mapping: "" }, { stick: { throttle: { index: 2, lever: true } } })).toEqual({
       throttle: { index: 2, lever: true },
     });
+    expect(assignmentFor({ id: "pad", mapping: "standard" }, { pad: { throttle: { index: 2 } } })).toEqual({
+      ...standardAssignment(),
+      throttle: { index: 2 },
+    });
+  });
+
+  it("gives every vehicle axis the MOO sends a control on a standard pad", () => {
+    const names = ["pitch", "bank", "turn", "climb", "throttle", "steer", "speed", "xy", "z", "traverse", "elevation"];
+    expect(names.filter((name) => !standardAssignment()[name])).toEqual([]);
   });
 });
