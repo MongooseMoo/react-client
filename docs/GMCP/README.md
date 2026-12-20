@@ -26,6 +26,7 @@ server may use.
 - [Client.Spatial](packages/client-spatial.md)
 - [Client.Midi](packages/client-midi.md)
 - [Client.Haptics](packages/client-haptics.md)
+- [Client.Vehicle](packages/client-vehicle.md)
 - [Client.FileTransfer](packages/client-file-transfer.md)
 - [Client.WebPush](packages/client-webpush.md)
 - [Client.Html, Client.File, Client.Speech](packages/client-html-file-speech.md)

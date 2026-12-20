@@ -18,6 +18,7 @@ import type { GMCPClientKeystrokes } from "./Client/Keystrokes";
 import type { GMCPClientMedia } from "./Client/Media";
 import type { GMCPClientMidi } from "./Client/Midi";
 import type { GMCPClientSpeech } from "./Client/Speech";
+import type { GMCPClientVehicle } from "./Client/Vehicle";
 import type { GMCPClientWebPush } from "./Client/WebPush";
 import type { GMCPClientApps } from "./Client/Apps";
 import type { GMCPClientTasks } from "./Client/Tasks";
@@ -62,6 +63,7 @@ export interface KnownGMCPPackageMap {
   "Client.Media": GMCPClientMedia;
   "Client.Midi": GMCPClientMidi;
   "Client.Speech": GMCPClientSpeech;
+  "Client.Vehicle": GMCPClientVehicle;
   "Client.WebPush": GMCPClientWebPush;
   "Client.Apps": GMCPClientApps;
   "Client.Tasks": GMCPClientTasks;

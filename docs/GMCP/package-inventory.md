@@ -38,6 +38,7 @@ registration path and wires package-local events to application events.
 | `Client.File` | Mongoose | Server to client | Implemented |
 | `Client.FileTransfer` | Mongoose | Client and server | Implemented |
 | `Client.Haptics` | Mongoose | Client and server | Implemented |
+| `Client.Vehicle` | Mongoose | Server to client | Implemented |
 
 ## Implemented IRE Files Not Registered
 
