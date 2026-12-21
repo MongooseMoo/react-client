@@ -5,7 +5,7 @@ Plan: "Build exactly this, inside the existing Client.Keystrokes package: Device
 - [x] Implement Devices, BindingsList additions, unprompted sends | `npx tsc --noEmit -p .` | Done when: no type errors (passed)
 - [x] Document in docs/keystrokes.md | `git diff docs/keystrokes.md` | Done when: a "Messages from the client" section exists (written)
 - [x] Tests | `npx vitest run src/gmcp/Client/Keystrokes.test.ts src/gmcp/session.test.ts src/components/GamepadPreferences.test.tsx src/gamepad` | Done when: all pass (passed)
-- [ ] Commit on feat/keystrokes-devices | `git log --oneline -1` | Done when: the commit shows
+- [x] Commit on feat/keystrokes-devices | `git log --oneline -1` | Done when: the commit shows
 
 ## Goal
 Client.Keystrokes.Devices message; BindingsList gains effective keys and axis controls; unprompted sends.
