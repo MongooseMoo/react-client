@@ -138,7 +138,7 @@ export function bindingId(binding: Pick<KeystrokeBinding, "key" | "modifiers">):
 }
 
 /** The player's key for a binding: by binding id, or a choice stored by command before ids, if only one binding has that command. */
-function overrideFor(layer: KeystrokeLayer, binding: KeystrokeBinding, overrides: KeystrokeOverrides): Chord | undefined {
+export function overrideFor(layer: KeystrokeLayer, binding: KeystrokeBinding, overrides: KeystrokeOverrides): Chord | undefined {
   const chosen = overrides[layer.id];
   if (!chosen) return undefined;
   const byId = chosen[bindingId(binding)];

@@ -11,6 +11,7 @@ import {
     type KeystrokeAxis,
     type KeystrokeBinding,
     type KeystrokeLayer,
+    overrideFor,
     type PadBinding,
     useKeystrokesStore,
 } from "../../stores/keystrokesStore";
@@ -20,6 +21,7 @@ import { INTERACT_CHORD, interactKeyHelp, isInteractModeToggle, isKeysHelpToggle
 import { Interact } from "../../Interact";
 import { gmcpJsonMessage } from "../messages";
 import { startGamepadInput } from "../../gamepad/GamepadInput";
+import { assignmentFor, connectedPads, controlText } from "../../gamepad/axes";
 
 
 /** A binding as it arrives on the wire: a key, or in a Layer a pad button instead. */
@@ -65,7 +67,25 @@ class GMCPMessageClientKeystrokesUnbindAll extends GMCPMessage {}
 
 class GMCPMessageClientKeystrokesListBindings extends GMCPMessage {}
 
-type ListedBinding = KeystrokeBinding & { id: string };
+/** A binding of a layer as listed: its key, or its pad button, and the key the player chose in its place. */
+type ListedBinding = ({ id: string } & Partial<KeystrokeBinding> & Partial<PadBinding>) & {
+    server_key?: string;
+    server_modifiers?: string[];
+};
+
+/** An axis of a layer and the control of the connected controller that moves it (none connected: no `control`). */
+interface ListedAxis {
+    id: string;
+    axis: string;
+    control?: string;
+}
+
+type ListedEntry = ListedBinding | ListedAxis;
+
+/** The connected controllers, sent as Client.Keystrokes.Devices. */
+class GMCPMessageClientKeystrokesDevices extends GMCPMessage {
+    public readonly controllers!: { id: string; standard: boolean }[];
+}
 
 const keystrokesLayer = gmcpJsonMessage<"Layer", GMCPMessageClientKeystrokesLayer>("Layer");
 const keystrokesRemoveLayer = gmcpJsonMessage<"RemoveLayer", GMCPMessageClientKeystrokesRemoveLayer>("RemoveLayer");
@@ -74,7 +94,8 @@ const keystrokesUnbind = gmcpJsonMessage<"Unbind", GMCPMessageClientKeystrokesUn
 const keystrokesBindAll = gmcpJsonMessage<"Bind_all", GMCPMessageClientKeystrokesBindAll>("Bind_all");
 const keystrokesUnbindAll = gmcpJsonMessage<"UnbindAll", GMCPMessageClientKeystrokesUnbindAll>("UnbindAll");
 const keystrokesListBindings = gmcpJsonMessage<"ListBindings", GMCPMessageClientKeystrokesListBindings>("ListBindings");
-const keystrokesBindingsList = gmcpJsonMessage<"BindingsList", never, ListedBinding[]>("BindingsList");
+const keystrokesBindingsList = gmcpJsonMessage<"BindingsList", never, ListedEntry[]>("BindingsList");
+const keystrokesDevices = gmcpJsonMessage<"Devices", never, GMCPMessageClientKeystrokesDevices>("Devices");
 
 const GMCPClientKeystrokesBase = GMCPPackage.with({
     packageName: "Client.Keystrokes",
@@ -87,6 +108,7 @@ const GMCPClientKeystrokesBase = GMCPPackage.with({
         inbound(keystrokesUnbindAll),
         inbound(keystrokesListBindings),
         outbound(keystrokesBindingsList),
+        outbound(keystrokesDevices),
     ] as const,
 });
 
@@ -152,6 +174,12 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
     private explorer?: Interact;
     private readonly gamepad: ReturnType<typeof startGamepadInput>;
     private readonly stopNotingCommands: () => void;
+    private readonly stopWatchingChoices: () => void;
+    /** Set when the connection starts (publishDevices); unprompted sends wait for it. */
+    private connected = false;
+    private listTimer: ReturnType<typeof setTimeout> | undefined;
+    /** The BindingsList the server last got, so a change that alters nothing sends nothing. */
+    private lastList = "[]";
 
     constructor(client: ConstructorParameters<typeof GMCPClientKeystrokesBase>[0]) {
         super(client);
@@ -161,7 +189,7 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
         this.on("unbind", (data) => this.handleUnbind(data));
         this.on("bindAll", (data) => this.handleBindAll(data));
         this.on("unbindAll", () => this.handleUnbindAll());
-        this.on("listBindings", () => this.sendBindingsList(this.listBindings()));
+        this.on("listBindings", () => this.sendList(this.listBindings()));
         // Capture, so a binding runs before the input's or output's own key handling.
         document.addEventListener("keydown", this.boundKeyDownHandler, true);
         this.gamepad = startGamepadInput({
@@ -170,10 +198,15 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
             active: () => document.hasFocus() && document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]') === null,
             send: (command) => this.client.sendCommand(command),
             pad: (binding) => this.firePad(binding),
+            changed: () => this.devicesChanged(),
         });
         this.stopNotingCommands = useKeystrokesStore.subscribe((state, before) => {
             if (before.interacting && !state.interacting) this.explorer = undefined;
             if (state.lastCommand && state.lastCommand !== before.lastCommand) this.gamepad.input.noteCommand(state.lastCommand.text);
+            if (state.layers !== before.layers) this.scheduleBindingsList();
+        });
+        this.stopWatchingChoices = usePreferences.subscribe((state, before) => {
+            if (state.keystrokes !== before.keystrokes || state.gamepads !== before.gamepads) this.scheduleBindingsList();
         });
     }
 
@@ -182,6 +215,43 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
         document.removeEventListener("keydown", this.boundKeyDownHandler, true);
         this.gamepad.stop();
         this.stopNotingCommands();
+        this.stopWatchingChoices();
+        this.cancelBindingsList();
+    }
+
+    /** Tells the server which controllers are connected. Called once per connection, and again when one connects or goes. */
+    public publishDevices(): void {
+        this.connected = true;
+        this.lastList = "[]";
+        this.sendDevicesList();
+    }
+
+    private sendDevicesList(): void {
+        this.sendDevices({
+            controllers: connectedPads().map((pad) => ({ id: pad.id, standard: pad.mapping === "standard" })),
+        });
+    }
+
+    private devicesChanged(): void {
+        if (!this.connected) return;
+        this.sendDevicesList();
+        this.scheduleBindingsList();
+    }
+
+    /** One BindingsList for any number of changes in a tick, and none when the list is what the server has. */
+    private scheduleBindingsList(): void {
+        if (!this.connected || this.listTimer !== undefined) return;
+        this.listTimer = setTimeout(() => {
+            this.listTimer = undefined;
+            const list = this.listBindings();
+            if (JSON.stringify(list) === this.lastList) return;
+            this.sendList(list);
+        }, 0);
+    }
+
+    private cancelBindingsList(): void {
+        if (this.listTimer !== undefined) clearTimeout(this.listTimer);
+        this.listTimer = undefined;
     }
 
     /** A pad button was pressed: in key help it says its label; otherwise it sends or stages its command as a key does. */
@@ -207,6 +277,8 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
         this.keysHelp = false;
         this.explorer = undefined;
         useKeystrokesStore.getState().clearLayers();
+        this.connected = false;
+        this.cancelBindingsList();
     }
 
     private handleKeydown(event: KeyboardEvent): void {
@@ -430,9 +502,42 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
         if (messages.length > 0) say(messages.join(". "));
     }
 
-    public listBindings(): ListedBinding[] {
-        return useKeystrokesStore.getState().layers.flatMap((layer) =>
-            layer.bindings.map((binding) => ({ id: layer.id, ...binding })),
-        );
+    /**
+     * Every binding of every layer as the player has it now, then each layer's axes with their control.
+     * A key the player changed shows their key; the server's is kept as server_key and server_modifiers.
+     */
+    public listBindings(): ListedEntry[] {
+        const { layers } = useKeystrokesStore.getState();
+        const overrides = usePreferences.getState().keystrokes;
+        const entries: ListedEntry[] = layers.flatMap((layer) => [
+            ...layer.bindings.map((binding): ListedBinding => {
+                const chosen = overrideFor(layer, binding, overrides);
+                if (!chosen || sameKey(binding, chosen)) return { id: layer.id, ...binding };
+                return {
+                    id: layer.id,
+                    ...binding,
+                    key: chosen.key,
+                    modifiers: chosen.modifiers,
+                    server_key: binding.key,
+                    server_modifiers: binding.modifiers,
+                };
+            }),
+            ...(layer.pads ?? []).map((pad): ListedBinding => ({ id: layer.id, ...pad })),
+        ]);
+        const pads = connectedPads();
+        const saved = usePreferences.getState().gamepads;
+        for (const layer of layers) {
+            for (const axis of layer.axes ?? []) {
+                const pad = pads.find((candidate) => assignmentFor(candidate, saved)[axis.name]);
+                const control = pad ? controlText(pad, assignmentFor(pad, saved)[axis.name]) : pads.length > 0 ? "not assigned" : undefined;
+                entries.push(control === undefined ? { id: layer.id, axis: axis.name } : { id: layer.id, axis: axis.name, control });
+            }
+        }
+        return entries;
+    }
+
+    private sendList(list: ListedEntry[]): void {
+        this.lastList = JSON.stringify(list);
+        this.sendBindingsList(list);
     }
 }

@@ -1032,4 +1032,162 @@ describe("GMCPClientKeystrokes", () => {
 
     expect(client.sendCommand).not.toHaveBeenCalled();
   });
+
+  describe("devices and the player's own keys", () => {
+    let pads: { id: string; index: number; connected: boolean; mapping: string; axes: number[]; buttons: never[] }[];
+    const sent = (name: string) =>
+      client.gmcp.send.mock.calls.filter(([sentName]) => sentName === `Client.Keystrokes.${name}`).map(([, payload]) => JSON.parse(payload));
+    const flightLayer = {
+      id: "#64763",
+      label: "Flight controls",
+      modal: false,
+      bindings: [{ key: "t", modifiers: ["ctrl"], command: "takeoff", label: "Take off" }],
+      axes: [{ name: "throttle", label: "Throttle", min: 0, max: 100, step: 10, centre: "hold", command: "throttle {throttle}" }],
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "performance"] });
+      pads = [];
+      Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => pads });
+      usePreferences.setState({ gamepads: {} });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      Reflect.deleteProperty(navigator, "getGamepads");
+      usePreferences.setState({ gamepads: {} });
+    });
+
+    const addPad = (id: string, mapping: string) => {
+      pads.push({ id, index: pads.length, connected: true, mapping, axes: [0, 0, 0, 0], buttons: [] });
+    };
+
+    it("sends Devices when the connection starts, listing each connected controller", () => {
+      addPad("Xbox pad", "standard");
+      addPad("Joystick", "");
+      handler.publishDevices();
+
+      expect(sent("Devices")).toEqual([
+        { controllers: [{ id: "Xbox pad", standard: true }, { id: "Joystick", standard: false }] },
+      ]);
+    });
+
+    it("sends Devices with no controllers when none is connected", () => {
+      handler.publishDevices();
+
+      expect(sent("Devices")).toEqual([{ controllers: [] }]);
+    });
+
+    it("sends Devices again, and a BindingsList, when a controller connects or disconnects", () => {
+      handler.receiveRegisteredMessage("Layer", flightLayer);
+      handler.publishDevices();
+      vi.advanceTimersByTime(10);
+      client.gmcp.send.mockClear();
+
+      addPad("Xbox pad", "standard");
+      window.dispatchEvent(new Event("gamepadconnected"));
+      vi.advanceTimersByTime(10);
+
+      expect(sent("Devices")).toEqual([{ controllers: [{ id: "Xbox pad", standard: true }] }]);
+      expect(sent("BindingsList")[0]).toContainEqual({
+        id: "#64763", axis: "throttle", control: "right stick, forward and back, reversed",
+      });
+
+      client.gmcp.send.mockClear();
+      pads[0].connected = false;
+      window.dispatchEvent(new Event("gamepaddisconnected"));
+      vi.advanceTimersByTime(10);
+
+      expect(sent("Devices")).toEqual([{ controllers: [] }]);
+      expect(sent("BindingsList")[0]).toContainEqual({ id: "#64763", axis: "throttle" });
+    });
+
+    it("lists a key the player reassigned as the effective key, with the server's as server_key", () => {
+      handler.receiveRegisteredMessage("Layer", flightLayer);
+      usePreferences.getState().setKeystrokeOverride("#64763", "key:ctrl+t", { key: "j", modifiers: ["ctrl", "shift"] });
+
+      expect(handler.listBindings()).toContainEqual({
+        id: "#64763",
+        key: "j",
+        modifiers: ["ctrl", "shift"],
+        command: "takeoff",
+        label: "Take off",
+        autosend: true,
+        server_key: "t",
+        server_modifiers: ["ctrl"],
+      });
+    });
+
+    it("leaves out server_key when the player's key is the server's", () => {
+      handler.receiveRegisteredMessage("Layer", flightLayer);
+      usePreferences.getState().setKeystrokeOverride("#64763", "key:ctrl+t", { key: "t", modifiers: ["ctrl"] });
+
+      const listed = handler.listBindings().find((entry) => "command" in entry);
+      expect(listed).toEqual({ id: "#64763", key: "t", modifiers: ["ctrl"], command: "takeoff", label: "Take off", autosend: true });
+    });
+
+    it("lists pad buttons and gives each axis the words of the control that moves it", () => {
+      addPad("Xbox pad", "standard");
+      handler.receiveRegisteredMessage("Layer", {
+        ...flightLayer,
+        bindings: [{ pad: "a", modifiers: [], command: "takeoff", label: "Take off" }],
+        axes: [...flightLayer.axes, { name: "pitch", label: "Pitch", min: -20, max: 20, step: 1, centre: "zero", command: "stick {pitch}" }],
+      });
+      usePreferences.getState().setGamepadAssignment("Xbox pad", { pitch: { index: 2 } });
+
+      expect(handler.listBindings()).toEqual([
+        { id: "#64763", pad: "a", command: "takeoff", label: "Take off", autosend: true },
+        { id: "#64763", axis: "throttle", control: "right stick, forward and back, reversed" },
+        { id: "#64763", axis: "pitch", control: "right stick, side to side" },
+      ]);
+    });
+
+    it("sends one BindingsList, unprompted, when layers arrive and leave in the same tick", () => {
+      handler.publishDevices();
+      client.gmcp.send.mockClear();
+
+      handler.receiveRegisteredMessage("Layer", flightLayer);
+      handler.receiveRegisteredMessage("Layer", helmLayer);
+      vi.advanceTimersByTime(10);
+
+      expect(sent("BindingsList")).toHaveLength(1);
+      expect(sent("BindingsList")[0].map((entry: { id: string }) => entry.id)).toContain("#12");
+
+      handler.receiveRegisteredMessage("RemoveLayer", { id: "#12" });
+      vi.advanceTimersByTime(10);
+
+      expect(sent("BindingsList")).toHaveLength(2);
+      expect(sent("BindingsList")[1].map((entry: { id: string }) => entry.id)).not.toContain("#12");
+    });
+
+    it("sends a BindingsList when the player changes a key or an axis control", () => {
+      addPad("Xbox pad", "standard");
+      handler.publishDevices();
+      handler.receiveRegisteredMessage("Layer", flightLayer);
+      vi.advanceTimersByTime(10);
+      client.gmcp.send.mockClear();
+
+      usePreferences.getState().setKeystrokeOverride("#64763", "key:ctrl+t", { key: "j", modifiers: ["ctrl"] });
+      vi.advanceTimersByTime(10);
+      expect(sent("BindingsList")).toHaveLength(1);
+      expect(sent("BindingsList")[0]).toContainEqual(expect.objectContaining({ key: "j", server_key: "t" }));
+
+      usePreferences.getState().setGamepadAssignment("Xbox pad", { throttle: { index: 1 } });
+      vi.advanceTimersByTime(10);
+      expect(sent("BindingsList")).toHaveLength(2);
+      expect(sent("BindingsList")[1]).toContainEqual({ id: "#64763", axis: "throttle", control: "left stick, forward and back" });
+    });
+
+    it("sends nothing unprompted before the connection starts or after it resets", () => {
+      handler.receiveRegisteredMessage("Layer", flightLayer);
+      vi.advanceTimersByTime(10);
+      expect(client.gmcp.send).not.toHaveBeenCalled();
+
+      handler.publishDevices();
+      client.gmcp.send.mockClear();
+      handler.reset();
+      vi.advanceTimersByTime(10);
+      expect(client.gmcp.send).not.toHaveBeenCalled();
+    });
+  });
 });
