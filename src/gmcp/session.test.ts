@@ -37,6 +37,11 @@ class MockClientMediaPackage extends GMCPPackage {
   publishEffectsSupport = vi.fn();
 }
 
+class MockClientKeystrokesPackage extends GMCPPackage {
+  packageName = 'Client.Keystrokes';
+  publishDevices = vi.fn();
+}
+
 function createSession() {
   const disconnectResets: Array<() => void> = [];
   const client = {
@@ -143,6 +148,19 @@ describe('GmcpSession', () => {
     expect(autoLogin.sendStoredLogin).toHaveBeenCalledTimes(2);
     expect(media.publishEffectsSupport).toHaveBeenCalledTimes(2);
     expect(session.ready).toBe(true);
+  });
+
+  it('tells Client.Keystrokes the connection started, so it can send its devices', () => {
+    const { session } = createSession();
+    session.register(MockCorePackage);
+    session.register(MockCoreSupportsPackage);
+    session.register(MockAutoLoginPackage);
+    session.register(MockClientMediaPackage);
+    const keystrokes = session.register(MockClientKeystrokesPackage);
+
+    session.start();
+
+    expect(keystrokes.publishDevices).toHaveBeenCalledTimes(1);
   });
 
   it('owns session readiness and reset state', () => {

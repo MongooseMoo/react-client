@@ -1,7 +1,7 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { announce } from "@react-aria/live-announcer";
-import { type AxisAssignment, assignmentFor } from "../gamepad/axes";
+import { type AxisAssignment, assignmentFor, connectedPads, controlText } from "../gamepad/axes";
 import { activeAxes, type KeystrokeAxis, useKeystrokesStore } from "../stores/keystrokesStore";
 import { usePreferences } from "../stores/preferencesStore";
 
@@ -13,21 +13,6 @@ function say(message: string): void {
 const MOVED = 0.5;
 /** Listening for a control gives up after this. */
 const LISTEN_MS = 10000;
-
-const STANDARD_AXES = ["left stick, side to side", "left stick, forward and back", "right stick, side to side", "right stick, forward and back"];
-
-function connectedPads(): Gamepad[] {
-  if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") return [];
-  return navigator.getGamepads().filter((gamepad): gamepad is Gamepad => Boolean(gamepad?.connected));
-}
-
-function controlText(gamepad: Pick<Gamepad, "mapping">, assigned: AxisAssignment | undefined): string {
-  if (!assigned) return "not assigned";
-  const name = gamepad.mapping === "standard" && assigned.index < STANDARD_AXES.length
-    ? STANDARD_AXES[assigned.index]
-    : `axis ${assigned.index + 1}`;
-  return [name, assigned.invert ? "reversed" : "", assigned.lever ? "lever" : ""].filter(Boolean).join(", ");
-}
 
 /** Focus it and press Enter, then move the control toward the axis's maximum; Escape cancels. */
 function AssignButton({ gamepad, axis }: { gamepad: Gamepad; axis: KeystrokeAxis }) {

@@ -168,7 +168,7 @@ export class GamepadInput {
 }
 
 /** Polls the browser's controllers 20 times a second while any is connected. Returns a stop function. */
-export function startGamepadInput(deps: Omit<GamepadInputDeps, "getGamepads">): {
+export function startGamepadInput(deps: Omit<GamepadInputDeps, "getGamepads"> & { changed?: () => void }): {
   input: GamepadInput;
   stop: () => void;
 } {
@@ -187,13 +187,23 @@ export function startGamepadInput(deps: Omit<GamepadInputDeps, "getGamepads">): 
       input.poll(performance.now());
     }, 50);
   };
-  const onConnected = () => run();
-  if (typeof window !== "undefined") window.addEventListener("gamepadconnected", onConnected);
+  const onConnected = () => {
+    run();
+    deps.changed?.();
+  };
+  const onDisconnected = () => deps.changed?.();
+  if (typeof window !== "undefined") {
+    window.addEventListener("gamepadconnected", onConnected);
+    window.addEventListener("gamepaddisconnected", onDisconnected);
+  }
   if (getGamepads().some((gamepad) => gamepad?.connected)) run();
   return {
     input,
     stop: () => {
-      if (typeof window !== "undefined") window.removeEventListener("gamepadconnected", onConnected);
+      if (typeof window !== "undefined") {
+        window.removeEventListener("gamepadconnected", onConnected);
+        window.removeEventListener("gamepaddisconnected", onDisconnected);
+      }
       if (timer !== undefined) clearInterval(timer);
       timer = undefined;
     },

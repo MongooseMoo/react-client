@@ -78,6 +78,7 @@ export class GmcpSession {
     coreSupports.sendSet(coreSupports.advertisedModules());
     this.require('Auth.Autologin').sendStoredLogin();
     this.require('Client.Media').publishEffectsSupport();
+    this.packageHandlers['Client.Keystrokes']?.publishDevices();
     return this.markReady();
   }
 

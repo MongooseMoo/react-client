@@ -104,3 +104,20 @@ export function readCommand(template: string, text: string): Map<string, number>
   if (!found) return undefined;
   return new Map(names.map((name, index) => [name, Number(found[index + 1])]));
 }
+
+const STANDARD_AXES = ["left stick, side to side", "left stick, forward and back", "right stick, side to side", "right stick, forward and back"];
+
+/** The controllers the browser reports as connected. */
+export function connectedPads(): Gamepad[] {
+  if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") return [];
+  return navigator.getGamepads().filter((gamepad): gamepad is Gamepad => Boolean(gamepad?.connected));
+}
+
+/** An assignment in words, as Preferences > Keys shows it: "right stick, forward and back, reversed". */
+export function controlText(gamepad: Pick<Gamepad, "mapping">, assigned: AxisAssignment | undefined): string {
+  if (!assigned) return "not assigned";
+  const name = gamepad.mapping === "standard" && assigned.index < STANDARD_AXES.length
+    ? STANDARD_AXES[assigned.index]
+    : `axis ${assigned.index + 1}`;
+  return [name, assigned.invert ? "reversed" : "", assigned.lever ? "lever" : ""].filter(Boolean).join(", ");
+}

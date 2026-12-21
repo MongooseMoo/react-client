@@ -100,8 +100,61 @@ pad button says its binding's label.
 
 `Bind`, `Unbind`, `Bind_all` (spelled so on the wire), `UnbindAll` and `ListBindings` keep working.
 They act on a layer with id `""` and label "Server keys", which is not modal. `UnbindAll` removes every
-layer. `ListBindings` is answered with `Client.Keystrokes.BindingsList`: an array of every binding in
-every layer, each with its layer's `id` added.
+layer. `ListBindings` is answered with `Client.Keystrokes.BindingsList` (see "Messages from the client").
+
+## Messages from the client
+
+The client tells the server what the player drives with, so a server can say "push the right stick
+forward" to a pad player, "press W" to a keyboard player and "type throttle 50" to anyone else.
+
+### `Client.Keystrokes.Devices`
+
+The connected game controllers. Sent once when the connection starts (after `Core.Supports`), and again
+whenever a controller connects or disconnects. An empty list means none.
+
+```json
+{"controllers": [{"id": "Xbox 360 Controller (STANDARD GAMEPAD Vendor: 045e Product: 028e)", "standard": true}]}
+```
+
+| Field | Meaning |
+|---|---|
+| `controllers[].id` | The browser's `Gamepad.id`. |
+| `controllers[].standard` | `true` when its `mapping` is `"standard"`: it has the `pad` buttons above and the default sticks. |
+
+### `Client.Keystrokes.BindingsList`
+
+One array. It answers `ListBindings`, and the client also sends it unprompted (same message, the whole
+list again) when a layer arrives or is removed (including the older `Bind` family), when the player
+changes a key in the key list, when the player assigns an axis to another control, and when a
+controller connects or disconnects. Several changes in one tick send one list, and a change that leaves
+the list as the server already has it sends nothing.
+
+Entries are of three kinds, told apart by their fields. Each has the `id` of its layer.
+
+A key binding: the binding as the server sent it, with `key` and `modifiers` as the player has them now.
+If the player chose another key, those are the player's, and the server's are kept as `server_key` and
+`server_modifiers` (left out when they are the same).
+
+A pad binding: `id`, `pad`, `command`, `label`, `autosend`. The player cannot reassign pad buttons.
+
+An axis: `id`, `axis` (the axis `name`) and `control`, the control of the connected controller that
+moves it, in the words Preferences > Keys shows: `right stick, forward and back, reversed`,
+`left stick, side to side`, `axis 3, lever`, `not assigned`. With no controller connected there is no
+`control`. (With several controllers, the first that has an assignment for the axis.) Key and pad
+entries come first, in layer order, then the axes.
+
+```json
+[
+  {"id": "#64763", "key": "j", "modifiers": ["ctrl"], "command": "takeoff", "label": "Take off", "autosend": true,
+   "server_key": "t", "server_modifiers": ["ctrl"]},
+  {"id": "#64763", "pad": "a", "command": "gear", "label": "Gear", "autosend": true},
+  {"id": "#64763", "axis": "throttle", "control": "right stick, forward and back, reversed"},
+  {"id": "#64763", "axis": "pitch"}
+]
+```
+
+"Reversed" means the control's positive end gives the axis's low values, so a standard pad's throttle,
+reversed on the right stick, opens when the stick is pushed forward.
 
 ## Matching a key
 
