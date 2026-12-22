@@ -2,7 +2,7 @@ Plan: "turn this into issues and make it happen"
 
 - [x] Reproduce in tests: `npx vitest run src/components/personalDataOwnership.test.tsx` on the old code. Done when the new tests fail there | Evidence: 5 of 20 failed on master's output.tsx, personalDataStore.ts and outputStore.ts.
 - [x] Fix it: `npx vitest run src/components/personalDataOwnership.test.tsx src/components/output.test.tsx`. Done when all pass and `npx tsc --noEmit` is clean | Evidence: 66 of 66 passed, tsc exit 0.
-- [ ] Sign in as a guest with the fixed client on the live server: `node arrival-local.mjs`. Done when the first room is still in the output pane afterwards.
+- [x] Sign in as a guest with the fixed client on the live server: `node arrival-local.mjs`. Done when the first room is still in the output pane afterwards. | Evidence: 3,249 characters still in the output 15 seconds after sign-in, first room and welcome text included.
 - [ ] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green.
 - [ ] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 331 closed.
 - [ ] Check the released site as a guest: `node arrival.mjs`. Done when the first room is still in the output pane on client.mongoose.world.
