@@ -196,6 +196,9 @@ class Output extends React.Component<Props, State> {
   private previousConnected = useConnectionStore.getState().connected;
   private previousSessionReady = useConnectionStore.getState().sessionReady;
   private lastOutputEntryId = 0;
+  private connects = usePersonalDataStore.getState().connects;
+  /** Lines from this id on were printed before anyone signed in on this connection. */
+  private arrivalFrom = this.ownerIdentity ? Infinity : 0;
   private lastFocusedOutputElement: HTMLElement | null = null;
 
   private recoverOutputFocus = () => {
@@ -586,17 +589,27 @@ componentDidUpdate(
 
   componentDidMount() {
     this.unsubscribeOwner = usePersonalDataStore.subscribe(() => {
-      const { owner, reconnectingOwner } = usePersonalDataStore.getState();
+      const { owner, reconnectingOwner, connects } = usePersonalDataStore.getState();
+      if (connects !== this.connects) {
+        this.connects = connects;
+        this.arrivalFrom = this.messageKey;
+      }
+      const arrivalFrom = this.arrivalFrom;
+      if (owner) this.arrivalFrom = Infinity;
       // Between connecting and signing in, the screen keeps the last player's output.
       if (!owner && reconnectingOwner) return;
       const key = personalStorageKey('output');
       if (key === this.storageKey && (owner ? ownerKey(owner) : '') === (this.ownerIdentity ? ownerKey(this.ownerIdentity) : '')) return;
       this.cancelScheduledSave();
+      // What this connection printed before the sign-in is the new player's, not the last one's.
+      // Commands typed then are dropped: they can hold a password.
+      const arrival = owner ? this.allLines.filter(line => line.id >= arrivalFrom && line.type !== OutputType.Command) : [];
+      this.allLines = this.allLines.filter(line => line.id < arrivalFrom);
       this.saveOutput();
       this.storageKey = key;
       this.ownerIdentity = owner;
-      this.allLines = this.loadOutput();
-      this.lastOutputEntryId = 0;
+      this.allLines = [...this.loadOutput(), ...arrival].slice(-Output.MAX_OUTPUT_LENGTH);
+      if (!owner) this.arrivalFrom = this.messageKey;
       this.totalLinesAdded = this.prevTotalLinesAdded = this.allLines.length;
       this.frozenRef.current?.replaceChildren();
       this.frozenCount = this.frozenHiddenCount = 0;

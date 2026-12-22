@@ -222,3 +222,71 @@ it('partitions recall and keeps visitor commands out of saved history', async ()
   fireEvent.keyDown(input, { key: 'ArrowUp' });
   expect(input).toHaveValue('look as A');
 });
+
+const lines = () => [...document.querySelectorAll('[class*="output-line-"]')].map(line => line.textContent);
+const print = (text: string) => useOutputStore.getState().addMessage(text);
+
+it.each([false, true])('keeps a first sign-in\'s arrival text on screen without announcing it again (visitor %s)', async (visitor) => {
+  usePersonalDataStore.setState({ visitor, visitorWindow: visitor });
+  render(<Output client={{} as MudClient} />);
+  await act(async () => { usePersonalDataStore.getState().clearForConnect(); });
+  await act(async () => { print('Welcome'); });
+  // The room is still queued when the player is named.
+  await act(async () => { print('The first room'); usePersonalDataStore.getState().confirm(a); });
+  await act(async () => { print('After sign-in'); });
+  expect(lines()).toEqual(['Welcome', 'The first room', 'After sign-in']);
+  expect(announce).toHaveBeenCalledTimes(3);
+});
+
+it('puts saved history before the arrival text, saves both, and drops commands typed before sign-in', async () => {
+  vi.useFakeTimers();
+  usePersonalDataStore.getState().confirm(a);
+  const first = render(<Output client={{} as MudClient} />);
+  await act(async () => { print('Yesterday'); });
+  first.unmount();
+  usePersonalDataStore.setState({ owner: undefined });
+  render(<Output client={{} as MudClient} />);
+  await act(async () => { usePersonalDataStore.getState().clearForConnect(); });
+  await act(async () => { useOutputStore.getState().addCommand('connect me hunter2'); print('The first room'); });
+  await act(async () => usePersonalDataStore.getState().confirm(a));
+  expect(lines()).toEqual(['Yesterday', 'The first room']);
+  await act(async () => vi.advanceTimersByTime(600));
+  const saved = localStorage.getItem(personalStorageKey('output', a) ?? '');
+  expect(saved).toContain('Yesterday');
+  expect(saved).toContain('The first room');
+  expect(saved).not.toContain('hunter2');
+});
+
+it('gives a different player only their own arrival text', async () => {
+  vi.useFakeTimers();
+  usePersonalDataStore.getState().confirm(a);
+  render(<Output client={{} as MudClient} />);
+  await act(async () => { print('Private to A'); usePersonalDataStore.getState().clearForConnect(); });
+  await act(async () => { print('Arrival of B'); });
+  await act(async () => vi.advanceTimersByTime(600));
+  await act(async () => usePersonalDataStore.getState().confirm(b));
+  expect(lines()).toEqual(['Arrival of B']);
+  expect(localStorage.getItem(personalStorageKey('output', a) ?? '')).toContain('Private to A');
+  expect(localStorage.getItem(personalStorageKey('output', a) ?? '')).not.toContain('Arrival of B');
+});
+
+it('treats text from a reconnect as the same player\'s when they later switch player', async () => {
+  usePersonalDataStore.getState().confirm(a);
+  render(<Output client={{} as MudClient} />);
+  await act(async () => { usePersonalDataStore.getState().clearForConnect(); });
+  await act(async () => { print('Back as A'); });
+  await act(async () => usePersonalDataStore.getState().confirm(a));
+  await act(async () => usePersonalDataStore.getState().confirm(b));
+  expect(lines()).toEqual([]);
+});
+
+it('keeps showing new text after a visitor change before anyone signs in', async () => {
+  render(<Output client={{} as MudClient} />);
+  await act(async () => { print('One'); print('Two'); });
+  await act(async () => {
+    usePersonalDataStore.getState().setVisitor(true);
+    usePersonalDataStore.setState({ visitorWindow: true });
+  });
+  await act(async () => { print('Three'); });
+  expect(lines()).toContain('Three');
+});
