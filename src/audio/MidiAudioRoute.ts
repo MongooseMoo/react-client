@@ -1,5 +1,6 @@
 import type { Bus, Cacophony } from 'cacophony';
 import type { SynthAudioOutput } from '../VirtualMidiService';
+import { levelOf } from './mix';
 
 export interface MidiRoute {
   readonly chain?: string;
@@ -36,6 +37,7 @@ export class MidiAudioRoute {
   getOutput(): SynthAudioOutput {
     if (!this.bus) {
       this.bus = this.cacophony.createBus();
+      this.applyLevel();
       const master = this.cacophony.getBus('master');
       if (master) this.connected.add(master); // createBus auto-connects to master.
       this.apply();
@@ -48,6 +50,11 @@ export class MidiAudioRoute {
         void this.cacophony.noteActivity();
       },
     };
+  }
+
+  /** Notes are music. */
+  applyLevel(): void {
+    if (this.bus) this.bus.gain = levelOf('music');
   }
 
   setRoute(route: MidiRoute): void {

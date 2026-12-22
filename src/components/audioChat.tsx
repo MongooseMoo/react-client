@@ -80,7 +80,7 @@ const SpatialLiveKitAudio: React.FC<AudioChatProps & VoiceRoute> = ({ client, ch
       const mediaStreamTrack = liveKitRemoteMediaStreamTrack(track);
       if (mediaStreamTrack && !trackRef.participant.isLocal) {
         activeParticipantIds.add(trackRef.participant.identity);
-        bridge.attachParticipantTrack(trackRef.participant.identity, mediaStreamTrack);
+        bridge.attachParticipantTrack(trackRef.participant.identity, mediaStreamTrack, trackRef.participant.name || undefined);
       }
     });
 

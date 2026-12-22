@@ -7,7 +7,7 @@
 
 import { OCTAVE_BAND_COUNT } from 'cacophony';
 
-import type { AudioCatalogIds } from './audioDiagnostics';
+import type { AudioCatalogIds, AudioCategory } from './audioDiagnostics';
 import { SPATIAL_MODELS, type SpatialModel, type SpatialProfile } from './distanceModel';
 import type { EffectParams, EffectSpec } from './effects/types';
 import type {
@@ -18,6 +18,7 @@ import type {
   ClientMediaPlayPayload,
   ClientMediaStopPayload,
   ClientMediaUpdatePayload,
+  MediaSource,
   MediaType,
 } from './MediaService';
 
@@ -38,6 +39,7 @@ interface NumberRange {
 }
 
 const MEDIA_TYPES: readonly MediaType[] = ['sound', 'music', 'video'];
+const CATEGORIES: readonly AudioCategory[] = ['effects', 'ambience', 'music', 'voice', 'ui'];
 const CURVES = ['linear', 'exponential'] as const;
 
 function fail(message: string): never {
@@ -289,12 +291,24 @@ function checkLoopWindow(
   }
 }
 
+/** Where the server says a sound comes from. Only what the client shows is kept. */
+function mediaSource(raw: unknown): MediaSource | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const { ownerName, throughDoor } = raw as Fields;
+  return defined({
+    ownerName: typeof ownerName === 'string' && ownerName ? ownerName : undefined,
+    throughDoor: Boolean(throughDoor),
+  });
+}
+
 /** The fields Play and Update share; Update sends only the groups that changed. */
 function mediaFields(r: Fields, what: string) {
   const fieldsOut = {
     name: optString(r, 'name', what),
     url: optString(r, 'url', what),
     type: optMediaType(r, what),
+    // An unknown category is no reason to lose the sound: it stays unclassified.
+    category: CATEGORIES.find((category) => category === r.category),
     tag: optString(r, 'tag', what),
     key: optString(r, 'key', what),
     volume: optNumber(r, 'volume', what, { min: 0 }),
@@ -354,6 +368,7 @@ export function decodeMediaPlay(raw: unknown): ClientMediaPlayPayload {
     album: optString(r, 'album', what),
     artwork: optArtwork(r, what),
     catalog: optCatalog(r, what),
+    source: mediaSource(r.source),
   });
 }
 

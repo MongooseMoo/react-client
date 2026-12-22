@@ -15,6 +15,7 @@ import {
   FaQuestionCircle,
   FaTasks,
   FaUsers,
+  FaVolumeUp,
 } from 'react-icons/fa';
 const FileTransferUI = React.lazy(() => import('./FileTransfer'));
 import AudioChatBoundary from './AudioChatBoundary';
@@ -24,6 +25,7 @@ const HelpPanel = React.lazy(() => import('./HelpPanel'));
 const PhotoPanel = React.lazy(() => import('./PhotoPanel'));
 const PropertiesPanel = React.lazy(() => import('./PropertiesPanel'));
 const AppsPanel = React.lazy(() => import('./AppsPanel'));
+const SoundPanel = React.lazy(() => import('./SoundPanel'));
 const TasksPanel = React.lazy(() => import('./TasksPanel'));
 import Tabs, { type TabProps, type TabsRef, TabShownContext } from './tabs';
 import './sidebar.css';
@@ -308,6 +310,14 @@ const Sidebar = React.forwardRef<SidebarRef, SidebarProps>(
         content: <Suspense fallback={<p role="status">Loading tasks…</p>}><TasksPanel client={client} /></Suspense>,
         mountOnSelect: true,
         condition: hasTasks,
+      },
+      {
+        id: 'sounds-tab',
+        label: 'Sounds',
+        icon: <FaVolumeUp />,
+        content: <Suspense fallback={<p role="status">Loading sounds…</p>}><SoundPanel client={client} /></Suspense>,
+        mountOnSelect: true,
+        condition: true,
       },
     ];
 

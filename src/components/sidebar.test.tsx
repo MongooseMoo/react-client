@@ -48,10 +48,11 @@ it('numbers tabs by their place on screen, so a tab that arrives renumbers those
   outside.focus();
   act(() => { ref.current?.switchToTab(2); });
   expect(usersPanel()).toContainElement(document.activeElement as HTMLElement);
-  // Room, Map, Players, Help, Voice chat, Files, Photos, Properties, Apps.
+  // Room, Map, Players, Help, Voice chat, Files, Photos, Properties, Apps, Sounds.
   expect(ref.current?.hasTab(6)).toBe(true);
   expect(ref.current?.hasTab(8)).toBe(true);
-  expect(ref.current?.hasTab(9)).toBe(false);
+  expect(ref.current?.hasTab(9)).toBe(true);
+  expect(ref.current?.hasTab(10)).toBe(false);
   expect(ref.current?.indexOfTab('midi-tab')).toBe(-1);
 });
 
@@ -118,6 +119,7 @@ it('orders every tab by purpose and numbers them without gaps', () => {
     ['Photos', 'Control+Shift+0'],
     ['Properties', null],
     ['Apps', null],
+    ['Sounds', null],
   ]);
 });
 

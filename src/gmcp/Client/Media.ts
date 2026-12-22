@@ -29,6 +29,7 @@ import {
   MediaPayloadError,
 } from '../../audio/mediaPayloads';
 import { errorMessage } from '../../audio/audioDiagnostics';
+import { levelOf } from '../../audio/mix';
 import {
   mongooseToWebAudioVector,
   mongooseToWebAudioOrientation,
@@ -344,17 +345,29 @@ export class GMCPClientMedia extends GMCPClientMediaBase {
    * the next one replaces the last instead of piling up. `at`, in the server's axes, plays it
    * there instead of where the payload says.
    */
-  playEarcon(raw: unknown, at?: Position): void {
+  playEarcon(raw: unknown, at?: Position): Promise<void> {
     const placed = at && { position: at, is3d: true };
     const data = { ...decodeMediaPlay(raw), ...placed, key: EARCON_KEY, continue: false };
-    this.handlePlay(data).catch((error) => logMediaFailure('Play', data, error));
+    return this.handlePlay(data).catch((error) => logMediaFailure('Play', data, error));
+  }
+
+  /** Plays an earcon until it ends, the signal stops it, or it has had `longest` milliseconds. */
+  async playEarconThrough(raw: unknown, at: Position | undefined, signal: AbortSignal, longest = 2000): Promise<void> {
+    await this.playEarcon(raw, at);
+    const [sound] = this.soundsByKey(EARCON_KEY);
+    const until = Date.now() + longest;
+    while (sound?.isPlaying && !signal.aborted && Date.now() < until) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    // Another earcon may have taken the key meanwhile, and is not this one's to stop.
+    if (sound && this.soundsByKey(EARCON_KEY)[0] === sound) this.client.media.stop({ key: EARCON_KEY });
   }
 
   /** A short tone at a point in the room, in the server's axes: for a wall, or a thing with no earcon. */
   playTone(frequency: number, at: Position): void {
     const tone = this.client.media.cacophony.createOscillator({ type: 'triangle', frequency }, 'HRTF');
     placeAt(tone, at);
-    tone.play({ volume: 0.4 });
+    tone.play({ volume: 0.4 * levelOf('effects') });
     setTimeout(() => { tone.stop(); tone.cleanup(); }, 90);
   }
 
@@ -367,7 +380,7 @@ export class GMCPClientMedia extends GMCPClientMediaBase {
     buffer.getChannelData(0).set(samples);
     cacophony.createSound(buffer, 'buffer', 'HRTF').then((sound) => {
       placeAt(sound, at);
-      sound.play({ volume: 0.6 });
+      sound.play({ volume: 0.6 * levelOf('effects') });
       setTimeout(() => sound.cleanup(), buffer.duration * 1000 + 200);
     }).catch((error) => logMediaFailure('Play', { name: `${struck} tap` }, error));
   }

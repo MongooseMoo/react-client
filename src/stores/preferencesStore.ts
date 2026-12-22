@@ -6,6 +6,7 @@ import {
   type LocalStorageSchema,
 } from "../persistence";
 import type { Chord } from "../keystrokeChords";
+import type { AudioCategory } from "../audio/audioDiagnostics";
 import type { DeviceAssignment, GamepadAssignments } from "../gamepad/axes";
 
 export enum AutoreadMode {
@@ -30,11 +31,21 @@ export type SpeechPreferences = {
   volume: number;
 };
 
+export type SoundLevels = Record<AudioCategory, { volume: number; muted: boolean }>;
+
+/** A saved set of levels, with the volume of client speech. */
+export type SoundMix = { name: string; levels: SoundLevels; speech: number };
+
 export type SoundPreferences = {
   muteInBackground: boolean;
   volume: number;
   // Turn the sound scene with the device's motion sensor (src/audio/headTracking.ts).
   headTracking: boolean;
+  // Each kind of sound, under the master volume (src/audio/mix.ts).
+  levels: SoundLevels;
+  mixes: SoundMix[];
+  // The kinds that are quieter while the player reviews output.
+  lowerInReview: AudioCategory[];
 };
 
 // "default" follows the Speech tab's Auto Read; the others override it for
@@ -173,7 +184,20 @@ function getInitialPreferences(): PrefState {
       pitch: 1.0,
       volume: 1.0,
     },
-    sound: { muteInBackground: false, volume: 1.0, headTracking: false },
+    sound: {
+      muteInBackground: false,
+      volume: 1.0,
+      headTracking: false,
+      levels: {
+        music: { volume: 1, muted: false },
+        effects: { volume: 1, muted: false },
+        ambience: { volume: 1, muted: false },
+        voice: { volume: 1, muted: false },
+        ui: { volume: 1, muted: false },
+      },
+      mixes: [],
+      lowerInReview: [],
+    },
     channels: {
       say_to_you: { autoreadMode: "default", voice: "", notify: true },
     },
@@ -205,7 +229,11 @@ function mergePreferences(initial: PrefState, stored: PrefState): PrefState {
     ...initial,
     general: { ...initial.general, ...stored.general },
     speech: { ...initial.speech, ...stored.speech },
-    sound: { ...initial.sound, ...stored.sound },
+    sound: {
+      ...initial.sound,
+      ...stored.sound,
+      levels: { ...initial.sound.levels, ...stored.sound?.levels },
+    },
     channels: { ...initial.channels, ...stored.channels },
     editor: { ...initial.editor, ...stored.editor },
     keyboard: { ...initial.keyboard, ...stored.keyboard },

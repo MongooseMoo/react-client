@@ -23,6 +23,8 @@ export interface EffectsSupport {
   maxEffectsPerChain: number;
   /** The client applies the `bandGains` field of Play/Update (eight band gains per voice). */
   bandGains: boolean;
+  /** Asks for the `category` of each Play, which the server otherwise leaves out. */
+  mixCategories: boolean;
 }
 
 /** The latest queued build for one chain id; it never rejects. */
@@ -53,6 +55,7 @@ export function buildEffectsSupport(voice: unknown = Playback.prototype): Effect
     maxChains: MAX_CHAINS,
     maxEffectsPerChain: MAX_EFFECTS_PER_CHAIN,
     bandGains: hasBandGains(voice),
+    mixCategories: true,
   };
 }
 
