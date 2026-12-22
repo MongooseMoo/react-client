@@ -38,3 +38,55 @@ export function setInputTextAndFocus(text: string, caret?: number): void {
   useInputStore.getState().setText(text);
   focusCommandInput();
 }
+
+/** What is in the command input, with its selection. */
+function currentDraft(): Draft {
+  const { text } = useInputStore.getState();
+  const input = commandInputRef?.current;
+  if (input?.value !== text) return { text, start: text.length, end: text.length, direction: "none" };
+  return { text, start: input.selectionStart, end: input.selectionEnd, direction: input.selectionDirection };
+}
+
+function show(draft: Draft): void {
+  selectDraft(draft);
+  useInputStore.getState().setText(draft.text);
+}
+
+/** Puts an action in the command input for the player to finish, setting aside a draft of theirs that is there. */
+export function finishInInput(command: string, caret?: number): void {
+  const { text, finishing, setAside } = useInputStore.getState();
+  if (text && !finishing) setAside(currentDraft());
+  setInputTextAndFocus(command, caret);
+  useInputStore.setState({ finishing: true });
+}
+
+/** Empties the input after an action was sent or cancelled, and brings back the draft it had set aside. */
+export function endAction(): void {
+  const store = useInputStore.getState();
+  store.setText("");
+  const draft = store.takeAside();
+  if (draft) show(draft);
+}
+
+/** Sets the draft aside, for the player to write something else first. */
+export function setDraftAside(): boolean {
+  const { text, finishing, setAside, setText } = useInputStore.getState();
+  if (!text || finishing) return false;
+  setAside(currentDraft());
+  setText("");
+  focusCommandInput();
+  return true;
+}
+
+/** Brings back the newest draft set aside. One in the input takes its place. */
+export function returnToDraft(): boolean {
+  const { text, finishing, takeAside, setAside } = useInputStore.getState();
+  const now = currentDraft();
+  const draft = takeAside();
+  if (!draft) return false;
+  if (text && !finishing) setAside(now);
+  useInputStore.setState({ finishing: false });
+  show(draft);
+  focusCommandInput();
+  return true;
+}

@@ -89,7 +89,7 @@ export class Interact {
           this.action = undefined;
         } else if (before.keysMode && state.resumeOnSend && useInputStore.getState().text === this.draft.text) {
           // A server menu is asking for free text. Don't submit the player's old command as the answer.
-          useInputStore.getState().clear();
+          useInputStore.getState().setText("");
         }
       }),
     );
@@ -261,8 +261,7 @@ export class Interact {
   }
 
   private send(command: string) {
-    if (this.client.autosay) this.client.sendCommand(command, { answer: true });
-    else this.client.sendCommand(command);
+    this.client.sendCommand(command);
   }
 
   private choose(target: Target, step: number) {

@@ -7,6 +7,8 @@ import {
 } from '../reservedShortcuts';
 import { activeBindings, bindingLabel, findPadBinding, useKeystrokesStore } from '../stores/keystrokesStore';
 import { PAD_NAMES } from '../gamepad/GamepadInput';
+import { returnToDraft, setDraftAside } from '../inputFocus';
+import { useInputStore } from '../stores/inputStore';
 import { usePreferences } from '../stores/preferencesStore';
 
 export interface ClientAction {
@@ -168,6 +170,9 @@ export function useClientActions(targets?: ActionTargets): ClientAction[] {
 
   if (command) {
     actions.push({ name: 'Command input', description: 'Return to your draft.', run: () => command.focus() });
+    const { text, finishing, aside } = useInputStore.getState();
+    if (text && !finishing) actions.push({ name: 'Set draft aside', description: 'Empty the command input and keep the draft for later.', run: () => { setDraftAside(); } });
+    if (aside.length) actions.push({ name: 'Return to draft set aside', description: aside[aside.length - 1].text, run: () => { returnToDraft(); } });
     keyboard('Command history', 'Search previous commands. Escape keeps your draft.', 'r', { ctrlKey: true });
     keyboard('Verb help', 'Look up the command at the cursor.', 'F1', { ctrlKey: true });
     if (!interact) {

@@ -2,8 +2,8 @@ Plan: "turn this into issues and make it happen"
 
 - [x] Materials, tap sounds, reach and vibration, with tests: `npx vitest run src/materials.test.ts src/walk.test.ts src/gmcp/Client/Keystrokes.test.ts`. Done when they pass and `npx tsc --noEmit` is clean. | Evidence: with src/map/pointing.test.ts, 119 passed; tsc exit 0.
 - [x] Tap something within reach on the live server: `node tap-near.mjs`. Done when the material is said, one tap sounds and nothing is sent. | Evidence: in the square, from 0.2 m, three taps each said "a newspaper rack: steel, brushed", played one 2.1 s tap (the rack's own 0.02 s earcon came from pointing) and sent nothing. At 18.2 m it said how far and played nothing.
-- [ ] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green.
-- [ ] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 333 closed.
+- [x] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green. | Evidence: PR 341, checks passed.
+- [x] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 333 closed. | Evidence: PR 341 is merged, issue 333 closed.
 
 # Tap a thing to hear and feel what it is made of (issue 333)
 
@@ -30,4 +30,4 @@ Branch `feat/tap-things`, worktree `C:\Users\Q\code\react-client-tap`. Built and
 
 ## Next step
 
-First open step above.
+None: done.

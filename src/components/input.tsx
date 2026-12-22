@@ -9,17 +9,17 @@ import { useInputStore } from "../stores/inputStore";
 import { useKeystrokesStore } from "../stores/keystrokesStore";
 import { type Completion, type Draft, commandVerb, completions } from "../commandCompletion";
 import CommandDialog, { type CommandTool } from "./CommandDialog";
-import { type InputSelection, registerCommandInput } from "../inputFocus";
+import { endAction, type InputSelection, registerCommandInput } from "../inputFocus";
 import VoiceCommandButton from "./VoiceCommandButton";
 import { personalStorageKey, usePersonalDataStore } from '../stores/personalDataStore';
-import type MudClient from "../client";
+import type { default as MudClient, SendOutcome } from "../client";
 import {
   loadStoredValue,
   saveStoredValue,
   type LocalStorageSchema,
 } from "../persistence";
 
-type SendFunction = (text: string) => void;
+type SendFunction = (text: string) => SendOutcome | Promise<SendOutcome> | void;
 
 type Props = {
   onSend: SendFunction;
@@ -45,6 +45,7 @@ const commandHistorySchema: LocalStorageSchema<string[]> = {
 const CommandInput = ({ onSend, inputRef, client }: Props) => {
   const commandHistoryRef = useRef(new CommandHistory());
   const text = useInputStore((s) => s.text);
+  const finishing = useInputStore((s) => s.finishing);
   const interaction = useKeystrokesStore(s => s.interacting && s.keysMode ? s.interactMessage : undefined);
   const owner = usePersonalDataStore((s) => s.owner);
   const visitor = usePersonalDataStore((s) => s.visitor);
@@ -65,7 +66,7 @@ const CommandInput = ({ onSend, inputRef, client }: Props) => {
     }
   });
 
-  const edit = (draft: Draft) => {
+  const edit = (draft: InputSelection) => {
     restore.current = draft;
     useInputStore.getState().setText(draft.text);
   };
@@ -117,14 +118,33 @@ const CommandInput = ({ onSend, inputRef, client }: Props) => {
     // Send finishes listening, and the final transcript is sent instead.
     if (useInputStore.getState().dictation?.interceptSend()) return;
     // From the store, not the render: a voice command sets the text and sends at once.
-    const currentInput = useInputStore.getState().text;
-    onSend(currentInput);
-    if (useKeystrokesStore.getState().commandSent(currentInput)) announce("Keys mode on", "assertive", 2000);
-    if (currentInput.trim() && owner) {
+    const { text: currentInput, finishing, ownerResets } = useInputStore.getState();
+    const outcome = onSend(currentInput);
+    if (outcome === "refused") {
+      // It stays in the box to edit and send again, but a held Enter does not send it.
+      useInputStore.getState().setNeedsFreshEnter(true);
+      return;
+    }
+    const remember = () => {
+      if (!currentInput.trim() || !owner) return;
       commandHistoryRef.current.addCommand(currentInput);
       saveHistory();
-    }
-    useInputStore.getState().clear();
+    };
+    if (useKeystrokesStore.getState().commandSent(currentInput)) announce("Keys mode on", "assertive", 2000);
+    if (finishing) endAction();
+    else useInputStore.setState({ text: "", needsFreshEnter: false });
+    if (outcome instanceof Promise) {
+      void outcome.then(result => {
+        const personal = usePersonalDataStore.getState();
+        const input = useInputStore.getState();
+        if (result === "stale" || personal.owner !== owner || input.ownerResets !== ownerResets) return;
+        if (result !== "refused") return remember();
+        const draft: Draft = { text: currentInput, start: currentInput.length, end: currentInput.length, direction: "none" };
+        if (!input.text) return edit({ ...draft, preserveFocus: true });
+        input.setAside(draft);
+        announce(`Not sent, and set aside: ${currentInput}`, "polite");
+      });
+    } else remember();
     inputRef.current?.focus();
     setCycle(undefined);
   }, [onSend, inputRef, saveHistory, owner]);
@@ -166,6 +186,13 @@ const CommandInput = ({ onSend, inputRef, client }: Props) => {
       e.preventDefault();
       edit(active.draft);
       setCycle(undefined);
+      return;
+    }
+    if (e.key === "Escape" && plain && finishing) {
+      e.preventDefault();
+      endAction();
+      if (useKeystrokesStore.getState().resumeOnSend) useKeystrokesStore.getState().setKeysMode(true);
+      announce("Action cancelled", "assertive", 2000);
       return;
     }
     if (["Control", "Alt", "Meta", "Shift"].includes(e.key)) return;
@@ -225,7 +252,7 @@ const CommandInput = ({ onSend, inputRef, client }: Props) => {
         onKeyDown={handleKeyDown}
         onBlur={() => setCycle(undefined)}
         onClick={() => setCycle(undefined)}
-        data-completing={cycle ? "" : undefined}
+        data-completing={cycle || finishing ? "" : undefined}
         aria-keyshortcuts="Control+r Control+F1"
         onKeyUp={(e) => {
           if (e.key === "Enter" && useInputStore.getState().needsFreshEnter) {

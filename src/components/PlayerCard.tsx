@@ -1,6 +1,6 @@
 import React from 'react';
 import type { RoomPlayer } from '../gmcp/Room';
-import { setInputTextAndFocus } from '../inputFocus';
+import { finishInInput } from '../inputFocus';
 import { playerActions } from '../itemActions';
 import './PlayerCard.css';
 import { useFocusRecovery } from '../hooks/useFocusRecovery';
@@ -34,12 +34,12 @@ const PlayerCard: React.FC<PlayerCardProps> = ({
   const actions = playerActions(player);
   const handlePageClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setInputTextAndFocus(actions.page.command);
+    finishInInput(actions.page.command);
   };
 
   const handleSayToClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setInputTextAndFocus(actions.say.command);
+    finishInInput(actions.say.command);
   };
 
   const handleLookClick = (e: React.MouseEvent) => {

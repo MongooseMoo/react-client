@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { Draft } from "../commandCompletion";
 
 /** A voice command in progress, which the send path must ask before sending. */
 export interface DictationHandle {
@@ -21,7 +22,14 @@ interface InputStoreState {
    * releasing Enter or by any change to the text.
    */
   needsFreshEnter: boolean;
+  /** The text is an action the player is finishing, such as "put  in chest", not a draft of theirs. */
+  finishing: boolean;
+  /** Drafts set aside, the newest last. */
+  aside: Draft[];
   setText: (text: string) => void;
+  setAside: (draft: Draft) => void;
+  /** Takes the newest draft set aside off the list. */
+  takeAside: () => Draft | undefined;
   setDictation: (dictation: DictationHandle | null) => void;
   setNeedsFreshEnter: (needsFreshEnter: boolean) => void;
   setAutosay: (autosay: boolean) => void;
@@ -40,14 +48,22 @@ interface InputStoreState {
  * Reactive state for the command input box. Holds only the text; imperative DOM
  * focus lives in `inputFocus.ts`. Usable outside React via `useInputStore.getState()`.
  */
-export const useInputStore = create<InputStoreState>((set) => ({
+export const useInputStore = create<InputStoreState>((set, get) => ({
   text: "",
+  finishing: false,
+  aside: [],
   autosay: false,
   visibleCommands: [],
   dictation: null,
   needsFreshEnter: false,
   setText: (text) =>
-    set((state) => ({ text, needsFreshEnter: state.needsFreshEnter && text === state.text })),
+    set((state) => ({ text, needsFreshEnter: state.needsFreshEnter && text === state.text, finishing: state.finishing && text !== "" })),
+  setAside: (draft) => set((state) => ({ aside: [...state.aside, draft] })),
+  takeAside: () => {
+    const draft = get().aside.at(-1);
+    if (draft) set((state) => ({ aside: state.aside.slice(0, -1) }));
+    return draft;
+  },
   setDictation: (dictation) => set({ dictation }),
   setNeedsFreshEnter: (needsFreshEnter) => set({ needsFreshEnter }),
   setAutosay: (autosay) => set({ autosay }),
@@ -63,10 +79,10 @@ export const useInputStore = create<InputStoreState>((set) => ({
         visibleCommands: state.visibleCommands.filter((command) => !removed.has(command)),
       };
     }),
-  clear: () => set({ text: "", needsFreshEnter: false }),
+  clear: () => set({ text: "", needsFreshEnter: false, finishing: false, aside: [] }),
   ownerResets: 0,
   discardForNewOwner: () =>
-    set((state) => ({ text: "", needsFreshEnter: false, ownerResets: state.ownerResets + 1 })),
+    set((state) => ({ text: "", needsFreshEnter: false, finishing: false, aside: [], ownerResets: state.ownerResets + 1 })),
   resetCommands: () => set({ visibleCommands: [] }),
 }));
 

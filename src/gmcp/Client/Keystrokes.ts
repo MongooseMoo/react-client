@@ -2,6 +2,7 @@ import { announce } from "@react-aria/live-announcer";
 import { inbound, outbound } from "../../protocol/messages";
 import { GMCPMessage, GMCPPackage } from "../package";
 import { useInputStore } from "../../stores/inputStore";
+import { finishInInput } from "../../inputFocus";
 import {
     bindingLabel,
     findBinding,
@@ -296,7 +297,7 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
             this.client.sendCommand(binding.command);
             return;
         }
-        useInputStore.getState().setText(binding.command);
+        finishInInput(binding.command);
         if (useKeystrokesStore.getState().keysMode) {
             useKeystrokesStore.getState().pauseKeysMode();
             say("Keys mode off");
@@ -414,7 +415,10 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
             this.client.sendCommand(command);
             return;
         }
-        useInputStore.getState().setText(command);
+        const draft = useInputStore.getState().text;
+        // A command that takes in what was typed has not lost it.
+        if (command.includes(draft)) useInputStore.setState({ text: command, needsFreshEnter: false, finishing: true });
+        else finishInInput(command);
         if (useKeystrokesStore.getState().keysMode) {
             // The player types the rest; sending it turns keys mode back on.
             useKeystrokesStore.getState().pauseKeysMode();
