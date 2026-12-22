@@ -9,13 +9,15 @@ vi.mock("@react-aria/live-announcer", () => ({
 import { useInputStore } from "../../stores/inputStore";
 import { useItemsStore } from "../../stores/itemsStore";
 import { useRoomStore } from "../../stores/roomStore";
+import { useSpatialStore } from "../../stores/spatialStore";
+import { mongooseToWebAudioVector } from "../../audio/mongooseCoordinates";
 import { useKeystrokesStore } from "../../stores/keystrokesStore";
 import { usePreferences } from "../../stores/preferencesStore";
 import { GMCPClientKeystrokes } from "./Keystrokes";
 
 function createMockClient() {
   return {
-    gmcp: { send: vi.fn(), handlers: { "Client.Media": { playEarcon: vi.fn() } } },
+    gmcp: { send: vi.fn(), handlers: { "Client.Media": { playEarcon: vi.fn(), playTone: vi.fn() } } },
     sendCommand: vi.fn(),
   };
 }
@@ -593,7 +595,7 @@ describe("GMCPClientKeystrokes", () => {
       press(document.body, tab);
       press(document.body, tab);
 
-      expect(playEarcon.mock.calls).toEqual([[lampEarcon], [northEarcon]]);
+      expect(playEarcon.mock.calls.map(([earcon]) => earcon)).toEqual([lampEarcon, northEarcon]);
     });
 
     it("sends interact for the thing it is on, by number or by exit name", () => {
@@ -798,6 +800,142 @@ describe("GMCPClientKeystrokes", () => {
       key("ArrowDown");
       key("Enter");
       expect(client.sendCommand.mock.calls).toEqual([["look mar"], ["gate"]]);
+    });
+
+    describe("pointing round the room", () => {
+      const shift = (key: string) => press(document.body, { key, shiftKey: true });
+      const stand = (x: number, y: number, facing: [number, number, number] = [0, 1, 0]) => useSpatialStore.setState({
+        listenerPosition: mongooseToWebAudioVector([x, y, 1.6]),
+        listenerOrientation: { forward: mongooseToWebAudioVector(facing) },
+      } as never);
+      const northEarcon = { name: "ui/select.m4a", position: [0, 5, 1] };
+      const thing = (id: string, name: string, x: [number, number], y: [number, number], kind = "object") =>
+        ({ id, name, kind, fixed: true, mounted: false, shapes: [{ box: [x, y, [0, 1]] }] });
+
+      beforeEach(() => {
+        useRoomStore.getState().setRoomInfo({
+          num: 1, name: "Hall", area: "", exits: { north: 2 }, earcons: { north: northEarcon },
+        } as never);
+        useRoomStore.getState().setRoomLayout({
+          num: 1, size: [6, 6, 3], exits: [{ name: "north", to: 2, at: [0, 3, 0], width: 1 }],
+          things: [thing("#8", "chest", [1.5, 2.5], [-0.5, 0.5]), thing("#10", "Rindalin", [-1.2, -0.8], [-0.2, 0.2], "person")],
+        } as never);
+        stand(0, 0);
+        press(document.body, altBacktick);
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+        useSpatialStore.getState().reset();
+      });
+
+      it("says and sounds what is there, from where it is, and sends nothing", () => {
+        const { playEarcon, playTone } = client.gmcp.handlers["Client.Media"];
+        shift("ArrowUp");
+        expect(said()).toBe("north exit, 3.0 m, ahead");
+        expect(playEarcon).toHaveBeenLastCalledWith(northEarcon, [expect.any(Number), 3, 1.6]);
+        for (let i = 0; i < 6; i++) shift("ArrowRight");
+        expect(said()).toBe("chest, 1.5 m, right");
+        expect(playTone).toHaveBeenLastCalledWith(440, [1.5, expect.any(Number), 1.6]);
+        expect(useItemsStore.getState().selected?.id).toBe("#8");
+        for (let i = 0; i < 4; i++) shift("ArrowRight");
+        expect(said()).toBe("south wall, 3.5 m, 150 degrees right");
+        expect(playTone.mock.lastCall?.[0]).toBe(220);
+        expect(client.sendCommand).not.toHaveBeenCalled();
+      });
+
+      it("opens what it found, and has nothing to act on at a wall", () => {
+        for (let i = 0; i < 6; i++) shift("ArrowLeft");
+        expect(said()).toBe("Rindalin, 0.8 m, left");
+        press(document.body, ctrlI);
+        expect(client.sendCommand).toHaveBeenLastCalledWith("interact #10");
+        for (let i = 0; i < 6; i++) shift("ArrowLeft");
+        expect(said()).toBe("south wall, 3.0 m, behind");
+        key("Enter");
+        press(document.body, ctrlI);
+        expect(said()).toBe("Nothing chosen. Tab or point to choose something.");
+        expect(client.sendCommand).toHaveBeenCalledTimes(1);
+      });
+
+      it("follows the character as they turn", () => {
+        stand(0, 0, [1, 0, 0]);
+        shift("ArrowUp");
+        expect(said()).toBe("chest, 1.5 m, ahead");
+        key(" ");
+        expect(said()).toContain("chest. 1.5 m, ahead");
+        stand(0, 0, [-1, 0, 0]);
+        key(" ");
+        expect(said()).toContain("chest. 1.5 m, behind");
+      });
+
+      it("sweeps once round, saying each new thing once, until it is back ahead", () => {
+        vi.useFakeTimers();
+        mockAnnounce.mockClear();
+        shift("ArrowDown");
+        vi.runAllTimers();
+        expect(mockAnnounce.mock.calls.map(([text]) => text.split(",")[0])).toEqual(
+          ["north exit", "north wall", "east wall", "chest", "east wall", "south wall", "west wall", "Rindalin", "west wall", "north wall", "north exit"]);
+        expect(client.sendCommand).not.toHaveBeenCalled();
+      });
+
+      it("stops a sweep on any key, and Escape then only stops the sweep", () => {
+        vi.useFakeTimers();
+        shift("ArrowDown");
+        press(document.body, { key: "Control", code: "ControlLeft", ctrlKey: true });
+        mockAnnounce.mockClear();
+        vi.runAllTimers();
+        expect(mockAnnounce).not.toHaveBeenCalled();
+
+        shift("ArrowDown");
+        press(document.body, { key: "Escape", code: "Escape" });
+        vi.runAllTimers();
+        expect(said()).toBe("north exit, 3.0 m, ahead");
+        expect(useKeystrokesStore.getState().interacting).toBe(true);
+        press(document.body, { key: "Escape", code: "Escape" });
+        expect(said()).toBe("Interact mode off");
+      });
+
+      it("stops a sweep when interact mode ends", () => {
+        vi.useFakeTimers();
+        shift("ArrowDown");
+        useKeystrokesStore.getState().setKeysMode(false);
+        mockAnnounce.mockClear();
+        vi.runAllTimers();
+        expect(mockAnnounce).not.toHaveBeenCalled();
+      });
+
+      it("switches Tab to nearest first and back, staying where it is, with the unplaced last", () => {
+        shift("Home");
+        expect(said()).toBe("Tab goes nearest first");
+        expect(useItemsStore.getState().selected?.id).toBe("#7");
+        const order = [tab, tab, tab, tab].map((init) => {
+          press(document.body, init);
+          return said();
+        });
+        shift("Home");
+        expect(order).toEqual([
+          "Rindalin, 1 of 4, 0.8 m, left", "chest, 2 of 4, 1.5 m, right", "north exit, 3 of 4, 3.0 m, ahead", "lamp, 4 of 4"]);
+        expect(said()).toBe("Tab goes in the room’s order");
+        press(document.body, tab);
+        expect(said()).toBe("chest, 2 of 4");
+      });
+
+      it("says so when the room has no layout or the character no known place", () => {
+        useSpatialStore.getState().reset();
+        shift("ArrowUp");
+        expect(said()).toBe("Your place in this room is not known.");
+        key(" ");
+        expect(said()).not.toContain(" m, ");
+        useRoomStore.getState().setRoomInfo({ num: 2, name: "Yard", area: "", exits: { north: 1 } } as never);
+        shift("ArrowDown");
+        expect(said()).toBe("The layout of this room is not known.");
+      });
+
+      it("has key help for the new keys", () => {
+        press(document.body, { key: "F1", code: "F1", altKey: true, shiftKey: true });
+        shift("ArrowDown");
+        expect(said()).toBe("Shift+Down Arrow: Sweep all round");
+      });
     });
 
     it("ends with Escape or Alt+backtick, leaving keys mode as it was", () => {

@@ -4,6 +4,7 @@ import { layoutOfRoom, roomContents } from "./map/roomContents";
 import { roomControls } from "./map/roomControls";
 import { describeDoorway, personLabel, thingKind } from "./map/roomLayout";
 import { directionLabel } from "./map/directions";
+import { doorwayOutline, isVertical, type Pointable, thingOutlines } from "./map/pointing";
 import { useItemsStore } from "./stores/itemsStore";
 import { useRoomStore } from "./stores/roomStore";
 import { useSpatialStore } from "./stores/spatialStore";
@@ -20,7 +21,7 @@ export interface Target {
   opened?: boolean;
 }
 
-export interface Root extends Target {
+export interface Root extends Target, Pointable {
   group: typeof groups[number];
   id: string | null;
   menu: string;
@@ -70,6 +71,7 @@ export function interactTargets(): Root[] {
       id, key: id, name, group: person ? "People" : "Room objects",
       detail: [kind, where].filter(Boolean).join(", "), earcon: item?.earcon,
       menu: `interact ${id}`, children: thing && children(thing),
+      get outlines() { return thing && thingOutlines(thing); },
       actions: player ? Object.values(playerActions(player)) : item ? itemActions(item) : [],
     });
   }
@@ -82,6 +84,8 @@ export function interactTargets(): Root[] {
       group: "Exits", menu: `interact ${direction}`, earcon: roomInfo?.earcons?.[direction],
       detail: [facing || label, door && layout && describeDoorway(door, layout.size)].filter(Boolean).join(", "),
       actions: [{ description: `Go ${label}`, command: direction }],
+      get outlines() { return door && layout ? [doorwayOutline(door, layout)] : undefined; },
+      vertical: door && isVertical(door),
     });
   }
   return targets;

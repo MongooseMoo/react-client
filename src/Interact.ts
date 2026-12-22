@@ -1,5 +1,8 @@
 import { announce } from "@react-aria/live-announcer";
 import type MudClient from "./client";
+import { layoutOfRoom } from "./map/roomContents";
+import { metres } from "./map/roomLayout";
+import { placeFrom, placeWords, pointAt, POINTER_STEP, soundAt, standing, type Standing, turnWords, wallAt, wrap } from "./map/pointing";
 import { groups, interactTargets, type Root, type Target } from "./interactTargets";
 import { selectDraft, setInputTextAndFocus } from "./inputFocus";
 import { useInputStore } from "./stores/inputStore";
@@ -11,7 +14,20 @@ import { typeaheadIndex } from "./typeahead";
 
 const empty = "Nothing here to interact with";
 const help = "Tab or Shift+Tab moves. Type a name to find it. Page Up or Down changes group. Home reads position. " +
-  "Space describes. Right explores inside. Left goes back. Up or Down chooses an action. Enter uses it. Ctrl+I interacts. Escape ends.";
+  "Space describes. Right explores inside. Left goes back. Up or Down chooses an action. Enter uses it. Ctrl+I interacts. Escape ends. " +
+  "Shift+Left or Shift+Right points round the room. Shift+Up points ahead. Shift+Down sweeps all round. Shift+Home puts the nearest first.";
+
+/** Tones for what has no earcon. */
+const WALL_TONE = 220;
+const THING_TONE = 440;
+const PERSON_TONE = 660;
+
+/** How long a sweep stays on something new, long enough to hear its name, and on more of the same. */
+const SWEEP_NEW_MS = 900;
+const SWEEP_SAME_MS = 150;
+
+/** Whether Tab goes nearest first. Kept until the page is left. */
+let nearestFirst = false;
 
 function say(message: string) {
   useKeystrokesStore.setState({ interactMessage: message });
@@ -43,6 +59,9 @@ export class Interact {
   private readonly draft = useInputStore.getState();
   private readonly owner = usePersonalDataStore.getState();
   private editing = false;
+  /** Where the pointer is, from the way the character faces. Right is positive. */
+  private pointer = 0;
+  private sweep?: ReturnType<typeof setTimeout>;
   private readonly range = this.input && [this.input.selectionStart, this.input.selectionEnd, this.input.selectionDirection] as const;
   private readonly unsubscribe: (() => void)[] = [];
 
@@ -69,6 +88,7 @@ export class Interact {
       }),
       useKeystrokesStore.subscribe((state, before) => {
         if (!state.interacting) {
+          this.stopSweep();
           for (const stop of this.unsubscribe) stop();
           useKeystrokesStore.setState({ interactMessage: undefined });
           this.restore();
@@ -98,16 +118,103 @@ export class Interact {
   }
 
   private get siblings(): Target[] {
-    return this.path.at(-2)?.children ?? this.roots;
+    return this.path.at(-2)?.children ?? this.ordered;
   }
 
-  private land(path: Target[]) {
+  /** The top level as Tab goes through it. What has no known place comes last. */
+  private get ordered(): Root[] {
+    const from = nearestFirst && standing();
+    if (!from) return this.roots;
+    const distance = (root: Root) => placeFrom(from, root.outlines ?? [])?.distance ?? Infinity;
+    const distances = new Map(this.roots.map(root => [root, distance(root)]));
+    return [...this.roots].sort((a, b) => {
+      const [first, second] = [distances.get(a) as number, distances.get(b) as number];
+      return first === second ? 0 : first - second;
+    });
+  }
+
+  /** "1.2 m, 30 degrees left" for a target with a known place, else nothing. */
+  private place(root: Root | undefined): string {
+    const from = standing();
+    const place = from && placeFrom(from, root?.outlines ?? []);
+    return place ? placeWords(place) : "";
+  }
+
+  private land(path: Target[], at?: [number, number, number]) {
     this.path = path;
     this.action = undefined;
     this.recovered = false;
     const root = path[0] as Root;
     useItemsStore.getState().select(root.id);
-    if (path.length === 1 && root.earcon !== undefined) this.client.gmcp.handlers["Client.Media"]?.playEarcon(root.earcon);
+    if (path.length > 1) return;
+    const media = this.client.gmcp.handlers["Client.Media"];
+    if (root.earcon !== undefined) media?.playEarcon(root.earcon, at);
+    else if (at) media?.playTone(root.group === "People" ? PERSON_TONE : THING_TONE, at);
+  }
+
+  /** Points `turn` from the way the character faces. Says what is there unless it is `before`. Returns what it is. */
+  private point(turn: number, before?: string): string | undefined {
+    const { roomLayout, roomInfo } = useRoomStore.getState();
+    const layout = layoutOfRoom(roomLayout, roomInfo);
+    if (!layout) return void say("The layout of this room is not known.");
+    const from = standing();
+    if (!from) return void say("Your place in this room is not known.");
+    this.pointer = wrap(turn);
+    const found = pointAt(from, this.pointer, this.roots, layout);
+    if (found) return this.found(from, found, before);
+    const wall = wallAt(from, this.pointer, layout);
+    this.path = [];
+    this.action = undefined;
+    useItemsStore.getState().select(null);
+    if (!wall) {
+      if (before !== "") say(`Nothing, ${turnWords(this.pointer)}`);
+      return "";
+    }
+    this.client.gmcp.handlers["Client.Media"]?.playTone(WALL_TONE, soundAt(from, wall.place));
+    const name = `${wall.side} wall`;
+    if (name !== before) say(`${name}, ${metres(wall.place.distance)}, ${turnWords(this.pointer)}`);
+    return name;
+  }
+
+  private found(from: Standing, { target, place }: NonNullable<ReturnType<typeof pointAt<Root>>>, before?: string): string {
+    this.land([target], soundAt(from, place));
+    if (target.key !== before) say(`${brief(target)}, ${metres(place.distance)}, ${turnWords(this.pointer)}`);
+    return target.key;
+  }
+
+  /** Points all the way round, clockwise from ahead back to ahead. */
+  private startSweep() {
+    const step = (turn: number, before?: string) => {
+      const found = this.point(turn, before);
+      if (found === undefined || turn >= 360) return;
+      this.sweep = setTimeout(() => {
+        this.sweep = undefined;
+        step(turn + POINTER_STEP, found);
+      }, found === before ? SWEEP_SAME_MS : SWEEP_NEW_MS);
+    };
+    step(0);
+  }
+
+  /** True when there was a sweep to stop. */
+  stopSweep(): boolean {
+    if (this.sweep === undefined) return false;
+    clearTimeout(this.sweep);
+    this.sweep = undefined;
+    return true;
+  }
+
+  /** The keys held with Shift. False when `key` is not one of them. */
+  private shifted(key: string): boolean {
+    if (key === "ArrowLeft") this.point(this.pointer - POINTER_STEP);
+    else if (key === "ArrowRight") this.point(this.pointer + POINTER_STEP);
+    else if (key === "ArrowUp") this.point(0);
+    else if (key === "ArrowDown") this.startSweep();
+    else if (key === "Home") {
+      nearestFirst = !nearestFirst;
+      say(!nearestFirst ? "Tab goes in the room’s order" :
+        standing() ? "Tab goes nearest first" : "Tab goes nearest first once your place in the room is known");
+    } else return false;
+    return true;
   }
 
   /** Rejoin by identity after each update, never by a saved index or label. */
@@ -206,6 +313,7 @@ export class Interact {
   }
 
   key(key: string, shift: boolean, menu: boolean) {
+    if (shift && !menu && this.shifted(key)) return;
     const current = this.path.at(-1);
     const list = this.siblings;
     const index = current && !(this.recovered && this.path.length === 1) ? list.indexOf(current) : -1;
@@ -224,7 +332,8 @@ export class Interact {
         cycle(list, index, shift ? -1 : 1);
       if (!next) return say(`No match for ${this.search.text}.`);
       this.land([...this.path.slice(0, -1), next]);
-      return say(position(next, list));
+      const place = nearestFirst && this.path.length === 1 && this.place(next as Root);
+      return say([position(next, list), place].filter(Boolean).join(", "));
     }
     const root = this.path[0] as Root | undefined;
     if (key === "PageDown" || key === "PageUp") {
@@ -234,7 +343,7 @@ export class Interact {
       this.land([members[0]]);
       return say(`${group}. ${position(members[0], members)}`);
     }
-    if (!current || !root) return say("That is no longer here. Tab to choose again.");
+    if (!current || !root) return say("Nothing chosen. Tab or point to choose something.");
     if (menu || key === "Enter") return this.activate(current, menu);
     if (key === "ArrowUp" || key === "ArrowDown") return this.choose(current, key === "ArrowUp" ? -1 : 1);
     if (key === "Home") {
@@ -245,7 +354,7 @@ export class Interact {
     if (key === " ") {
       this.recovered = false;
       const count = current.children?.length;
-      return say([brief(current), current.detail, current === root && count && `${count} parts or fittings`,
+      return say([brief(current), current === root && this.place(root), current.detail, current === root && count && `${count} parts or fittings`,
         current.actions.length > 1 ? `${current.actions.length} actions. Up or Down to choose` :
           current.actions[0]?.description].filter(Boolean).join(". "));
     }

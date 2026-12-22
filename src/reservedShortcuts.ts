@@ -34,11 +34,20 @@ export const interactKeys = [
   ["?", "Interact help", "Hear how to explore by keyboard."],
 ] as const;
 
+/** Interact mode's keys that are held with Shift. */
+export const pointKeys = [
+  ["ArrowRight", "Point right", "Hear what is a little further right."],
+  ["ArrowLeft", "Point left", "Hear what is a little further left."],
+  ["ArrowUp", "Point ahead", "Hear what is straight ahead."],
+  ["ArrowDown", "Sweep all round", "Hear everything round you, clockwise. Any key stops it."],
+  ["Home", "Nearest first", "Switch Tab between the room’s order and nearest first."],
+] as const;
+
 export function interactKeyHelp(chord: Chord): string | undefined {
   if (chord.key === "tab" && chord.modifiers.every(mod => mod === "shift")) return chord.modifiers.length ? "Previous thing" : "Next thing";
   if (chord.modifiers.some(mod => mod !== "shift")) return;
   if (chord.key.length === 1 && chord.key !== " " && chord.key !== "?") return "Find by name";
-  if (chord.modifiers.length && chord.key !== "?") return;
+  if (chord.modifiers.length && chord.key !== "?") return pointKeys.find(([key]) => key.toLowerCase() === chord.key)?.[1];
   if (chord.key === "escape") return "End interact mode";
   return interactKeys.find(([key]) => key.toLowerCase() === chord.key)?.[1];
 }

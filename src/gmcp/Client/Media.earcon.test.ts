@@ -26,6 +26,18 @@ describe("GMCPClientMedia.playEarcon", () => {
     media.shutdown();
   });
 
+  it("plays the payload at another point when given one", () => {
+    const client = createClient();
+    const media = new GMCPClientMedia(client as never);
+
+    media.playEarcon({ name: "ui/tick.m4a", type: "sound", position: [1, 2, 3] }, [4, 5, 6]);
+
+    expect((client.media.play.mock.calls as unknown[][])[0][0]).toMatchObject({
+      name: "ui/tick.m4a", is3d: true, position: mongooseToWebAudioVector([4, 5, 6]),
+    });
+    media.shutdown();
+  });
+
   it("rejects a payload that is not a Play", () => {
     const media = new GMCPClientMedia(createClient() as never);
 

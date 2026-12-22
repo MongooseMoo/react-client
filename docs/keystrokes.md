@@ -217,6 +217,24 @@ appears above the command input and is announced. Press **?** for the keyboard g
   At the top level, Enter with no action chosen reads the first action. If the action needs more
   text, edit it in the input, then press Enter to send or Escape to cancel the edit.
 
+In a room whose layout the server sends (`docs/room-layout.md`), point round it from where the character
+stands. Nothing is sent and the character does not turn.
+
+- **Shift+Right Arrow** and **Shift+Left Arrow** move the pointer 15 degrees. **Shift+Up Arrow** points
+  straight ahead. Each says the first thing, person, doorway or wall that way with its distance and
+  direction, such as "chest, 1.5 m, 30 degrees left". The pointer covers the whole step, so nothing
+  falls between two. What the character stands or sits on is passed.
+- The sound comes from where the pointer meets it: the thing's or exit's own earcon, or a tone for a
+  wall, a person or a thing with none.
+- **Shift+Down Arrow** sweeps all the way round, clockwise from ahead, saying each new thing once. Any
+  key stops it. Escape then stops only the sweep.
+- What the pointer finds becomes the selection, so Space, Enter and Ctrl+I work on it. A wall leaves
+  nothing selected.
+- Directions are from the way the character faces (`Client.Spatial`'s listener) and follow a turn.
+  Space gives the distance and direction of any target with a known place.
+- **Shift+Home** switches Tab between the room's order and nearest first. The selection stays. Nearest
+  first also reads each distance and direction, and puts targets with no known place last.
+
 For example, type **d** for desk. Press Space to hear where it is, then Right Arrow and Tab to find
 the drawer. Press Enter to open it. Once it opens, press Right Arrow, type **k** for key, then Enter
 to take it. Left Arrow returns to the drawer, and another Left Arrow returns to the desk.

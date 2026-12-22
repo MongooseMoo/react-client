@@ -282,6 +282,10 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
     }
 
     private handleKeydown(event: KeyboardEvent): void {
+        if (!event.repeat && this.explorer?.stopSweep() && event.key === "Escape") {
+            consume(event);
+            return;
+        }
         if (event.isComposing || !keysWorkAt(event.target)) return;
         const store = useKeystrokesStore.getState();
         const chord = chordFromEvent(event);
