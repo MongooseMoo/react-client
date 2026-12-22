@@ -2,7 +2,7 @@ Plan: "turn this into issues and make it happen"
 
 - [x] Write the geometry with tests: `npx vitest run src/map/pointing.test.ts`. Done when pointing finds things, people, doorways and walls at the right distance and side. | Evidence: 10 geometry tests, 86 keyboard tests and 3 earcon tests pass, tsc exit 0.
 - [x] Add pointing, the sweep and nearest-first Tab to Interact: `npx vitest run src/gmcp/Client/Keystrokes.test.ts`. Done when the new Interact tests and the old ones pass and `npx tsc --noEmit` is clean. | Evidence: 10 geometry tests, 86 keyboard tests and 3 earcon tests pass, tsc exit 0.
-- [ ] Try it in a real room: `node point-live.mjs`. Done when the names and distances spoken on the live server match that room's layout.
+- [x] Try it in a real room: `node point-live.mjs`. Done when the names and distances spoken on the live server match that room's layout. | Evidence: George Street (10 m square). Walls, four doorways and the pool were named at the distances the server's dimensions give, and "ahead" followed a turn right and a turn left.
 - [ ] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green.
 - [ ] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issues 332 and 334 closed.
 
