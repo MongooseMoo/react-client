@@ -1,7 +1,7 @@
 Plan: "turn this into issues and make it happen"
 
 - [x] Build the keys and sticks with tests: `npx vitest run src/walk.test.ts src/gmcp/Client/Keystrokes.test.ts`. Done when they pass and `npx tsc --noEmit` is clean | Evidence: 98 of 98 pass, tsc exit 0.
-- [ ] Walk a real room: `node walk-live.mjs`. Done when held steps, a sidestep and a doorway work as a guest on the live server.
+- [x] Walk a real room: `node walk-live.mjs`. Done when held steps, a sidestep and a doorway work as a guest on the live server | Evidence: three held steps down George Street, each sent after the last finished, none after letting go, a sidestep right and back, and out by the south doorway. The draft was untouched.
 - [ ] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green.
 - [ ] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 335 closed.
 
@@ -26,6 +26,8 @@ Branch `feat/walk-keys`, worktree `C:\Users\Q\code\react-client-walk`, on top of
 ## Surprises
 
 - Steps finish in 0.3 to 2 s on the live server, but a turn starts 4 to 11 s after "You turn right". `#6:turn_to` forks its sweep, and the fork is what waits. So a turn gets 15 s before a hold gives up.
+
+- The server puts a doorway's centre a little inside its wall, so one just come through was "ahead". The pointer now uses the wall.
 
 ## Next step
 
