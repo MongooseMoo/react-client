@@ -2,8 +2,8 @@ Plan: "turn this into issues and make it happen"
 
 - [x] Tests: `npx vitest run src/audio src/gmcp src/components src/stores src/App.test.tsx` and `npx tsc --noEmit`. Done when all pass. | Evidence: 1,659 tests passed and tsc printed nothing.
 - [x] Try it live: `node mix-live.mjs`. Done when a guest's room fan arrives with a category, muting that category silences it, the list names what plays, and the room's cues play in turn and stop. | Evidence: heat pumps arrived as effects, muting effects took the output from 0.005 to 0, the list named each heat pump and its distance, and Stop ended the tour with the heat pumps still playing.
-- [ ] Publish: `git push`, `gh pr create`. Done when the PR is open and its checks pass.
-- [ ] Merge: `gh pr merge`. Done when GitHub shows it merged and issue 325 closed.
+- [x] Publish: `git push`, `gh pr create`. Done when the PR is open and its checks pass. | Evidence: PR 346 opened; its checks passed after the lifecycle test's subscription count was corrected.
+- [x] Merge: `gh pr merge`. Done when GitHub shows it merged and issue 325 closed. | Evidence: PR 346 merged and issue 325 closed.
 
 # Sound levels, what is playing, and the room by ear (issue 325)
 

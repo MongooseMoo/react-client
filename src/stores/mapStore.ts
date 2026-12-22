@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clearFailure, tellFailure } from "../failures";
 import { loadStoredValue, saveStoredValue, type LocalStorageSchema } from "../persistence";
 import { emptyMap, recordRoom, type MapData, type RoomInfoInput, type RouteStep } from "../map/mapGraph";
 
@@ -50,8 +51,12 @@ function schemaFor(owner: string): LocalStorageSchema<MapData> {
   };
 }
 
+const NOT_SAVED = "Your map could not be saved in this browser. New rooms and landmarks last only until this page closes.";
+
 function save(owner: string, map: MapData): void {
-  if (owner) saveStoredValue(schemaFor(owner), map);
+  if (!owner) return;
+  if (saveStoredValue(schemaFor(owner), map) === "saved") clearFailure(NOT_SAVED);
+  else tellFailure(NOT_SAVED);
 }
 
 export const useMapStore = create<MapState>((set, get) => ({

@@ -1,4 +1,5 @@
 import { clientSpeechSuspended } from "../../clientSpeechSuspension";
+import { announceIfUnspoken } from "../../failures";
 import { inbound } from "../../protocol/messages";
 import { usePreferences } from "../../stores/preferencesStore";
 import { gmcpJsonMessage } from "../messages";
@@ -53,6 +54,7 @@ export class GMCPClientSpeech extends GMCPClientSpeechBase {
         const prefs = usePreferences.getState().speech;
         const text = (data.text ?? "").slice(0, MAX_SPEECH_LENGTH);
         const utterance = new SpeechSynthesisUtterance(text);
+        announceIfUnspoken(utterance, text);
         utterance.rate = resolveParam(data.rate, prefs.rate, RATE_RANGE);
         utterance.pitch = resolveParam(data.pitch, prefs.pitch, PITCH_RANGE);
         utterance.volume = resolveParam(data.volume, prefs.volume, VOLUME_RANGE);

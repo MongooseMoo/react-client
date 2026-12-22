@@ -267,7 +267,8 @@ const PreviewButton: React.FC = () => {
         if (isMounted.current) {
           console.error('Speech synthesis error:', event);
           setIsPlaying(false);
-          announce("Voice preview finished", "polite");
+          const stopped = event.error === "canceled" || event.error === "interrupted";
+          announce(stopped ? "Voice preview stopped" : "This voice could not be played", "polite");
         }
       };
 
