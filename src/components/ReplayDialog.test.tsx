@@ -39,8 +39,8 @@ beforeEach(() => {
   recording = new Recording();
   recording.message("Client.Spatial.Scene", JSON.stringify({
     roomId: "a", listenerId: "#1", listenerPosition: [0, 0, 1.6], listenerOrientation: { forward: [0, 1, 0], up: [0, 0, 1] },
-    entities: [{ id: "#1", name: "Me", position: [0, 0, 0] }, { id: "#3", name: "Adrick", position: [0, 4, 0] },
-      { id: "#2", name: "Xavier", position: [-2, 0, 0] }], emitters: [],
+    entities: [{ id: "#1", name: "Me", position: [0, 0, 0] }, { id: "#3", name: "Adrick", kind: "player", position: [0, 4, 0] },
+      { id: "#2", name: "Xavier", kind: "player", position: [-2, 0, 0] }, { id: "#4", name: "an armchair", kind: "object", position: [1, 0, 0] }], emitters: [],
   }));
   vi.advanceTimersByTime(20_000);
   recording.text("\u001b[1mXavier\u001b[0m walks past.");
@@ -89,11 +89,11 @@ it("plays the text in time, pauses, skips and ends, with the live game silent un
   expect(close).toHaveBeenCalled();
 });
 
-it("tells who was where, nearest first", () => {
+it("tells who was where, nearest first, and leaves out things", () => {
   open();
   fireEvent.click(button("Start"));
   fireEvent.click(button("Who is where"));
-  expect(screen.getByRole("status")).toHaveTextContent("Xavier, 2.0 m, left. Adrick, 4.0 m, ahead");
+  expect(screen.getByRole("status").textContent).toBe("Xavier, 2.0 m, left. Adrick, 4.0 m, ahead");
 });
 
 it("counts what comes in the live game and says so at the end, sending nothing", async () => {

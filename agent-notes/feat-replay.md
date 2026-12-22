@@ -4,7 +4,7 @@ Plan: "turn this into issues and make it happen"
 - [x] Play them back on a sound engine of their own, with pause, skip and stop: `npx vitest run src/replay/Replay.test.ts`. Done when the tests pass, one showing that nothing is sent and no store changes. | Evidence: src/replay, 15 passed, with the client's signed-in-only and discard tests; one checks that no live store changes. Sending is checked in the window's test.
 - [x] The Replay window, opened from the command palette: `npx vitest run src/components/ReplayDialog.test.tsx`. Done when the tests pass. | Evidence: 7 passed.
 - [x] Remove `src/SessionRecorder.ts` and `src/SessionReplayer.ts`: `npx tsc --noEmit`. Done when both are gone and it is clean. | Evidence: both removed, tsc exit 0.
-- [ ] Try it on the live server: `node replay-live.mjs`. Done when a walk is replayed with its text and sounds, live lines still arrive, and nothing is sent.
+- [x] Try it on the live server: `node replay-live.mjs`. Done when a walk is replayed with its text and sounds, live lines still arrive, and nothing is sent. | Evidence: 15 s of going south and walking on came back in time, text and sounds, on a second audio context. Pause suspended it, back 10 s cleared the lines, Stop closed it. A second guest walking in was counted ("1 new in the live game") and is in the output. The draft was kept. Only the client's own pings were sent.
 - [ ] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green.
 - [ ] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 336 closed.
 
@@ -16,7 +16,7 @@ Go back over the last few minutes and hear them as they were: the text, the soun
 
 ## State
 
-Branch `feat/replay`, worktree `C:\Users\Q\code\react-client-replay`. Built: `src/replay/Recording.ts`, `src/replay/Replay.ts`, `src/components/ReplayDialog.tsx`, palette entry Replay. 22 tests pass and it is all committed, nothing pushed. A second live run is under way: a second guest walks in during the replay, to show that live lines still arrive, that Stop returns to the live game and that nothing is sent.
+Branch `feat/replay`, worktree `C:\Users\Q\code\react-client-replay`. Built: `src/replay/Recording.ts`, `src/replay/Replay.ts`, `src/components/ReplayDialog.tsx`, palette entry Replay. 22 tests pass and it is all committed, nothing pushed.
 
 ## Decisions and why
 
@@ -30,10 +30,8 @@ Branch `feat/replay`, worktree `C:\Users\Q\code\react-client-replay`. Built: `sr
 
 - `GMCPClientSpatial` wrote to the global spatial and session stores. It now takes the store as an argument, and a replay gives it one of its own.
 - First live run (George Street, 15 s recorded): text and sounds came back in time on their own sound engine and pausing suspended it. The rest of that run was cut short by an error in the test script, so stopping, live lines and "nothing sent" are not yet shown live.
-- "Who is where" listed furniture as well as people. Which entity kinds the server sends is being checked.
+- The server places things (`kind` "object") in the scene as well as people ("player"). "Who is where" now gives only people; that change is covered by its test, not by a live run.
 
 ## Next step
 
-1. Read the second live run (`replay-live.mjs`), and tick the live step only with what it shows.
-2. Limit "Who is where" to people, once that run gives the entity kinds.
-3. Add the palette entry to `docs/keystrokes.md`, run the touched tests, then push and open the PR ("Fixes #336").
+First open step above.

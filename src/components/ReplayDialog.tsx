@@ -20,13 +20,13 @@ function lengthWords(ms: number): string {
 
 const newestLine = () => useOutputStore.getState().entries.at(-1)?.id ?? 0;
 
-/** Everyone else in the replayed scene and which way they were, nearest first. */
+/** Everyone else in the replayed scene and which way they were, nearest first. The scene places things as well. */
 function whoIsWhere(replay: Replay): string {
   const scene = replay.scene.getState();
   const from = standing(scene);
   if (!from) return "The recording does not say where you were.";
   const others = Object.values(scene.spatialEntities)
-    .filter(({ id, name }) => id !== scene.listenerEntityId && name)
+    .filter(({ id, name, kind }) => id !== scene.listenerEntityId && kind === "player" && name)
     .map(({ name, position }) => {
       const [x, y] = webAudioToMongooseVector(position);
       return { name, place: placeFrom(from, [[[x, y]]])! };
