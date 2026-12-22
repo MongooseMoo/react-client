@@ -67,12 +67,6 @@ const REFLECTION_GLIDE_MS = 50;
  * there is left alone, so the re-Play is seamless.
  */
 export const MEDIA_SEEK_TOLERANCE_MS = 150;
-/** How far before its end a stream's playhead may be when its segment is ended. */
-const STREAM_END_TOLERANCE_MS = 30;
-/** A fade-out due within this time starts now. */
-const FADE_OUT_TOLERANCE_MS = 20;
-/** How often to look for the length of a stream that has not reported it. */
-const STREAM_POLL_MS = 250;
 
 /** Update fields that select a sound or move its playhead, rather than describe its state. */
 const UPDATE_FIELDS_NOT_STATE: ReadonlySet<string> = new Set(['key', 'name', 'start', 'continue']);
@@ -278,17 +272,8 @@ export interface ExtendedSound extends Sound, NamedRouteState {
   effectGeneration?: number;
   /** The requested play window; a buffer sound realizes it as a Cacophony region. */
   segment?: MediaSegment;
-  /** Last MCMP loop count; drives timer-based segment repeats for region-less sounds. */
+  /** Last MCMP loop count (-1 loops forever). */
   segmentLoops?: number;
-  /** Pending finish/repeat timer for a region-less segment. */
-  segmentTimer?: ReturnType<typeof setTimeout>;
-  segmentTimerState?: { callback: () => void; remaining: number; startedAt: number };
-  /** Passes a region-less segment has finished. */
-  segmentPasses?: number;
-  /** Pending fade-out of a streamed voice, which the engine cannot fade before its end. */
-  fadeOutTimer?: ReturnType<typeof setTimeout>;
-  /** A streamed voice's running fade-out: `Date.now()` at silence, and its whole length in ms. */
-  fadingOut?: { until: number; length: number };
   /** The Play that started this sound, so an Update can move its segment. */
   playPayload?: ClientMediaPlayPayload;
   /** Wire volume as a 0..1 multiplier (percent / 100); floats arrive on door-projected copies. */
@@ -541,16 +526,7 @@ export class MediaService {
     const volume = sound.mediaVolume ?? 1;
     const gain = sound.gainDb ? 10 ** (sound.gainDb / 20) : 1;
     const level = levelOf(mediaCategory(sound.category, sound.mediaType));
-    const target = volume * gain * level * this.levelDistanceGain(sound);
-    const fade = sound.fadingOut;
-    if (fade) {
-      // Setting the volume cancels a running fade: continue it at the new level.
-      const left = Math.max(0, fade.until - Date.now());
-      sound.volume = target * Math.min(1, left / fade.length);
-      this.fadeVoices(sound, left);
-    } else {
-      sound.volume = target;
-    }
+    sound.volume = volume * gain * level * this.levelDistanceGain(sound);
     this.refreshSend(sound);
   }
 
@@ -1062,22 +1038,14 @@ export class MediaService {
       if (data.start !== undefined && !this.isAtCursor(sound, data.start)) {
         this.seekToPosition(sound, data.start);
       }
-      this.scheduleFadeOut(sound);
     } else {
       let resumeAtMs: number | undefined;
       if (retiring) {
         // Swap now: read the old voice's playhead, drop it, start the new one there.
         resumeAtMs = this.resumeCursor(retiring, data.start);
         this.releaseSound(retiring);
-        if (resumeAtMs !== undefined && sound.segment) {
-          // The first pass now runs from here, for a timer-driven segment.
-          const start = Math.max(resumeAtMs, sound.segment.loopStart);
-          sound.segment = { ...sound.segment, start };
-        }
       }
       const playback = this.startVoice(sound, soundKey, data, resumeAtMs);
-      this.scheduleSegmentTimer(sound, soundKey);
-      this.scheduleFadeOut(sound);
 
       if (playback && data.upmix === 'ambisonic') {
         const inputChannels = this.resolveAmbisonicInputChannels(sound, data);
@@ -1183,6 +1151,10 @@ export class MediaService {
     if (!playback) {
       return undefined;
     }
+    if (!sound.region && !sound.buffer && sound.segment?.finish !== undefined) {
+      // A stream has no buffer to cut a region from: Cacophony ends and repeats it by its playhead.
+      playback.setMediaRegion(sound.segment.loopStart / 1000, sound.segment.finish / 1000);
+    }
     if (sound.bandGains && !sameBandGains(sound.bandGains, UNITY_BAND_GAINS)) {
       // A fresh Playback is unfiltered. Set its gains while it is still stopped, so
       // a sound that starts behind a closed door never leaks an unfiltered attack.
@@ -1210,9 +1182,7 @@ export class MediaService {
     const options = {
       // A voice continuing another's playhead is the same sound: it does not fade in again.
       fadeIn: resumeAtMs === undefined ? data.fadein || undefined : undefined,
-      // The engine fades a decoded voice into its end. A streamed one it would
-      // fade only after the end, in silence: scheduleFadeOut times that one.
-      fadeOut: (sound.buffer && data.fadeout) || undefined,
+      fadeOut: data.fadeout || undefined,
     };
     const start = () => {
       playback.play(options);
@@ -1359,7 +1329,6 @@ export class MediaService {
       if (data.start !== undefined) {
         this.seekToPosition(sound, data.start);
       }
-      this.scheduleFadeOut(sound);
       void this.applyEffectRouting(sound, sound.key ?? data.key ?? '', data, 'update').catch(
         (error) => console.error('Client.Media.Update: effect routing failed', error),
       );
@@ -1466,10 +1435,6 @@ export class MediaService {
     return this.transitionPlayback(async () => {
       if (this.playbackPaused) return;
       this.playbackPaused = true;
-      for (const sound of this.allSounds) {
-        this.parkSegmentTimer(sound);
-        this.clearFadeOutTimer(sound);
-      }
       try {
         for (const sound of this.allSounds) {
           if (sound.isPlaying) {
@@ -1528,7 +1493,6 @@ export class MediaService {
       }
     } catch (error) {
       for (const sound of this.allSounds) {
-        this.parkSegmentTimer(sound);
         if (sound.isPlaying) {
           this.pausedSounds.add(sound);
           try {
@@ -1551,11 +1515,6 @@ export class MediaService {
     this.pausedSounds.clear();
     this.pendingStarts.clear();
     this.playbackPaused = false;
-    for (const sound of this.allSounds) {
-      const timer = sound.segmentTimerState;
-      if (timer && sound.segmentTimer === undefined) this.armSegmentTimer(sound, timer.callback, timer.remaining);
-      this.scheduleFadeOut(sound);
-    }
     if (this.currentMusic) this.mediaSession.setPlaybackState(this.currentMusic.isPlaying ? 'playing' : 'paused');
     this.updateMusicPosition();
     this.notifyPlayback();
@@ -1853,8 +1812,6 @@ export class MediaService {
       this.traceSound('released', sound, key ?? sound.key, reason);
     }
     this.motion.cancel(sound);
-    this.clearSegmentTimer(sound);
-    this.clearFadeOutTimer(sound);
     if (sound === this.currentMusic) {
       this.currentMusic = undefined;
       this.mediaSession.clear();
@@ -2178,13 +2135,10 @@ export class MediaService {
   /** Set the MCMP loop count (plays remaining; -1 loops forever) on the sound. */
   private applyLoops(sound: ExtendedSound, loops: number): void {
     sound.segmentLoops = loops;
-    // A region-less segment with a finish repeats by timer; looping the
-    // element itself would replay the whole file.
-    if (!this.repeatsByTimer(sound)) {
-      // 'infinite' (not Infinity) is what makes Cacophony loop the source
-      // natively and gaplessly; a number restarts it from onended each pass.
-      sound.loop(loops === -1 ? 'infinite' : loops - 1);
-    }
+    // 'infinite' (not Infinity) is what makes Cacophony loop a decoded source
+    // natively and gaplessly; a number restarts it from onended each pass. A
+    // streamed segment repeats its own window (startVoice).
+    sound.loop(loops === -1 ? 'infinite' : loops - 1);
   }
 
   /**
@@ -2305,128 +2259,6 @@ export class MediaService {
   /** Seek to an absolute file position, translated into the sound's region if it has one. */
   private seekToPosition(sound: ExtendedSound, positionMs: number): void {
     sound.seek(this.soundOffsetSeconds(sound, positionMs));
-  }
-
-  private repeatsByTimer(sound: ExtendedSound): boolean {
-    return !sound.region && sound.segment?.finish !== undefined;
-  }
-
-  /**
-   * A region-less sound (streamed music, or an undecodable buffer) cannot loop
-   * a window natively, so a timer seeks back to `loopStart` at each `finish`
-   * and releases the sound after the last pass: (finish - start) +
-   * (N - 1) × (finish - loopStart), or never for `loops: -1`.
-   */
-  private scheduleSegmentTimer(sound: ExtendedSound, key: string): void {
-    this.clearSegmentTimer(sound);
-    const segment = sound.segment;
-    if (!this.repeatsByTimer(sound) || segment?.finish === undefined) {
-      return;
-    }
-    const firstLength = segment.finish - segment.start;
-    const length = segment.finish - segment.loopStart;
-    let passes = 0;
-    sound.segmentPasses = 0;
-    const onSegmentEnd = () => {
-      sound.segmentTimer = undefined;
-      sound.segmentTimerState = undefined;
-      if (this.sounds[key] !== sound) {
-        return;
-      }
-      // A stream starts late when it has to load first: wait for its playhead.
-      const behind = this.streamMsLeft(sound);
-      if (behind !== undefined && behind > STREAM_END_TOLERANCE_MS) {
-        this.armSegmentTimer(sound, onSegmentEnd, behind);
-        return;
-      }
-      passes += 1;
-      sound.segmentPasses = passes;
-      const loops = sound.segmentLoops ?? 1;
-      if (loops !== -1 && passes >= Math.max(1, loops)) {
-        this.releaseSound(sound, key);
-        return;
-      }
-      this.seekToPosition(sound, segment.loopStart);
-      this.armSegmentTimer(sound, onSegmentEnd, length);
-      this.scheduleFadeOut(sound);
-    };
-    this.armSegmentTimer(sound, onSegmentEnd, firstLength);
-  }
-
-  /**
-   * Playing time (ms) from a streamed voice's playhead to the end of the current
-   * pass: its segment's `finish`, or the end of the file. Undefined for a decoded
-   * voice, or while the stream has not reported a playhead or a duration.
-   */
-  private streamMsLeft(sound: ExtendedSound): number | undefined {
-    const voice = sound.playbacks[0];
-    if (sound.buffer || !voice) return undefined;
-    const finish = sound.segment?.finish;
-    const end = Math.min(
-      finish === undefined ? Number.POSITIVE_INFINITY : finish / 1000,
-      Number.isFinite(voice.duration) ? voice.duration : Number.POSITIVE_INFINITY,
-    );
-    const left = ((end - voice.currentTime) * 1000) / (sound.pitchRate ?? 1);
-    return Number.isFinite(left) ? Math.max(0, left) : undefined;
-  }
-
-  /**
-   * Fade a streamed voice out over the last `fadeout` ms of its last pass. The
-   * wait is measured from the playhead and measured again when it is over, so
-   * loading and buffering delay the fade with the sound.
-   */
-  private scheduleFadeOut(sound: ExtendedSound): void {
-    this.clearFadeOutTimer(sound);
-    const length = sound.playPayload?.fadeout;
-    if (!length || sound.buffer || this.playbackPaused || this.cleanedSounds.has(sound)) return;
-    const loops = sound.segmentLoops ?? 1;
-    const lastPass = loops !== -1 && (sound.segmentPasses ?? 0) + 1 >= loops;
-    const left = lastPass ? this.streamMsLeft(sound) : undefined;
-    if (left === undefined || left > length + FADE_OUT_TOLERANCE_MS) {
-      if (sound.fadingOut) {
-        // A seek or a longer window moved the end away: back to full level.
-        sound.fadingOut = undefined;
-        this.applyLevels(sound);
-      }
-      if (lastPass) {
-        const wait = left === undefined ? STREAM_POLL_MS : left - length;
-        sound.fadeOutTimer = setTimeout(() => this.scheduleFadeOut(sound), wait);
-      }
-      return;
-    }
-    sound.fadingOut = { until: Date.now() + left, length };
-    this.fadeVoices(sound, left);
-  }
-
-  private fadeVoices(sound: ExtendedSound, durationMs: number): void {
-    for (const voice of sound.playbacks) void voice.fadeOut(durationMs);
-  }
-
-  private clearFadeOutTimer(sound: ExtendedSound): void {
-    clearTimeout(sound.fadeOutTimer);
-    sound.fadeOutTimer = undefined;
-  }
-
-  private armSegmentTimer(sound: ExtendedSound, callback: () => void, remaining: number): void {
-    sound.segmentTimerState = { callback, remaining, startedAt: Date.now() };
-    if (!this.playbackPaused) sound.segmentTimer = setTimeout(callback, remaining);
-  }
-
-  private parkSegmentTimer(sound: ExtendedSound): void {
-    const timer = sound.segmentTimerState;
-    if (timer && sound.segmentTimer !== undefined) {
-      timer.remaining = Math.max(0, timer.remaining - (Date.now() - timer.startedAt));
-      clearTimeout(sound.segmentTimer);
-      sound.segmentTimer = undefined;
-    }
-  }
-
-  private clearSegmentTimer(sound: ExtendedSound): void {
-    sound.segmentTimerState = undefined;
-    if (sound.segmentTimer !== undefined) {
-      clearTimeout(sound.segmentTimer);
-      sound.segmentTimer = undefined;
-    }
   }
 
   /**

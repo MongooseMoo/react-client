@@ -58,6 +58,8 @@ type MockPlayback = {
   seek: ReturnType<typeof vi.fn>;
   /** Optional so a test can remove it to model an engine without the band-gain stage. */
   setBandGains?: ReturnType<typeof vi.fn>;
+  /** Cacophony's end and repeat window for a streamed voice, in seconds. */
+  setMediaRegion: ReturnType<typeof vi.fn>;
   setPlaybackRate: ReturnType<typeof vi.fn>;
   /** The last requested early-reflection images, as Cacophony's `Playback.reflections` reports them. */
   reflections: readonly unknown[];
@@ -111,6 +113,7 @@ function createMockSound(url: string): MockSound {
     setBandGains: vi.fn((gains: readonly number[]) => {
       playback.bandGains = gains;
     }),
+    setMediaRegion: vi.fn(),
     setPlaybackRate: vi.fn(),
     reflections: [],
     setReflections: vi.fn((images: readonly unknown[]) => {
@@ -668,7 +671,7 @@ describe('GMCPClientMedia', () => {
     expect(handler.sounds).toEqual({});
   });
 
-  it('cleans up a sound when its MCMP finish endpoint is reached', async () => {
+  it('cleans up a streamed sound when it reaches its MCMP finish', async () => {
     vi.useFakeTimers();
     const sound = createMockSound('bell.ogg');
     mockCreateSound.mockResolvedValue(sound);
@@ -678,125 +681,39 @@ describe('GMCPClientMedia', () => {
       key: 'bell',
       name: 'bell.ogg',
       start: 100,
-      type: 'sound',
+      type: 'music',
       volume: 50,
     } as GMCPMessageClientMediaPlay);
 
-    vi.advanceTimersByTime(149);
-    expect(sound.cleanup).not.toHaveBeenCalled();
+    expect(sound.voice.setMediaRegion).toHaveBeenCalledWith(0.1, 0.25);
+    vi.advanceTimersByTime(10_000);
+    expect(sound.cleanup).not.toHaveBeenCalled(); // Cacophony times the end, not the client.
 
-    vi.advanceTimersByTime(1);
-
+    sound.trigger('ended');
+    vi.advanceTimersByTime(0);
     expect(sound.cleanup).toHaveBeenCalledOnce();
     expect(handler.sounds).toEqual({});
   });
 
-  it('keeps end as a compatibility stop delay alias', async () => {
-    vi.useFakeTimers();
-    const sound = createMockSound('bell.ogg');
+  it('gives a streamed voice its fade-out and its window before it starts', async () => {
+    const sound = createMockSound('song.mp3');
     mockCreateSound.mockResolvedValue(sound);
 
     await handler.handlePlay({
-      end: 100,
-      key: 'bell',
-      name: 'bell.ogg',
-      type: 'sound',
+      fadein: 1500,
+      fadeout: 4000,
+      finish: 30_000,
+      key: 'song',
+      name: 'song.mp3',
+      start: 10_000,
+      type: 'music',
       volume: 50,
     } as GMCPMessageClientMediaPlay);
 
-    vi.advanceTimersByTime(100);
-
-    expect(sound.cleanup).toHaveBeenCalledOnce();
-    expect(handler.sounds).toEqual({});
-  });
-
-  describe('fade-out of streamed music', () => {
-    // A streamed (HTML) voice has no buffer, and Cacophony would fade it only after its end.
-    async function playClip(extra: Partial<GMCPMessageClientMediaPlay> = {}) {
-      vi.useFakeTimers();
-      const sound = createMockSound('song.mp3');
-      const fadeOut = vi.fn(async () => {});
-      Object.assign(sound.voice, { duration: 300, currentTime: 10, fadeOut });
-      mockCreateSound.mockResolvedValue(sound);
-      await handler.handlePlay({
-        fadeout: 4000,
-        finish: 30_000,
-        key: 'song',
-        name: 'song.mp3',
-        start: 10_000,
-        type: 'music',
-        volume: 50,
-        ...extra,
-      } as GMCPMessageClientMediaPlay);
-      const advance = (ms: number, playing = true) => {
-        if (playing) sound.voice.currentTime = (sound.voice.currentTime ?? 0) + ms / 1000;
-        vi.advanceTimersByTime(ms);
-      };
-      return { sound, fadeOut, advance };
-    }
-
-    it('fades over the last seconds before finish, and leaves nothing for after the end', async () => {
-      const { sound, fadeOut, advance } = await playClip();
-      expect(sound.voice.play).toHaveBeenCalledWith({ fadeIn: undefined, fadeOut: undefined });
-      advance(15_900);
-      expect(fadeOut).not.toHaveBeenCalled();
-      advance(100);
-      expect(fadeOut).toHaveBeenCalledOnce();
-      expect(fadeOut).toHaveBeenCalledWith(4000);
-      advance(4000);
-      expect(sound.cleanup).toHaveBeenCalledOnce();
-    });
-
-    it('waits for a stream that is still loading, for the fade and for the end', async () => {
-      const { sound, fadeOut, advance } = await playClip();
-      advance(5000, false);
-      advance(11_000);
-      expect(fadeOut).not.toHaveBeenCalled();
-      advance(5000);
-      expect(fadeOut).toHaveBeenCalledOnce();
-      advance(3900);
-      expect(sound.cleanup).not.toHaveBeenCalled();
-      advance(200);
-      expect(sound.cleanup).toHaveBeenCalledOnce();
-    });
-
-    it('fades into the end of the file when there is no finish', async () => {
-      const { fadeOut, advance } = await playClip({ finish: undefined });
-      advance(285_000);
-      expect(fadeOut).not.toHaveBeenCalled();
-      advance(1000);
-      expect(fadeOut).toHaveBeenCalledWith(4000);
-    });
-
-    it('continues the fade when the volume changes during it', async () => {
-      const { sound, fadeOut, advance } = await playClip();
-      advance(16_000);
-      advance(2000);
-      await handler.handleUpdate({ key: 'song', volume: 100 } as GMCPMessageClientMediaUpdate);
-      expect(sound.volume).toBeCloseTo(0.5);
-      expect(fadeOut).toHaveBeenLastCalledWith(2000);
-    });
-
-    it('returns to full level when a seek moves the end away', async () => {
-      const { sound, fadeOut, advance } = await playClip();
-      advance(17_000);
-      expect(fadeOut).toHaveBeenCalled();
-      sound.seek.mockImplementation((seconds: number) => { sound.voice.currentTime = seconds; });
-      fadeOut.mockClear();
-      await handler.handleUpdate({ key: 'song', start: 12_000 } as GMCPMessageClientMediaUpdate);
-      expect(sound.volume).toBeCloseTo(0.5);
-      fadeOut.mockClear();
-      advance(13_000);
-      expect(fadeOut).not.toHaveBeenCalled();
-      advance(1100);
-      expect(fadeOut).toHaveBeenCalled();
-    });
-
-    it('does not fade an endless loop', async () => {
-      const { fadeOut, advance } = await playClip({ loops: -1 });
-      advance(19_900);
-      expect(fadeOut).not.toHaveBeenCalled();
-    });
+    expect(sound.voice.setMediaRegion).toHaveBeenCalledWith(10, 30);
+    expect(sound.voice.play).toHaveBeenCalledWith({ fadeIn: 1500, fadeOut: 4000 });
+    expect(sound.voice.setMediaRegion.mock.invocationCallOrder[0])
+      .toBeLessThan(sound.voice.play.mock.invocationCallOrder[0]);
   });
 
   describe('MCMP start..finish segments', () => {
@@ -886,8 +803,7 @@ describe('GMCPClientMedia', () => {
       );
     });
 
-    it('repeats a region-less segment by seeking back, then stops after N x (finish - start)', async () => {
-      vi.useFakeTimers();
+    it('repeats a streamed segment in its own window, not the whole file', async () => {
       const sound = createMockSound('theme.ogg');
       mockCreateSound.mockResolvedValue(sound);
 
@@ -902,69 +818,13 @@ describe('GMCPClientMedia', () => {
       } as GMCPMessageClientMediaPlay);
 
       expect(mockCreateSprite).not.toHaveBeenCalled();
-      expect(sound.loop).not.toHaveBeenCalled();
       // The prepared voice is positioned before it starts.
       expect(sound.voice.seek).toHaveBeenCalledWith(0.1);
-      sound.seek.mockClear();
-
-      vi.advanceTimersByTime(200);
-      expect(sound.seek).toHaveBeenCalledWith(0.1);
-      vi.advanceTimersByTime(200);
-      expect(sound.cleanup).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(199);
-      expect(sound.cleanup).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(1);
-      expect(sound.cleanup).toHaveBeenCalledOnce();
-    });
-
-    it('never stops an infinite region-less segment', async () => {
-      vi.useFakeTimers();
-      const sound = createMockSound('theme.ogg');
-      mockCreateSound.mockResolvedValue(sound);
-
-      await handler.handlePlay({
-        finish: 300,
-        key: 'theme',
-        loops: -1,
-        name: 'theme.ogg',
-        start: 100,
-        type: 'music',
-        volume: 50,
-      } as GMCPMessageClientMediaPlay);
-
-      vi.advanceTimersByTime(60_000);
-      expect(sound.cleanup).not.toHaveBeenCalled();
-    });
-
-    it('does not stack a second stop timer when the same key is replayed', async () => {
-      vi.useFakeTimers();
-      const sound = createMockSound('bell.ogg');
-      mockCreateSound.mockResolvedValue(sound);
-      const play = {
-        finish: 250,
-        key: 'bell',
-        loops: 2,
-        name: 'bell.ogg',
-        start: 50,
-        type: 'sound',
-        volume: 50,
-      } as GMCPMessageClientMediaPlay;
-
-      await handler.handlePlay(play);
-      vi.advanceTimersByTime(100);
-      await handler.handlePlay(play);
-
-      // One timer from the first Play: passes end at 200ms and 400ms.
-      vi.advanceTimersByTime(299);
-      expect(sound.cleanup).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(1);
-      expect(sound.cleanup).toHaveBeenCalledOnce();
-      vi.advanceTimersByTime(1000);
-      expect(sound.cleanup).toHaveBeenCalledOnce();
+      expect(sound.voice.setMediaRegion).toHaveBeenCalledWith(0.1, 0.3);
+      expect(sound.loop).toHaveBeenCalledWith(2);
     });
 
     it('reads end as a finish position, not a delay', async () => {
-      vi.useFakeTimers();
       const sound = createMockSound('bell.ogg');
       mockCreateSound.mockResolvedValue(sound);
 
@@ -977,10 +837,7 @@ describe('GMCPClientMedia', () => {
         volume: 50,
       } as GMCPMessageClientMediaPlay);
 
-      vi.advanceTimersByTime(199);
-      expect(sound.cleanup).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(1);
-      expect(sound.cleanup).toHaveBeenCalledOnce();
+      expect(sound.voice.setMediaRegion).toHaveBeenCalledWith(0.1, 0.3);
     });
 
     it('moves the segment when an Update carries finish', async () => {
@@ -1064,39 +921,7 @@ describe('GMCPClientMedia', () => {
         expect(region.cleanup).not.toHaveBeenCalled();
       });
 
-      it('repeats a region-less sound from loopStart after a first pass from start', async () => {
-        vi.useFakeTimers();
-        const sound = createMockSound('theme.ogg');
-        mockCreateSound.mockResolvedValue(sound);
-
-        await handler.handlePlay({
-          finish: 300,
-          key: 'theme',
-          loopStart: 0,
-          loops: 3,
-          name: 'theme.ogg',
-          start: 100,
-          type: 'music',
-          volume: 50,
-        } as GMCPMessageClientMediaPlay);
-
-        expect(sound.voice.seek).toHaveBeenCalledWith(0.1);
-        // First pass 100..300 (200 ms), then two passes of 0..300 (300 ms each).
-        vi.advanceTimersByTime(199);
-        expect(sound.seek).not.toHaveBeenCalled();
-        vi.advanceTimersByTime(1);
-        expect(sound.seek).toHaveBeenLastCalledWith(0);
-        vi.advanceTimersByTime(300);
-        expect(sound.seek).toHaveBeenCalledTimes(2);
-        expect(sound.seek).toHaveBeenLastCalledWith(0);
-        vi.advanceTimersByTime(299);
-        expect(sound.cleanup).not.toHaveBeenCalled();
-        vi.advanceTimersByTime(1);
-        expect(sound.cleanup).toHaveBeenCalledOnce();
-      });
-
-      it('loops a region-less sound from loopStart forever with loops -1', async () => {
-        vi.useFakeTimers();
+      it.each([[3, 2], [-1, 'infinite']])('repeats a streamed sound from loopStart after a first pass from start (loops %s)', async (loops, count) => {
         const sound = createMockSound('theme.ogg');
         mockCreateSound.mockResolvedValue(sound);
 
@@ -1104,19 +929,16 @@ describe('GMCPClientMedia', () => {
           finish: 300,
           key: 'theme',
           loopStart: 50,
-          loops: -1,
+          loops,
           name: 'theme.ogg',
           start: 100,
           type: 'music',
           volume: 50,
         } as GMCPMessageClientMediaPlay);
 
-        vi.advanceTimersByTime(200);
-        expect(sound.seek).toHaveBeenLastCalledWith(0.05);
-        vi.advanceTimersByTime(250 * 10);
-        expect(sound.seek).toHaveBeenCalledTimes(11);
-        expect(sound.seek).toHaveBeenLastCalledWith(0.05);
-        expect(sound.cleanup).not.toHaveBeenCalled();
+        expect(sound.voice.seek).toHaveBeenCalledWith(0.1);
+        expect(sound.voice.setMediaRegion).toHaveBeenCalledWith(0.05, 0.3);
+        expect(sound.loop).toHaveBeenCalledWith(count);
       });
 
       it('moves the repeat window when an Update carries loopStart', async () => {
@@ -2063,26 +1885,6 @@ describe('GMCPClientMedia', () => {
       expect(handler.sounds).toEqual({});
     });
 
-    it('an old segment timer after key reuse cannot kill the replacement', async () => {
-      vi.useFakeTimers();
-      const first = createMockSound('https://media.example/theme.ogg');
-      const second = createMockSound('https://media.example/other.ogg');
-      mockCreateSound.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
-
-      await handler.handlePlay({
-        key: 'theme',
-        name: 'theme.ogg',
-        type: 'music',
-        start: 100,
-        finish: 300,
-      } as GMCPMessageClientMediaPlay);
-      await handler.handlePlay({ key: 'theme', name: 'other.ogg', type: 'music' } as GMCPMessageClientMediaPlay);
-
-      vi.advanceTimersByTime(10_000);
-      expect(first.cleanup).toHaveBeenCalledOnce();
-      expect(second.cleanup).not.toHaveBeenCalled();
-      expect(handler.sounds.theme).toBe(second);
-    });
   });
 
   describe('clip offset, gain, pitch and spatial profile (chunks 04/05)', () => {
@@ -2713,28 +2515,6 @@ describe('GMCPClientMedia', () => {
       expect(handler.sounds.rain).toBe(second);
       expect(bandGainCalls(second)).toEqual([[door(0.4), 0]]);
       expectFilteredBeforeStart(second);
-    });
-
-    it('keeps its gains across timer-driven segment repeats', async () => {
-      vi.useFakeTimers();
-      const sound = createMockSound('https://mongoose.world:9080/?url=theme');
-      mockCreateSound.mockResolvedValue(sound);
-      await handler.handlePlay({
-        finish: 300,
-        key: 'theme',
-        loops: -1,
-        name: 'theme.ogg',
-        type: 'music',
-        volume: 50,
-        bandGains: door(0.5),
-      } as GMCPMessageClientMediaPlay);
-
-      vi.advanceTimersByTime(1000);
-
-      expect(sound.seek).toHaveBeenCalled();
-      expect(sound.preplay).toHaveBeenCalledOnce();
-      expect(bandGainCalls(sound)).toEqual([[door(0.5), 0]]);
-      expect(sound.voice.bandGains).toEqual(door(0.5));
     });
 
     it.each([
