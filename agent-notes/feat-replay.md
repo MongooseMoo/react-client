@@ -28,6 +28,8 @@ Branch `feat/replay`, worktree `C:\Users\Q\code\react-client-replay`. Built: `sr
 ## Surprises
 
 - `GMCPClientSpatial` writes to the global spatial and session stores, so a replay cannot use it as it is.
+- First live run (George Street, 15 s recorded): text and sounds came back in time on their own sound engine and pausing suspended it. The rest of that run was cut short by an error in the test script, so stopping, live lines and "nothing sent" are not yet shown live.
+- "Who is where" listed furniture as well as people. Which entity kinds the server sends is being checked.
 
 ## Next step
 
