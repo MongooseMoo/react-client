@@ -23,6 +23,7 @@ export interface ActionTargets {
   client: MudClient;
   sidebar: (id: string) => void;
   preferences: (target: HTMLElement) => void;
+  replay?: () => void;
 }
 
 export const ChannelBuffers = createContext<{ bufferOrder: string[]; currentBufferIndex: number }>({
@@ -185,6 +186,9 @@ export function useClientActions(targets?: ActionTargets): ClientAction[] {
     for (const [key, line] of [['Home', 'first'], ['End', 'last'], ['ArrowUp', 'previous'], ['ArrowDown', 'next']]) {
       if (!interact || key === 'End') keyboard(`Read ${line} output line`, 'Review a line with focus in game output.', key, {}, output);
     }
+  }
+  if (targets?.replay) {
+    actions.push({ name: 'Replay', description: 'Go back over the last minutes: text, sounds and who was where.', run: targets.replay });
   }
   actions.push({ name: 'Stop speech', description: 'Cancel the current spoken message.', shortcut: 'Ctrl',
     run: () => targets?.client.cancelSpeech() });

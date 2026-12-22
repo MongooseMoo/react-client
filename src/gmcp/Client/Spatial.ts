@@ -204,6 +204,8 @@ export class GMCPClientSpatial extends GMCPClientSpatialBase {
   constructor(
     client: ConstructorParameters<typeof GMCPClientSpatialBase>[0],
     motion: VectorTweener = new VectorTweener(),
+    /** The scene this fills: the live one, unless a replay brings its own. */
+    private readonly store: typeof useSpatialStore = useSpatialStore,
   ) {
     super(client);
     this.motion = motion;
@@ -232,7 +234,7 @@ export class GMCPClientSpatial extends GMCPClientSpatialBase {
 
   /** Listener walk speed for position glides: last-known velocity magnitude. */
   private listenerSpeed(): number | undefined {
-    const state = useSpatialStore.getState();
+    const state = this.store.getState();
     return magnitude(state.spatialEntities[state.listenerEntityId]?.velocity);
   }
 
@@ -243,13 +245,13 @@ export class GMCPClientSpatial extends GMCPClientSpatialBase {
     const acoustics = decodeRoomAcoustics(data.acoustics);
     this.motion.cancelAll();
     this.client.media.sceneChanged(acoustics);
-    useSessionStore.getState().setRoomId(data.roomId);
+    if (this.store === useSpatialStore) useSessionStore.getState().setRoomId(data.roomId);
     const listenerPosition = mongooseToWebAudioVector(data.listenerPosition);
     const listenerOrientation = {
       forward: mongooseToWebAudioVector(data.listenerOrientation?.forward),
       up: mongooseToWebAudioVector(data.listenerOrientation?.up),
     };
-    useSpatialStore.getState().setScene({
+    this.store.getState().setScene({
       listenerEntityId: data.listenerId,
       listenerPosition,
       listenerOrientation,
@@ -265,13 +267,13 @@ export class GMCPClientSpatial extends GMCPClientSpatialBase {
     // A fresh entity has no prior pose to glide from — place it directly.
     this.motion.cancel(entityPositionKey(data.entity.id));
     this.motion.cancel(entityForwardKey(data.entity.id));
-    useSpatialStore.getState().enterEntity(transformEntity(data.entity));
+    this.store.getState().enterEntity(transformEntity(data.entity));
   }
 
   handleEntityLeave(data: GMCPMessageClientSpatialEntityLeave): void {
     this.motion.cancel(entityPositionKey(data.entityId));
     this.motion.cancel(entityForwardKey(data.entityId));
-    useSpatialStore.getState().leaveEntity(data.entityId);
+    this.store.getState().leaveEntity(data.entityId);
   }
 
   handleEntityMove(data: GMCPMessageClientSpatialEntityMove): void {
@@ -280,7 +282,7 @@ export class GMCPClientSpatial extends GMCPClientSpatialBase {
     const velocity = mongooseToWebAudioVector(data.velocity) ?? undefined;
     const forward = mongooseToWebAudioVector(data.forward) ?? undefined;
     const up = mongooseToWebAudioVector(data.up) ?? undefined;
-    const store = useSpatialStore.getState();
+    const store = this.store.getState();
     const current = store.spatialEntities[entityId];
 
     // Velocity and up land immediately; position and forward glide below.
@@ -294,7 +296,7 @@ export class GMCPClientSpatial extends GMCPClientSpatialBase {
       current?.position,
       position,
       (value) => {
-        useSpatialStore.getState().patchEntity(entityId, { position: value });
+        this.store.getState().patchEntity(entityId, { position: value });
       },
       { speed: magnitude(velocity) },
     );
@@ -312,7 +314,7 @@ export class GMCPClientSpatial extends GMCPClientSpatialBase {
         current?.forward,
         forward,
         (value) => {
-          useSpatialStore.getState().patchEntity(entityId, { forward: value });
+          this.store.getState().patchEntity(entityId, { forward: value });
         },
         { durationMs: ORIENTATION_TWEEN_MS, normalize: true },
       );
@@ -337,10 +339,10 @@ export class GMCPClientSpatial extends GMCPClientSpatialBase {
   private glideListener(position: SpatialVector, speed: number | undefined, listenerId?: string): void {
     this.motion.tween(
       LISTENER_POSITION_KEY,
-      useSpatialStore.getState().listenerPosition,
+      this.store.getState().listenerPosition,
       position,
       (value) => {
-        useSpatialStore.getState().setListenerPosition(value, listenerId);
+        this.store.getState().setListenerPosition(value, listenerId);
         this.syncCacophonyListenerPosition(value);
       },
       { speed },
@@ -351,7 +353,7 @@ export class GMCPClientSpatial extends GMCPClientSpatialBase {
     const forward = mongooseToWebAudioVector(data.forward);
     const up = mongooseToWebAudioVector(data.up);
     const applyAxis = (axis: 'forward' | 'up') => (value: SpatialVector | null) => {
-      const state = useSpatialStore.getState();
+      const state = this.store.getState();
       const orientation = { ...state.listenerOrientation, [axis]: value };
       state.setListenerOrientation(orientation, data.listenerId);
       this.syncCacophonyListenerOrientation(orientation);
@@ -372,7 +374,7 @@ export class GMCPClientSpatial extends GMCPClientSpatialBase {
       return;
     }
     const axis = key === LISTENER_UP_KEY ? 'up' : 'forward';
-    const current = useSpatialStore.getState().listenerOrientation[axis];
+    const current = this.store.getState().listenerOrientation[axis];
     this.motion.tween(key, current, target, (value) => apply(value), {
       durationMs: ORIENTATION_TWEEN_MS,
       normalize: true,
@@ -380,16 +382,16 @@ export class GMCPClientSpatial extends GMCPClientSpatialBase {
   }
 
   handleEmitterStart(data: GMCPMessageClientSpatialEmitterStart): void {
-    useSpatialStore.getState().startEmitter(transformEmitter(data.emitter));
+    this.store.getState().startEmitter(transformEmitter(data.emitter));
   }
 
   handleEmitterStop(data: GMCPMessageClientSpatialEmitterStop): void {
-    useSpatialStore.getState().stopEmitter(data.emitterId);
+    this.store.getState().stopEmitter(data.emitterId);
   }
 
   override reset(): void {
     this.motion.cancelAll();
-    useSpatialStore.getState().reset();
+    this.store.getState().reset();
     this.syncCacophonyListenerPosition(null);
     this.syncCacophonyListenerOrientation(null);
   }

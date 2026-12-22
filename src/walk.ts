@@ -1,11 +1,12 @@
 import { announce } from "@react-aria/live-announcer";
 import type MudClient from "./client";
-import { lookAlong, soundSeen } from "./lookAlong";
+import { lookAlong, soundSeen, tap } from "./lookAlong";
 import { standing, wrap } from "./map/pointing";
 import type { KeystrokeLayer } from "./stores/keystrokesStore";
 import { useRoomStore } from "./stores/roomStore";
 
 const AHEAD = "What is ahead";
+const TAP = "Tap what is ahead";
 /** One `move` with no distance, in metres. */
 const STEP = 1;
 /** One turn, in degrees. */
@@ -32,8 +33,9 @@ export const WALK_LAYER: KeystrokeLayer = {
     step("ArrowUp", "forward", "Walk until something stops you", ["shift"]),
     step("ArrowDown", "turn around", "Turn around", ["shift"]),
     step(" ", AHEAD, AHEAD),
+    step(" ", TAP, TAP, ["shift"]),
   ],
-  pads: [{ pad: "a", command: AHEAD, label: AHEAD, autosend: true }],
+  pads: [AHEAD, TAP].map((command, i) => ({ pad: ["a", "x"][i], command, label: command, autosend: true })),
 };
 
 /** The commands a held key or stick repeats, and how long the server may take over one before the hold ends. */
@@ -73,7 +75,7 @@ export class Walker {
 
   run(command: string, held = false): void {
     this.stop();
-    if (command === AHEAD) return this.ahead();
+    if (command === AHEAD || command === TAP) return this.ahead(command === TAP);
     const send = () => this.client.sendCommand(command);
     send();
     const patience = REPEATED[command];
@@ -113,9 +115,9 @@ export class Walker {
     if (command) this.run(command, true);
   }
 
-  private ahead(): void {
+  private ahead(tapping: boolean): void {
     const seen = lookAlong(0);
-    if (typeof seen !== "string") soundSeen(this.client, seen);
-    announce(typeof seen === "string" ? seen : seen.text, "assertive", 2000);
+    if (typeof seen !== "string" && !tapping) soundSeen(this.client, seen);
+    announce(typeof seen === "string" ? seen : tapping ? tap(this.client, seen) : seen.text, "assertive", 2000);
   }
 }

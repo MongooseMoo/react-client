@@ -2,8 +2,8 @@ Plan: "turn this into issues and make it happen"
 
 - [x] Drop the old room's things with a test: `npx vitest run src/stores/itemsStore.test.ts`. Done when the new test passes and fails without the change | Evidence: fails on master's itemsStore.ts, passes here.
 - [x] Try it live: `node olditems-live.mjs`. Done when Interact in the next room no longer offers the last room's things | Evidence: two runs on the live server at once, 0.7 s after George Street's Room.Info: with the change 6 targets, "a pool of water" first; without it 25, the Parlor's coffee table first. After the new list came: 7 and 6, the pool first in both.
-- [ ] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green.
-- [ ] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged.
+- [x] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green. | Evidence: PR 340, checks passed.
+- [x] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged. | Evidence: PR 340 is merged.
 
 # The last room's things stay in the lists after a move
 

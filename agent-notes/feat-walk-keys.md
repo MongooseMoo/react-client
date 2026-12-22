@@ -2,8 +2,8 @@ Plan: "turn this into issues and make it happen"
 
 - [x] Build the keys and sticks with tests: `npx vitest run src/walk.test.ts src/gmcp/Client/Keystrokes.test.ts`. Done when they pass and `npx tsc --noEmit` is clean | Evidence: 98 of 98 pass, tsc exit 0.
 - [x] Walk a real room: `node walk-live.mjs`. Done when held steps, a sidestep and a doorway work as a guest on the live server | Evidence: three held steps down George Street, each sent after the last finished, none after letting go, a sidestep right and back, and out by the south doorway. The draft was untouched.
-- [ ] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green.
-- [ ] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 335 closed.
+- [x] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green. | Evidence: PR 339, checks passed.
+- [x] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 335 closed. | Evidence: PR 339 is merged.
 
 # Walk, sidestep and turn with keys or a controller (issue 335)
 

@@ -8,6 +8,7 @@ vi.mock("@react-aria/live-announcer", () => ({
 
 import { useInputStore } from "../../stores/inputStore";
 import { useItemsStore } from "../../stores/itemsStore";
+import { hapticsService } from "../../HapticsService";
 import { useRoomStore } from "../../stores/roomStore";
 import { useSpatialStore } from "../../stores/spatialStore";
 import { mongooseToWebAudioVector } from "../../audio/mongooseCoordinates";
@@ -17,7 +18,7 @@ import { GMCPClientKeystrokes } from "./Keystrokes";
 
 function createMockClient() {
   return {
-    gmcp: { send: vi.fn(), handlers: { "Client.Media": { playEarcon: vi.fn(), playTone: vi.fn() } } },
+    gmcp: { send: vi.fn(), handlers: { "Client.Media": { playEarcon: vi.fn(), playTone: vi.fn(), playTap: vi.fn() }, "Client.Haptics": { handleActuate: vi.fn() } } },
     sendCommand: vi.fn(),
   };
 }
@@ -855,6 +856,73 @@ describe("GMCPClientKeystrokes", () => {
         press(document.body, ctrlI);
         expect(said()).toBe("Nothing chosen. Tab or point to choose something.");
         expect(client.sendCommand).toHaveBeenCalledTimes(1);
+      });
+
+      describe("tapping", () => {
+        const surface = (kind: string, relief_m: number) =>
+          ({ kind, feature_m: 0.001, relief_m, roughness: 0.5, roughness_spread: 0.1, colour_spread: 0.1 });
+        const near = (material: unknown) => useRoomStore.getState().setRoomLayout({
+          num: 1, size: [6, 6, 3], exits: [{ name: "north", to: 2, at: [0, 3, 0], width: 1, leaf: 1, open_fraction: 0 }],
+          things: [{ ...thing("#8", "chest", [-0.3, 0.3], [0.5, 1]), material }, thing("#10", "Rindalin", [0.5, 0.9], [-0.2, 0.2], "person")],
+        } as never);
+        const tapped = () => { shift(" "); return said(); };
+
+        beforeEach(() => {
+          vi.spyOn(hapticsService, "getCapabilities").mockReturnValue({ sensors: [], actuators: [
+            { id: 0, types: ["Vibrate"], steps: 256, deviceClass: "gaming" }, { id: 1, types: ["Vibrate"], steps: 20, deviceClass: "intimate" }],
+          } as never);
+        });
+        afterEach(() => vi.restoreAllMocks());
+
+        it("sounds, feels and names the material of what the pointer is on", () => {
+          const { "Client.Media": { playTap }, "Client.Haptics": { handleActuate } } = client.gmcp.handlers;
+          near([{ species: "Cu", fraction: 1, response: "metal", surface: surface("smooth", 1e-7) }]);
+          shift("ArrowUp");
+          expect(tapped()).toBe("chest: copper, smooth");
+          expect(playTap).toHaveBeenLastCalledWith("metal", [expect.any(Number), 0.5, 1.6]);
+          const smooth = handleActuate.mock.lastCall?.[0].commands;
+          near([{ species: "wool", fraction: 1, surface: surface("knit", 5e-4) }]);
+          expect(tapped()).toBe("chest: wool, knitted, rough");
+          expect(playTap.mock.lastCall?.[0]).toBe("soft");
+          const rough = handleActuate.mock.lastCall?.[0].commands;
+          expect([smooth.length, rough.length]).toEqual([1, 4]);
+          expect([...smooth, ...rough].every(({ actuator }: { actuator: number }) => actuator === 0)).toBe(true);
+          expect(client.sendCommand).not.toHaveBeenCalled();
+        });
+
+        it("says when the material is unknown, and gives a neutral tap", () => {
+          near(undefined);
+          shift("ArrowUp");
+          expect(tapped()).toBe("chest: material unknown");
+          expect(client.gmcp.handlers["Client.Media"].playTap.mock.lastCall?.[0]).toBe("unknown");
+        });
+
+        it("says how far away a thing out of reach is, and taps nothing", () => {
+          near([{ species: "oak", fraction: 1 }]);
+          stand(0, -2);
+          shift("ArrowUp");
+          expect(tapped()).toBe("chest is out of reach, 2.5 m away");
+          expect(client.gmcp.handlers["Client.Media"].playTap).not.toHaveBeenCalled();
+        });
+
+        it("taps what Tab chose, wherever the pointer is, and leaves people alone", () => {
+          near([{ species: "oak", fraction: 1, surface: surface("wood_grain", 3e-5) }]);
+          press(document.body, tab);
+          expect(tapped()).toBe("chest: oak, wood grain");
+          press(document.body, tab);
+          expect(tapped()).toBe("Rindalin is a person");
+          key("l");
+          expect(tapped()).toBe("lamp has no known place in this room.");
+        });
+
+        it("taps a closed door and says when a doorway is open", () => {
+          near(undefined);
+          stand(0, 2.5);
+          shift("ArrowUp");
+          expect(tapped()).toBe("north exit: material unknown");
+          useRoomStore.getState().setRoomLayout({ num: 1, size: [6, 6, 3], things: [], exits: [{ name: "north", to: 2, at: [0, 3, 0], width: 1 }] } as never);
+          expect(tapped()).toBe("north exit is open");
+        });
       });
 
       it("follows the character as they turn", () => {

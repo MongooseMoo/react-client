@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { eventKey, matchesEvent } from "./keystrokeChords";
 import { PALETTE_CHORD } from "./reservedShortcuts";
 import CommandPalette from "./components/CommandPalette";
+import ReplayDialog from "./components/ReplayDialog";
 import { ChannelBuffers } from "./components/clientActions";
 import { useBeforeunload } from "react-beforeunload";
 import "./App.css";
@@ -133,6 +134,8 @@ function App() {
   const [client, setClient] = useState<MudClient | null>(null);
   const [showSidebar, setShowSidebar] = useState<boolean>(false);
   const [searching, setSearching] = useState(false);
+  const [replaying, setReplaying] = useState(false);
+  const closeReplay = useCallback(() => setReplaying(false), []);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   /** The tab to show and focus; `elementId` names the element of its panel to focus instead of the first control. */
   const [sidebarFocusRequest, setSidebarFocusRequest] = useState<{ index: number; elementId?: string } | null>(null);
@@ -639,6 +642,7 @@ function App() {
             <PreferencesDialog ref={prefsDialogRef} media={client.media} searching={searching} />
             {searching && !browserPaused && <CommandPalette client={client} close={() => setSearching(false)}
               preferences={target => prefsDialogRef.current?.open(target)}
+              replay={() => setReplaying(true)}
               sidebar={id => {
                 const index = sidebarRef.current?.indexOfTab(id) ?? -1;
                 if (index < 0) return;
@@ -647,6 +651,7 @@ function App() {
                 setSidebarFocusRequest({ index });
               }} />}
           </ChannelBuffers.Provider>
+          {replaying && !browserPaused && <ReplayDialog client={client} close={closeReplay} />}
           <AutoLogDialog ref={autoLogDialogRef} />
         </div>
       )}

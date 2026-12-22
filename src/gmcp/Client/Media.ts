@@ -1,4 +1,6 @@
-import type { Position } from 'cacophony';
+import type { Position, Sound, Synth } from 'cacophony';
+import { tapSamples } from '../../audio/tapSound';
+import type { Struck } from '../../materials';
 
 import type {
   ClientMediaAutomatePayload,
@@ -351,10 +353,23 @@ export class GMCPClientMedia extends GMCPClientMediaBase {
   /** A short tone at a point in the room, in the server's axes: for a wall, or a thing with no earcon. */
   playTone(frequency: number, at: Position): void {
     const tone = this.client.media.cacophony.createOscillator({ type: 'triangle', frequency }, 'HRTF');
-    tone.threeDOptions = { distanceModel: 'inverse', refDistance: 2, rolloffFactor: 1 };
-    tone.position = mongooseToWebAudioVector(at) ?? at;
+    placeAt(tone, at);
     tone.play({ volume: 0.4 });
     setTimeout(() => { tone.stop(); tone.cleanup(); }, 90);
+  }
+
+  /** A tap on something of this kind at a point in the room, in the server's axes. */
+  playTap(struck: Struck, at: Position): void {
+    const { cacophony } = this.client.media;
+    const { sampleRate } = cacophony.context;
+    const samples = tapSamples(struck, sampleRate);
+    const buffer = new AudioBuffer({ length: samples.length, sampleRate });
+    buffer.getChannelData(0).set(samples);
+    cacophony.createSound(buffer, 'buffer', 'HRTF').then((sound) => {
+      placeAt(sound, at);
+      sound.play({ volume: 0.6 });
+      setTimeout(() => sound.cleanup(), buffer.duration * 1000 + 200);
+    }).catch((error) => logMediaFailure('Play', { name: `${struck} tap` }, error));
   }
 
   handleUpdate(data: ClientMediaUpdatePayload): void {
@@ -425,6 +440,12 @@ export class GMCPClientMedia extends GMCPClientMediaBase {
       ...(orientation ? { orientation } : {}),
     };
   }
+}
+
+/** Puts a sound the client makes at a point in the server's axes, quieter with distance. */
+function placeAt(sound: Sound | Synth, at: Position): void {
+  sound.threeDOptions = { distanceModel: 'inverse', refDistance: 2, rolloffFactor: 1 };
+  sound.position = mongooseToWebAudioVector(at) ?? at;
 }
 
 function toWebAudio(vector: readonly number[] | undefined): Position | undefined {
