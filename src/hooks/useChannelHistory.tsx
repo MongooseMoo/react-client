@@ -320,7 +320,7 @@ export const useChannelHistory = () => {
       talker,
     };
 
-    useReviewStore.getState().arrived("messages", newMessage.id, useReviewStore.getState().paused);
+    useReviewStore.getState().arrived("messages", newMessage.id);
     setBuffers(prev => {
       const newBuffers = new Map(prev);
       const channelBuffer = newBuffers.get(channel) || createEmptyBuffer(channel);

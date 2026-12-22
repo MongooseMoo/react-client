@@ -19,18 +19,23 @@ interface ReviewState {
   /** Channel messages, by message id. */
   messages?: Missed;
   reviewed?: Reviewed;
-  arrived: (kind: "lines" | "messages", id: number, missed: boolean) => void;
+  /** Counts something that came if it was not read: reading is paused, or the player is reviewing something earlier. */
+  arrived: (kind: "lines" | "messages", id: number, reviewing?: boolean) => void;
   reset: () => void;
 }
 
 export const useReviewStore = create<ReviewState>((set, get) => ({
   paused: false,
-  arrived: (kind, id, missed) => {
+  arrived: (kind, id, reviewing = false) => {
     const now = get()[kind];
-    if (missed) set({ [kind]: now && !now.over ? { ...now, count: now.count + 1 } : { first: id, count: 1 } });
-    else if (now && !now.over) set({ [kind]: { ...now, over: true } });
+    if (reviewing || routineReadingPaused()) set({ [kind]: now && !now.over ? { ...now, count: now.count + 1 } : { first: id, count: 1 } });
+    // The answer to a command, read during a pause, does not end what was missed.
+    else if (now && !now.over && !get().paused) set({ [kind]: { ...now, over: true } });
   },
-  reset: () => set({ paused: false, lines: undefined, messages: undefined, reviewed: undefined }),
+  reset: () => {
+    lastCommandAt = Number.NEGATIVE_INFINITY;
+    set({ paused: false, lines: undefined, messages: undefined, reviewed: undefined });
+  },
 }));
 
 /** Lines that come this soon after the player's own command are read even while reading is paused. */

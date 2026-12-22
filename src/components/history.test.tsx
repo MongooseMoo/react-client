@@ -140,7 +140,7 @@ describe("pausing the automatic reading", () => {
     await receive("a bird sings again");
     expect(speak).not.toHaveBeenCalled();
     act(() => toggleReading(client));
-    expect(said().at(-1)).toBe("Automatic reading resumed. 3 new lines.");
+    expect(said().at(-1)).toBe("Automatic reading resumed. 2 new lines.");
     await receive("and again");
     expect(speak).toHaveBeenCalledOnce();
     usePreferences.setState({ speech });

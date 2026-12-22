@@ -709,7 +709,7 @@ componentDidUpdate(
     }];
 
     if (type === OutputType.ServerMessage) {
-      useReviewStore.getState().arrived('lines', newOutputLines[0].id, useReviewStore.getState().paused || this.reviewingEarlier());
+      useReviewStore.getState().arrived('lines', newOutputLines[0].id, this.reviewingEarlier());
     }
 
     // Append to full history
@@ -1183,7 +1183,7 @@ scrollToBottom = () => { const output = this.outputRef.current; if (output) {
           </div>
         ))}
         {this.state.unread && (
-          <button type="button" className="new-lines-notification unread" onClick={this.goToFirstUnread} aria-live="off">
+          <button type="button" className="new-lines-notification" onClick={this.goToFirstUnread} aria-live="off">
             First unread, {this.state.unread.count} new
           </button>
         )}
