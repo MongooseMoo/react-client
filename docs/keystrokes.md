@@ -197,6 +197,27 @@ bindings fire only in **keys mode**. Every other binding fires whenever focus al
 - Mudlet's command line always types a plain Space and Shift+Space: it never offers them to key
   bindings. In Mudlet, Space types in keys mode and a layer's Space binding does not fire.
 
+## Walking
+
+In a room whose layout the server sends (`docs/room-layout.md`) the client has its own layer, "Walking".
+Its keys work in keys mode (Alt+Shift+H) and can be changed in Preferences > Keys like any other.
+
+- **Up Arrow** and **Down Arrow** step forward and back, and **Shift+Left Arrow** and **Shift+Right
+  Arrow** sidestep: `move forward`, `move backward`, `move left`, `move right`, one metre each. The
+  character keeps facing the same way.
+- **Left Arrow** and **Right Arrow** turn 45 degrees (`turn -45`, `turn 45`). **Shift+Down Arrow** turns
+  around.
+- **Shift+Up Arrow** walks until something is in the way (`forward`).
+- **Space** says what is ahead and how far, and sounds it from there. It sends nothing.
+- Hold a step or turn key to keep going. The next step goes out only when `Client.Spatial` shows the last
+  is done. Letting go ends it, and so do another key, a new room, and a step that gets nowhere.
+- On a standard controller the left stick steps and sidesteps, the right stick turns, and A says what is
+  ahead. Keys mode does not matter to the sticks.
+- Every layer the server sends comes before this one, so a vehicle's or console's keys win. While any
+  layer has axes the sticks are its alone.
+- The commands go out as they are, with Autosay on or off, and leave the draft alone. The layer is not in
+  `BindingsList`, and `UnbindAll` does not remove it.
+
 ## Interact mode
 
 **Alt+backtick** (the key left of 1, matched by physical key) turns interact mode on and off. It belongs

@@ -117,7 +117,7 @@ const GamepadPreferences: React.FC = () => {
         cancels.
       </p>
       {pads.length === 0 && <p>No controller connected. Connect one and press any of its buttons.</p>}
-      {pads.length > 0 && axes.length === 0 && <p>No axes yet. A vehicle's controls add them here.</p>}
+      {pads.length > 0 && axes.length === 0 && <p>No axes yet. A vehicle's controls add them here. In a room, the left stick walks and the right stick turns.</p>}
       {axes.length > 0 &&
         pads.map((pad) => (
           <table key={pad.id} className="keystroke-preferences" aria-describedby="gamepad-preferences-help">

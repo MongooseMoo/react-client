@@ -19,6 +19,9 @@ import { usePreferences } from "../../stores/preferencesStore";
 import { chordFromEvent, chordsEqual, formatChord, matchesEvent, parseChord } from "../../keystrokeChords";
 import { INTERACT_CHORD, interactKeyHelp, isInteractModeToggle, isKeysHelpToggle, isKeysModeToggle, reservedReason } from "../../reservedShortcuts";
 import { Interact } from "../../Interact";
+import { layoutOfRoom } from "../../map/roomContents";
+import { useRoomStore } from "../../stores/roomStore";
+import { stickCommand, WALK_LAYER, Walker } from "../../walk";
 import { gmcpJsonMessage } from "../messages";
 import { startGamepadInput } from "../../gamepad/GamepadInput";
 import { assignmentFor, connectedPads, controlText } from "../../gamepad/axes";
@@ -163,6 +166,9 @@ function consume(event: KeyboardEvent): void {
     event.stopImmediatePropagation();
 }
 
+/** How long the walking keys wait for a new room's layout before they go. */
+const LAYOUT_WAIT_MS = 3000;
+
 const NOTHING_NEEDS_KEYS_MODE = "No keys here need keys mode";
 
 
@@ -172,6 +178,15 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
     private set keysHelp(keysHelp: boolean) { useKeystrokesStore.setState({ keysHelp }); }
     private get interacting() { return useKeystrokesStore.getState().interacting; }
     private explorer?: Interact;
+    private readonly walker: Walker;
+    /** The walking key that is down. Its repeats are the client's, even after its walk has ended. */
+    private walkKey?: string;
+    private readonly endWalk = () => {
+        this.walkKey = undefined;
+        this.walker.keyChanged();
+    };
+    private readonly stopWatchingRoom: () => void;
+    private walkLayerTimer: ReturnType<typeof setTimeout> | undefined;
     private readonly gamepad: ReturnType<typeof startGamepadInput>;
     private readonly stopNotingCommands: () => void;
     private readonly stopWatchingChoices: () => void;
@@ -192,12 +207,20 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
         this.on("listBindings", () => this.sendList(this.listBindings()));
         // Capture, so a binding runs before the input's or output's own key handling.
         document.addEventListener("keydown", this.boundKeyDownHandler, true);
+        this.walker = new Walker(this.client);
+        document.addEventListener("keyup", this.endWalk, true);
+        window.addEventListener("blur", this.endWalk);
+        this.stopWatchingRoom = useRoomStore.subscribe((state, before) => {
+            if (state.roomLayout !== before.roomLayout || state.roomInfo !== before.roomInfo) this.offerWalking();
+        });
+        this.offerWalking();
         this.gamepad = startGamepadInput({
             layers: () => useKeystrokesStore.getState().layers,
             assignments: () => usePreferences.getState().gamepads,
             active: () => document.hasFocus() && document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]') === null,
             send: (command) => this.client.sendCommand(command),
             pad: (binding) => this.firePad(binding),
+            walk: (gamepads) => this.walker.stick(this.hasWalkLayer && !this.keysHelp ? stickCommand(gamepads) : undefined),
             changed: () => this.devicesChanged(),
         });
         this.stopNotingCommands = useKeystrokesStore.subscribe((state, before) => {
@@ -213,6 +236,10 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
     shutdown() {
         this.reset();
         document.removeEventListener("keydown", this.boundKeyDownHandler, true);
+        document.removeEventListener("keyup", this.endWalk, true);
+        window.removeEventListener("blur", this.endWalk);
+        this.stopWatchingRoom();
+        clearTimeout(this.walkLayerTimer);
         this.gamepad.stop();
         this.stopNotingCommands();
         this.stopWatchingChoices();
@@ -261,6 +288,10 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
             say(`${binding.pad} button: ${label}`);
             return;
         }
+        if (WALK_LAYER.pads?.includes(binding)) {
+            this.walker.run(binding.command);
+            return;
+        }
         if (binding.autosend) {
             this.client.sendCommand(binding.command);
             return;
@@ -273,7 +304,29 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
     }
 
 
+    private get hasWalkLayer(): boolean {
+        return useKeystrokesStore.getState().layers.includes(WALK_LAYER);
+    }
+
+    /** The walking keys are there in a room with a layout. A new room's layout follows its Room.Info. */
+    private offerWalking(): void {
+        clearTimeout(this.walkLayerTimer);
+        const { roomLayout, roomInfo } = useRoomStore.getState();
+        if (layoutOfRoom(roomLayout, roomInfo)) {
+            if (!this.hasWalkLayer) useKeystrokesStore.setState(({ layers }) => ({ layers: [WALK_LAYER, ...layers] }));
+        } else if (this.hasWalkLayer) {
+            this.walkLayerTimer = setTimeout(() => {
+                const keysMode = useKeystrokesStore.getState().keysMode;
+                const removed = this.removeLayer(WALK_LAYER.id);
+                if (removed && keysMode && !useKeystrokesStore.getState().keysMode) say(removed);
+            }, LAYOUT_WAIT_MS);
+        }
+    }
+
     override reset(): void {
+        this.endWalk();
+        this.walker.stop();
+        clearTimeout(this.walkLayerTimer);
         this.keysHelp = false;
         this.explorer = undefined;
         useKeystrokesStore.getState().clearLayers();
@@ -286,6 +339,11 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
             consume(event);
             return;
         }
+        if (event.repeat && this.walkKey === event.code && this.walkKey !== undefined) {
+            consume(event);
+            return;
+        }
+        this.endWalk();
         if (event.isComposing || !keysWorkAt(event.target)) return;
         const store = useKeystrokesStore.getState();
         const chord = chordFromEvent(event);
@@ -342,10 +400,15 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
             if (chord) say(`${formatChord(chord)}: not bound`);
             return;
         }
-        this.runBinding(found.binding);
+        if (WALK_LAYER.bindings.includes(found.binding)) this.walkKey = event.code;
+        this.runBinding(found.binding, true);
     }
 
-    public runBinding(binding: KeystrokeBinding): void {
+    public runBinding(binding: KeystrokeBinding, held = false): void {
+        if (WALK_LAYER.bindings.includes(binding)) {
+            this.walker.run(binding.command, held);
+            return;
+        }
         const command = this.parseCommand(binding.command, useInputStore.getState().text);
         if (binding.autosend) {
             this.client.sendCommand(command);
@@ -501,6 +564,7 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
 
     public handleUnbindAll(): void {
         const messages = useKeystrokesStore.getState().layers
+            .filter((layer) => layer !== WALK_LAYER)
             .map((layer) => this.removeLayer(layer.id))
             .filter((message): message is string => message !== undefined);
         if (messages.length > 0) say(messages.join(". "));
@@ -511,7 +575,7 @@ export class GMCPClientKeystrokes extends GMCPClientKeystrokesBase {
      * A key the player changed shows their key; the server's is kept as server_key and server_modifiers.
      */
     public listBindings(): ListedEntry[] {
-        const { layers } = useKeystrokesStore.getState();
+        const layers = useKeystrokesStore.getState().layers.filter((layer) => layer !== WALK_LAYER);
         const overrides = usePreferences.getState().keystrokes;
         const entries: ListedEntry[] = layers.flatMap((layer) => [
             ...layer.bindings.map((binding): ListedBinding => {
