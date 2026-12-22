@@ -18,6 +18,8 @@ export interface MapRoom {
 
 export interface MapData {
   rooms: Record<string, MapRoom>;
+  /** Room number to the name the player gave it. */
+  landmarks?: Record<string, string>;
 }
 
 /** What recordRoom needs from a Room.Info message. */
@@ -74,7 +76,7 @@ export function recordRoom(map: MapData, info: RoomInfoInput): MapData {
   if (Object.keys(directions).length > 0) room.directions = directions;
   const previous = map.rooms[String(info.num)];
   if (previous && sameRoom(previous, room)) return map;
-  return { rooms: { ...map.rooms, [String(info.num)]: room } };
+  return { ...map, rooms: { ...map.rooms, [String(info.num)]: room } };
 }
 
 export interface PlacedRoom {
@@ -198,4 +200,64 @@ export function findPath(map: MapData, from: number, to: number): string[] | nul
     }
   }
   return null;
+}
+
+export interface RouteStep {
+  /** The exit to take. */
+  key: string;
+  /** The room it led to when last seen. */
+  to: number;
+}
+
+/** The rooms a list of exits passes through. */
+export function routeSteps(map: MapData, from: number, keys: string[]): RouteStep[] {
+  let at = from;
+  return keys.map((key) => {
+    at = map.rooms[String(at)].exits[key];
+    return { key, to: at };
+  });
+}
+
+/**
+ * The way back along the rooms just visited (oldest first, ending where the
+ * player stands) to the one at `index`. It stops short, naming the room it
+ * could not get back to, where no known exit leads to the room before.
+ */
+export function retrace(map: MapData, trail: number[], index: number): { steps: RouteStep[]; blockedBefore?: number } {
+  const steps: RouteStep[] = [];
+  for (let at = trail.length - 1; at > index; at--) {
+    const to = trail[at - 1];
+    const exits = map.rooms[String(trail[at])]?.exits ?? {};
+    const key = Object.keys(exits).sort(compareDirections).find((candidate) => exits[candidate] === to);
+    if (key === undefined) return { steps, blockedBefore: to };
+    steps.push({ key, to });
+  }
+  return { steps };
+}
+
+/** The exits of a known room that lead somewhere not visited. */
+export function unvisitedExits(map: MapData, room: MapRoom): string[] {
+  return Object.keys(room.exits).filter((key) => !map.rooms[String(room.exits[key])]).sort(compareDirections);
+}
+
+/** Known rooms with unvisited exits, nearest first, with how many steps away each is. */
+export function nearestUnexplored(map: MapData, from: number, limit: number): Array<{ room: MapRoom; steps: number; exits: string[] }> {
+  const found: Array<{ room: MapRoom; steps: number; exits: string[] }> = [];
+  const seen = new Set([from]);
+  let ring = [from];
+  for (let steps = 0; ring.length > 0 && found.length < limit; steps++) {
+    const next: number[] = [];
+    for (const id of ring) {
+      const room = map.rooms[String(id)];
+      if (!room) continue;
+      const exits = unvisitedExits(map, room);
+      if (exits.length > 0) found.push({ room, steps, exits });
+      for (const key of Object.keys(room.exits).sort(compareDirections)) {
+        const to = room.exits[key];
+        if (!seen.has(to)) { seen.add(to); next.push(to); }
+      }
+    }
+    ring = next;
+  }
+  return found.slice(0, limit);
 }
