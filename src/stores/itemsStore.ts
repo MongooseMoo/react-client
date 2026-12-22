@@ -102,6 +102,10 @@ export const useItemsStore = create<ItemsState>((set) => ({
 // The selection follows the room: Room.Info for another room drops it unless it is carried, and a
 // layout or player list that no longer holds it drops it.
 useRoomStore.subscribe((room, before) => {
+  // The new room's Char.Items.List follows its Room.Info by seconds. Until then the old room's things are not here.
+  if (before.roomInfo && room.roomInfo && room.roomInfo.num !== before.roomInfo.num) {
+    useItemsStore.setState(({ itemsByLocation }) => ({ itemsByLocation: { ...itemsByLocation, room: [] } }));
+  }
   const { selected, itemsByLocation } = useItemsStore.getState();
   if (!selected) return;
   const moved = room.roomInfo?.num !== before.roomInfo?.num && !carried(itemsByLocation, selected.id);
