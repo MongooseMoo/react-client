@@ -259,7 +259,6 @@ describe("Output store delivery", () => {
     expect(handleOutputEntry).toHaveBeenCalledTimes(501);
     expect(useOutputStore.getState().entries).toHaveLength(500);
     expect(useOutputStore.getState().entries[0]).toMatchObject({
-      id: 2,
       message: "line 1",
     });
   });

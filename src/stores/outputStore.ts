@@ -50,8 +50,8 @@ export const useOutputStore = create<OutputState>((set) => ({
   addError: (error) => addOutputEntry(set, { type: "error", error }),
   addCommand: (command) => addOutputEntry(set, { type: "command", command }),
   flush: () => flushPendingEntries(set),
+  // Ids keep rising across a reset: the output skips any id it has already passed.
   reset: () => {
-    nextOutputEntryId = 1;
     pendingEntries = [];
     flushScheduled = false;
     set({ entries: [] });

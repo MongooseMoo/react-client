@@ -125,7 +125,7 @@ it('renders matching stored lines once per tab and ignores another player worker
     for (const listener of listeners) listener({ data: { type: 'browser-away', recipient: a } } as MessageEvent);
     await settled(client);
   }
-  expect(useOutputStore.getState().entries).toEqual([{ id: 1, type: 'message', message: 'Owned away output', provisional: true }]);
+  expect(useOutputStore.getState().entries).toEqual([{ id: expect.any(Number), type: 'message', message: 'Owned away output', provisional: true }]);
 });
 
 it('uses A authority for autosay commands despite a legacy B token, with echo before output', async () => {
