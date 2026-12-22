@@ -31,7 +31,7 @@ import { Recording } from './replay/Recording';
 import { canUseGameConnection } from './browserPolicy';
 import { reconnectDelay } from "./reconnectBackoff";
 import { closeAwayStream, readAwayStream, sameRecipient, takeAwayLines } from './awayV2';
-import { browserNotificationTag, sendBrowserAwayCommand } from './browserAway';
+import { AwayRefusedError, browserNotificationTag, sendBrowserAwayCommand } from './browserAway';
 import type { BrowserNotificationContext } from './browserNotifications';
 import { noteMissedActivity } from './launch/appBadge';
 import { clientSpeechSuspended } from './clientSpeechSuspension';
@@ -39,6 +39,9 @@ import { clientSpeechSuspended } from './clientSpeechSuspension';
 // How long an open socket may stay silent after a resume ping before it is
 // treated as dead.
 const LIVENESS_TIMEOUT_MS = 4000;
+
+/** What became of a command. "stale": the connection or the player changed before the answer came. */
+export type SendOutcome = "sent" | "refused" | "uncertain" | "stale";
 
 class MudClient {
   private ws!: WebSocket;
@@ -547,24 +550,25 @@ class MudClient {
     this.cleanupConnection();
   }
 
-  /** `answer` sends a reply to a server prompt (a menu choice) as typed, never through autosay. */
-  public sendCommand(command: string, { answer = false }: { answer?: boolean } = {}): void {
-    if (!canUseGameConnection()) return;
-    if (!answer && this.autosay && usePersonalDataStore.getState().owner && !command.startsWith("-") && !command.startsWith("'")) {
-      command = `say ${command}`;
-    }
+  /** Sends what the player typed: with Autosay on, as speech, unless it starts with "-" or "'". */
+  public sendInput(text: string): SendOutcome | Promise<SendOutcome> {
+    const say = this.autosay && usePersonalDataStore.getState().owner && !text.startsWith("-") && !text.startsWith("'");
+    return this.sendCommand(say ? `say ${text}` : text);
+  }
+
+  /** Sends a command exactly as it is, and says what became of it. With the socket down that takes a while. */
+  public sendCommand(command: string): SendOutcome | Promise<SendOutcome> {
+    if (!canUseGameConnection()) return "refused";
     try {
       this.send(`${command}\r\n`);
     } catch (error) {
       const disconnected = error instanceof Error ? error : new Error(String(error));
-      if (this.awayChannel && !this.shutdownComplete) {
-        void this.sendCommandWhileAway(command, disconnected);
-      } else {
-        useOutputStore.getState().addError(disconnected);
-      }
-      return;
+      if (this.awayChannel && !this.shutdownComplete) return this.sendCommandWhileAway(command, disconnected);
+      useOutputStore.getState().addError(disconnected);
+      return "refused";
     }
     this.echoCommand(command);
+    return "sent";
   }
 
   private echoCommand(command: string): void {
@@ -580,25 +584,26 @@ class MudClient {
    * HTTP; its output comes back as away lines. Without one, `disconnected` is
    * reported as it always was.
    */
-  private async sendCommandWhileAway(command: string, disconnected: Error): Promise<void> {
+  private async sendCommandWhileAway(command: string, disconnected: Error): Promise<SendOutcome> {
     const context = this.browserContext;
     if (!context || usePersonalDataStore.getState().visitor) {
       useOutputStore.getState().addError(disconnected);
-      return;
+      return "refused";
     }
     const generation = this.gmcp.generation;
     try {
       await sendBrowserAwayCommand(context.recipient, context.grant, command);
     } catch (error) {
-      if (context !== this.browserContext || generation !== this.gmcp.generation || this.shutdownComplete) return;
-      useOutputStore
-        .getState()
-        .addError(error instanceof Error ? error : new Error(String(error)));
-      return;
+      if (context !== this.browserContext || generation !== this.gmcp.generation || this.shutdownComplete) return "stale";
+      const failure = error instanceof Error ? error : new Error(String(error));
+      const refused = failure instanceof AwayRefusedError;
+      useOutputStore.getState().addError(refused ? failure : new Error(`This may or may not have been sent: ${command}. ${failure.message}`));
+      return refused ? "refused" : "uncertain";
     }
-    if (context !== this.browserContext || generation !== this.gmcp.generation || this.shutdownComplete) return;
+    if (context !== this.browserContext || generation !== this.gmcp.generation || this.shutdownComplete) return "stale";
     this.echoCommand(command);
     this.showAwayLines();
+    return "sent";
   }
 
   setBrowserNotificationContext(context?: BrowserNotificationContext): void {

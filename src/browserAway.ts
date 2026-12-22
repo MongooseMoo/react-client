@@ -4,7 +4,10 @@ import { acceptAwayEnvelope, closeAwayStream, findBrowserAwayGrant, isAwayEnvelo
 import { findRefreshableBrowserAwayGrant, isRecipient, registerAwayRecipient } from './awayV2';
 import { isBrowserProfile, readEnrollmentState, saveEnrollmentState } from './browserInstallation';
 
-export class BrowserAwayHttpError extends Error {
+/** The request was turned down, so nothing was done with it. */
+export class AwayRefusedError extends Error {}
+
+export class BrowserAwayHttpError extends AwayRefusedError {
   constructor(readonly status: number) { super(status === 401
     ? 'Sign in to this character to renew its browser session' : `Away request failed (${status})`); }
 }
@@ -16,6 +19,7 @@ async function request(path: string, grant: BrowserAwayGrant, body?: unknown): P
     const response = await fetch(resolveApiUrl(path), { method: body === undefined ? 'GET' : 'POST',
       headers: { Authorization: `Bearer ${grant.token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: controller.signal });
+    if (response.status >= 500) throw new Error(`Away request failed (${response.status})`);
     if (!response.ok) throw new BrowserAwayHttpError(response.status);
     return await response.json();
   } finally { clearTimeout(timeout); }
@@ -89,7 +93,7 @@ export async function fetchBrowserAway(recipient: BrowserRecipient, grant: Brows
 }
 
 export async function sendBrowserAwayCommand(recipient: BrowserRecipient, grant: BrowserAwayGrant, line: string): Promise<void> {
-  if (!sameRecipient(recipient, grant) || grant.expires_at * 1000 <= Date.now()) throw new Error('Away session expired');
+  if (!sameRecipient(recipient, grant) || grant.expires_at * 1000 <= Date.now()) throw new AwayRefusedError('Away session expired');
   const response = readEnvelope(await request('/api/away/browser_command', grant, { line }), recipient);
   if (response !== 0) await receiveBrowserAway(response);
 }

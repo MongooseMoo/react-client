@@ -5,8 +5,8 @@ Plan: "turn this into issues and make it happen"
 - [x] The Replay window, opened from the command palette: `npx vitest run src/components/ReplayDialog.test.tsx`. Done when the tests pass. | Evidence: 7 passed.
 - [x] Remove `src/SessionRecorder.ts` and `src/SessionReplayer.ts`: `npx tsc --noEmit`. Done when both are gone and it is clean. | Evidence: both removed, tsc exit 0.
 - [x] Try it on the live server: `node replay-live.mjs`. Done when a walk is replayed with its text and sounds, live lines still arrive, and nothing is sent. | Evidence: 15 s of going south and walking on came back in time, text and sounds, on a second audio context. Pause suspended it, back 10 s cleared the lines, Stop closed it. A second guest walking in was counted ("1 new in the live game") and is in the output. The draft was kept. Only the client's own pings were sent.
-- [ ] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green.
-- [ ] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 336 closed.
+- [x] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green. | Evidence: PR 342, checks passed.
+- [x] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 336 closed. | Evidence: PR 342 is merged, issue 336 closed.
 
 # Replay the last few minutes (issue 336)
 
@@ -34,4 +34,4 @@ Branch `feat/replay`, worktree `C:\Users\Q\code\react-client-replay`. Built: `sr
 
 ## Next step
 
-First open step above.
+None: done.

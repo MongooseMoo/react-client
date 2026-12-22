@@ -73,7 +73,7 @@ describe("walking keys", () => {
       letGo(name);
     }
     expect(client.sendCommand.mock.calls).toEqual(["move forward", "move backward", "turn -45", "turn 45",
-      "move left", "move right", "forward"].map(command => [command, { answer: true }]));
+      "move left", "move right", "forward"].map(command => [command]));
     expect(useInputStore.getState().text).toBe("half a line");
   });
 
