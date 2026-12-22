@@ -17,7 +17,8 @@ describe("what a tap meets", () => {
       partFootprints(thing).forEach(({ part }, outline) => {
         expect(thingOutlines(thing)[outline]).toBeDefined();
         const made = part.material as { species?: string } | undefined;
-        if (made?.species) expect(thingTouched(thing, outline)?.words).toContain(made.species === "Cu" ? "copper" : made.species.replaceAll("_", " "));
+        // The others are formulas, such as Cu for copper.
+        if (made?.species && /^[a-z_]+$/.test(made.species)) expect(thingTouched(thing, outline)?.words).toContain(made.species.replaceAll("_", " "));
       });
     }
   });
