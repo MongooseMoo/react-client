@@ -33,6 +33,17 @@ describe("itemsStore selection", () => {
     expect(useItemsStore.getState().selected).toBeNull();
   });
 
+  it("drops the last room's things on entering another, before the new list comes, and keeps what is carried", () => {
+    useRoomStore.getState().setRoomInfo(info(1));
+    useItemsStore.getState().setLocationItems("inv", [{ id: "#5", name: "lamp" }]);
+    useItemsStore.getState().setLocationItems("room", [{ id: "#7", name: "desk" }]);
+    useRoomStore.getState().setRoomInfo(info(1));
+    expect(useItemsStore.getState().itemsByLocation.room).toHaveLength(1);
+    useRoomStore.getState().setRoomInfo(info(2));
+    expect(useItemsStore.getState().itemsByLocation.room).toEqual([]);
+    expect(useItemsStore.getState().itemsByLocation.inv).toHaveLength(1);
+  });
+
   it("learns the lifetime of an item selected before its layout and rejects a recycled id", () => {
     useRoomStore.getState().setRoomInfo(info(1));
     useItemsStore.getState().setLocationItems("room", [{ id: "#7", name: "desk" }]);
