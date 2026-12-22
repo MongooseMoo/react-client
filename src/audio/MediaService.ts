@@ -6,6 +6,7 @@ import {
   type Sound,
 } from 'cacophony';
 
+import { stripMudAnsiTags } from '../stripMudAnsiTags';
 import { usePreferences } from '../stores/preferencesStore';
 import { AmbisonicRenderer } from './AmbisonicRenderer';
 import {
@@ -40,6 +41,7 @@ import { SPATIAL_PARAM_TAU_S } from './audioParamSmoothing';
 import { VectorTweener } from './vectorTween';
 import type { EffectChain } from './effects/EffectChain';
 import { MediaEffects } from './effects/MediaEffects';
+import { levelOf, onMixChange } from './mix';
 import { MidiAudioRoute, type MidiRoute } from './MidiAudioRoute';
 import type { EffectParams, EffectSpec } from './effects/types';
 import { MediaSessionController } from './MediaSessionController';
@@ -96,6 +98,25 @@ export interface ClientMediaLoadPayload {
 
 export type MediaType = 'sound' | 'music' | 'video';
 
+export interface MediaSource {
+  /** The thing or person that makes the sound. */
+  readonly ownerName?: string;
+  /** It is in another room, heard at a doorway of this one. */
+  readonly throughDoor?: boolean;
+}
+
+/** One thing the player can hear now. */
+export interface PlayingSound {
+  readonly key: string;
+  readonly name: string;
+  readonly category: AudioCategory;
+  /** Where it is heard from, in Web Audio axes; absent when it has no place. */
+  readonly position?: Position;
+  readonly throughDoor?: boolean;
+  readonly file?: string;
+  readonly repeats?: boolean;
+}
+
 export interface ClientMediaPlayPayload {
   readonly name: string;
   readonly url?: string;
@@ -138,6 +159,8 @@ export interface ClientMediaPlayPayload {
   readonly artist?: string;
   readonly album?: string;
   readonly artwork?: MediaImage[];
+  readonly category?: AudioCategory;
+  readonly source?: MediaSource;
   /** Catalog provenance, recorded in diagnostics only. */
   readonly catalog?: AudioCatalogIds;
 }
@@ -180,6 +203,7 @@ export interface ClientMediaUpdatePayload {
   readonly pitchSemitones?: number;
   readonly spatial?: SpatialProfile;
   readonly orientation?: number[];
+  readonly category?: AudioCategory;
 }
 
 /**
@@ -241,6 +265,8 @@ export interface ExtendedSound extends Sound, NamedRouteState {
   tag?: string;
   key?: string;
   mediaType?: MediaType;
+  /** The server's category; absent when it gave none ({@link mediaCategory}). */
+  category?: AudioCategory;
   upmix?: string;
   effectChain?: EffectChain;
   effectGeneration?: number;
@@ -296,9 +322,14 @@ function finiteMs(value: number | undefined): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : undefined;
 }
 
-/** Contract default until messages carry a category: music → music, anything else → effects. */
-function mediaCategory(type: MediaType | undefined): AudioCategory {
-  return type === 'music' ? 'music' : 'effects';
+/** The category the server gave, else music for music and effects for anything else. */
+function mediaCategory(category: AudioCategory | undefined, type: MediaType | undefined): AudioCategory {
+  return category ?? (type === 'music' ? 'music' : 'effects');
+}
+
+/** "sfx/wind-loop_01.m4a" as "wind loop 01". */
+function fileWords(name: string): string {
+  return (name.split('/').pop() ?? name).replace(/\.\w+$/, '').replace(/[-_]+/g, ' ').trim();
 }
 
 interface MediaServiceOptions {
@@ -349,6 +380,7 @@ export class MediaService {
   private isWindowFocused = true;
   private readonly manageFocus: boolean;
   private unsubscribePreferences: (() => void) | null = null;
+  private readonly unsubscribeMix: () => void;
   private shutdownComplete = false;
   /** The server's listener facing, before the head yaw; null until one arrives. */
   private bodyForward: Position | null = null;
@@ -392,6 +424,11 @@ export class MediaService {
         this.updateBackgroundMuteState();
       },
     );
+    this.unsubscribeMix = onMixChange(() => {
+      for (const sound of this.allSounds) this.applyLevels(sound);
+      this.voices.applyLevel();
+      this.midiAudio.applyLevel();
+    });
   }
 
   get muted(): boolean {
@@ -476,8 +513,8 @@ export class MediaService {
   }
 
   /**
-   * Set the sound's gain: wire volume × 10^(gainDb/20) × (for an HRTF point
-   * source) its profile distance gain. This is the one stage where distance
+   * Set the sound's gain: wire volume × 10^(gainDb/20) × the player's level for
+   * its category × (for an HRTF point source) its profile distance gain. This is the one stage where distance
    * falloff is applied on the HRTF route; the panner's rolloff is 0. Ambisonic
    * routes apply distance in their renderer instead.
    *
@@ -491,7 +528,8 @@ export class MediaService {
     }
     const volume = sound.mediaVolume ?? 1;
     const gain = sound.gainDb ? 10 ** (sound.gainDb / 20) : 1;
-    sound.volume = volume * gain * this.levelDistanceGain(sound);
+    const level = levelOf(mediaCategory(sound.category, sound.mediaType));
+    sound.volume = volume * gain * level * this.levelDistanceGain(sound);
     this.refreshSend(sound);
   }
 
@@ -652,8 +690,9 @@ export class MediaService {
     track: MediaStreamTrack,
     position: VoicePosition,
     forward: VoiceFacing = null,
+    name?: string,
   ): MediaVoice {
-    return this.voices.attach(track, position, forward);
+    return this.voices.attach(track, position, forward, name);
   }
 
   setChain(data: ClientMediaChainPayload): Promise<void> {
@@ -707,7 +746,7 @@ export class MediaService {
   /** Record a stage for a payload that has not produced a sound yet. */
   private tracePayload(
     stage: AudioStage,
-    data: Pick<ClientMediaPlayPayload, 'name' | 'type' | 'catalog'>,
+    data: Pick<ClientMediaPlayPayload, 'name' | 'type' | 'category' | 'catalog'>,
     key: string,
     generation: number,
     error?: AudioDiagnosticError,
@@ -717,7 +756,7 @@ export class MediaService {
       key,
       name: data.name,
       generation,
-      category: mediaCategory(data.type),
+      category: mediaCategory(data.category, data.type),
       catalog: data.catalog,
       error,
     });
@@ -735,7 +774,7 @@ export class MediaService {
       key,
       name: sound.mediaName,
       generation: sound.generation,
-      category: mediaCategory(sound.mediaType),
+      category: mediaCategory(sound.category, sound.mediaType),
       catalog: sound.playPayload?.catalog,
       error,
     });
@@ -944,6 +983,7 @@ export class MediaService {
     to.priority = from.priority;
     to.tag = from.tag;
     to.mediaType = from.mediaType;
+    to.category = from.category;
     to.upmix = from.upmix;
     to.inputChannels = from.inputChannels;
     if (from.segmentLoops !== undefined) {
@@ -1280,6 +1320,7 @@ export class MediaService {
         key: data.key ?? sound.key,
         tag: data.tag ?? sound.tag,
         type: data.type ?? sound.mediaType,
+        category: data.category,
         upmix: data.upmix ?? sound.upmix,
         channels: data.channels ?? sound.inputChannels,
       });
@@ -1364,6 +1405,25 @@ export class MediaService {
 
   get allSounds(): ExtendedSound[] {
     return Object.values(this.sounds);
+  }
+
+  /** Every sound and voice playing now, or held by Pause all sounds. */
+  playing(): PlayingSound[] {
+    const sounds = this.allSounds.filter((sound) => this.isActiveSound(sound)).map((sound): PlayingSound => {
+      const { title, source, name } = sound.playPayload ?? {};
+      const file = name ?? sound.mediaName ?? '';
+      const owner = source?.ownerName && (stripMudAnsiTags(source.ownerName) || source.ownerName);
+      return {
+        key: sound.key ?? sound.url ?? file,
+        name: title || [owner, fileWords(file)].filter(Boolean).join(', ') || 'Unnamed sound',
+        category: mediaCategory(sound.category, sound.mediaType),
+        position: sound.pointSource || sound.positionalFoa ? sound.mediaPosition : undefined,
+        throughDoor: source?.throughDoor,
+        file,
+        repeats: sound.playPayload?.loops === -1,
+      };
+    });
+    return [...sounds, ...this.voices.playing()];
   }
 
   get paused(): boolean {
@@ -1519,6 +1579,7 @@ export class MediaService {
     }
     this.unsubscribePreferences?.();
     this.unsubscribePreferences = null;
+    this.unsubscribeMix();
   }
 
   private readonly handleWindowFocus = (): void => {
@@ -1724,11 +1785,12 @@ export class MediaService {
 
   private assignSoundMetadata(
     sound: ExtendedSound,
-    data: Pick<ClientMediaPlayPayload, 'key' | 'tag' | 'type' | 'upmix' | 'channels'>,
+    data: Pick<ClientMediaPlayPayload, 'key' | 'tag' | 'type' | 'category' | 'upmix' | 'channels'>,
   ): void {
     sound.key = data.key ?? sound.key;
     sound.tag = data.tag ?? sound.tag;
     sound.mediaType = data.type ?? sound.mediaType;
+    sound.category = data.category ?? sound.category;
     sound.upmix = data.upmix ?? sound.upmix;
     const channels = this.normalizeInputChannels(data.channels);
     if (channels !== undefined) {

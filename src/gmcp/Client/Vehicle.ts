@@ -1,3 +1,4 @@
+import { levelOf } from "../../audio/mix";
 import type { Cacophony } from "cacophony";
 import type MudClient from "../../client";
 import { inbound } from "../../protocol/messages";
@@ -62,10 +63,11 @@ export class AttitudeTone {
     if (!this.tone) {
       this.tone = this.audio.createOscillator({ type: "sine", frequency }, "stereo");
       this.tone.stereoPan = pan;
-      this.tone.play({ volume: VOLUME });
+      this.tone.play({ volume: VOLUME * levelOf("effects") });
       return;
     }
     this.tone.frequency = frequency;
+    this.tone.volume = VOLUME * levelOf("effects");
     this.tone.stereoPan = pan;
   }
 

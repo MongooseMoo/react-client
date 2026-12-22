@@ -2,8 +2,8 @@ Plan: "turn this into issues and make it happen"
 
 - [x] Actions go out as written, only the command box uses Autosay, drafts are set aside and a failed send keeps its text, with tests: `npx vitest run src/drafts.test.tsx src/clientBrowserSessions.test.ts src/components/input.test.tsx`. Done when they pass and `npx tsc --noEmit` is clean. | Evidence: 696 passed in those files, the other component tests and the key and walk tests; tsc exit 0.
 - [x] Try it live: `node literal-live.mjs`. Done when, with Autosay on, an exit button moves the guest and a typed line is said. | Evidence: in George Street the typed line went as "say testing, one two", and the west exit button as "west"; the game answered "You walk west toward the west side". The script ended before the guest reached the next room. A two-line draft stayed, was set aside and came back from the palette.
-- [ ] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green.
-- [ ] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 319 closed.
+- [x] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green. | Evidence: PR 343 opened, its checks passed.
+- [x] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 319 closed. | Evidence: PR 343 merged and issue 319 closed.
 
 # Literal actions and unsent drafts (issue 319)
 

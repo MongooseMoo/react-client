@@ -14,6 +14,8 @@ export type Reviewed = { kind: "line"; id: number } | { kind: "message"; id: num
 interface ReviewState {
   /** Routine automatic reading is paused. */
   paused: boolean;
+  /** The history search is open. */
+  searching: boolean;
   /** Game output lines, by line id. */
   lines?: Missed;
   /** Channel messages, by message id. */
@@ -26,6 +28,7 @@ interface ReviewState {
 
 export const useReviewStore = create<ReviewState>((set, get) => ({
   paused: false,
+  searching: false,
   arrived: (kind, id, reviewing = false) => {
     const now = get()[kind];
     if (reviewing || routineReadingPaused()) set({ [kind]: now && !now.over ? { ...now, count: now.count + 1 } : { first: id, count: 1 } });

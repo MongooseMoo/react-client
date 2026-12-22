@@ -31,7 +31,7 @@ export class LiveKitSpatialAudioBridge {
     private readonly lookupFacing: SpatialFacingLookup = () => null,
   ) {}
 
-  attachParticipantTrack(participantId: string, track: MediaStreamTrack): void {
+  attachParticipantTrack(participantId: string, track: MediaStreamTrack, name = participantId): void {
     const existing = this.entries.get(participantId);
     if (existing?.track === track) {
       this.syncParticipant(participantId);
@@ -45,6 +45,7 @@ export class LiveKitSpatialAudioBridge {
       track,
       this.positionFor(participantId),
       this.facingFor(participantId),
+      name,
     );
     voice.setRoute(this.route);
     this.entries.set(participantId, { track, voice });

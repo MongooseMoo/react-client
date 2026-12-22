@@ -333,7 +333,8 @@ describe('MudClient lifecycle cleanup', () => {
     const removeListener = vi.spyOn(window, 'removeEventListener');
     const client = new MudClient('example.test', 443);
 
-    expect(mockPreferenceListeners.size).toBe(1);
+    // One for muting in the background, one for the levels of each kind of sound.
+    expect(mockPreferenceListeners.size).toBe(2);
 
     client.shutdown();
 
