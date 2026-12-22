@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { useInputStore } from './inputStore';
 import { useOutputStore } from './outputStore';
+import { useReviewStore } from './reviewStore';
 
 export interface PersonalDataOwner {
   runtime: string;
@@ -41,6 +42,7 @@ interface PersonalDataState {
  */
 function clearTransientData(forNewOwner: boolean): void {
   useOutputStore.getState().reset();
+  useReviewStore.getState().reset();
   if (forNewOwner) useInputStore.getState().discardForNewOwner();
   else useInputStore.getState().clear();
 }

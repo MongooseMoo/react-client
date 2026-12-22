@@ -14,6 +14,7 @@
 .command-palette::backdrop { background: rgb(0 0 0 / 60%); }
 .command-palette h2 { margin: 0 0 .75rem; }
 .command-palette input { display: block; width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; margin: .4rem 0; }
+.command-palette input[type="checkbox"] { display: inline-block; width: auto; margin: 0 .5rem 0 0; }
 .command-palette [role="listbox"] { margin: .5rem 0; max-height: 45dvh; overflow: auto; }
 .command-palette [role="option"] { padding: .65rem; cursor: pointer; border: 2px solid transparent; }
 .command-palette [role="option"]:hover { background: var(--color-bg-hover); }

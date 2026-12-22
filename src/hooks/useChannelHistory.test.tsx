@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useChannelHistoryStore } from "../stores/channelHistoryStore";
+import { personalStorageKey, usePersonalDataStore } from "../stores/personalDataStore";
 import { usePreferences } from "../stores/preferencesStore";
 import {
   formatAnnouncementMessage,
@@ -11,6 +12,8 @@ import {
   MAX_PERSISTED_CHANNEL_MESSAGES,
   useChannelHistory,
 } from "./useChannelHistory";
+
+const historyKey = () => personalStorageKey("channels")!;
 
 const makeMessages = (count: number) =>
   Array.from({ length: count }, (_, index) => ({
@@ -56,6 +59,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   useChannelHistoryStore.getState().reset();
+  usePersonalDataStore.setState({ policyReady: true, visitor: false, owner: { runtime: "game", playerUuid: "a", playerRef: "#1" } });
 });
 
 const addChannelText = (channel: string, talker: string, text: string): void => {
@@ -192,7 +196,7 @@ describe("useChannelHistory", () => {
     // The save effect debounces writes by SAVE_DEBOUNCE_MS (500ms), so give
     // waitFor enough real time to let the trailing timer fire.
     await waitFor(() => {
-      const saved = localStorage.getItem("channelHistory");
+      const saved = localStorage.getItem(historyKey());
       expect(saved).not.toBeNull();
 
       const parsed = JSON.parse(saved || "{}");
@@ -214,13 +218,13 @@ describe("useChannelHistory", () => {
       await waitFor(() => {
         expect(result.current.buffers.get("all")?.messages).toHaveLength(1);
       });
-      expect(localStorage.getItem("channelHistory")).toBeNull();
+      expect(localStorage.getItem(historyKey())).toBeNull();
 
       act(() => {
         window.dispatchEvent(new Event(eventName));
       });
 
-      const saved = localStorage.getItem("channelHistory");
+      const saved = localStorage.getItem(historyKey());
       expect(saved).not.toBeNull();
       expect(JSON.parse(saved || "{}").data.buffers.all.messages[0].message).toBe(
         "last-second message"
@@ -229,7 +233,7 @@ describe("useChannelHistory", () => {
   );
 
   it("caps older localStorage history when loading it", () => {
-    localStorage.setItem("channelHistory", JSON.stringify({
+    localStorage.setItem(historyKey(), JSON.stringify({
       buffers: {
         all: {
           name: "all",

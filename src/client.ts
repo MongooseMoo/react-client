@@ -20,6 +20,7 @@ import {
 import { MediaService } from "./audio/MediaService";
 import { AutoreadMode, usePreferences } from "./stores/preferencesStore";
 import { useChannelsStore } from "./stores/channelsStore";
+import { noteCommand, routineReadingPaused } from "./stores/reviewStore";
 import { channelHasOwnReading, channelPreferencesFor, shouldSpeak } from "./channelReading";
 import type { FileTransfers, TransferSnapshot } from "./fileTransfer/types";
 import { useInputStore } from "./stores/inputStore";
@@ -571,6 +572,7 @@ class MudClient {
   }
 
   private echoCommand(command: string): void {
+    noteCommand();
     if (usePreferences.getState().general.localEcho) {
       useOutputStore.getState().addCommand(command);
     }
@@ -731,6 +733,10 @@ An MCP message consists of three parts: the name of the message, the authenticat
     // speaks it, so it is not spoken here. Otherwise Auto Read decides, as for
     // any other line.
     if (!provisional) this.record((recording) => recording.text(dataString));
+    if (routineReadingPaused()) {
+      useOutputStore.getState().addMessage(dataString, provisional, true);
+      return;
+    }
     const channel = useChannelsStore.getState().activeChannel;
     if (channel !== null && channelHasOwnReading(channel)) {
       useOutputStore.getState().addMessage(dataString, provisional, this.channelOwnsSpeech(channel));
