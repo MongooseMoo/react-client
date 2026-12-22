@@ -1,7 +1,7 @@
 Plan: "turn this into issues and make it happen"
 
 - [x] Actions go out as written, only the command box uses Autosay, drafts are set aside and a failed send keeps its text, with tests: `npx vitest run src/drafts.test.tsx src/clientBrowserSessions.test.ts src/components/input.test.tsx`. Done when they pass and `npx tsc --noEmit` is clean. | Evidence: 696 passed in those files, the other component tests and the key and walk tests; tsc exit 0.
-- [ ] Try it live: `node literal-live.mjs`. Done when, with Autosay on, an exit button moves the guest and a typed line is said.
+- [x] Try it live: `node literal-live.mjs`. Done when, with Autosay on, an exit button moves the guest and a typed line is said. | Evidence: in George Street the typed line went as "say testing, one two", and the west exit button as "west"; the game answered "You walk west toward the west side". The script ended before the guest reached the next room. A two-line draft stayed, was set aside and came back from the palette.
 - [ ] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green.
 - [ ] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 319 closed.
 
@@ -13,7 +13,7 @@ With Autosay on, only what the player types is said. Exits, walks, item actions,
 
 ## State
 
-Branch `fix/literal-actions`, worktree `C:\Users\Q\code\react-client-literal`. Built with tests, not yet tried live or pushed.
+Branch `fix/literal-actions`, worktree `C:\Users\Q\code\react-client-literal`. Built, tested and tried live.
 
 ## Decisions and why
 
@@ -26,6 +26,8 @@ Branch `fix/literal-actions`, worktree `C:\Users\Q\code\react-client-literal`. B
 
 - Interact emptied the box with `clear()`, which now also drops drafts set aside (it is the sign-out clear). It uses `setText("")` instead.
 - A server error (5xx) on an away command counted as a refusal; it is now reported as possibly delivered.
+
+- The first live run took a repeated Room.Info for the move, so its test line was said in the Parlor. The script now checks the page title first.
 
 ## Next step
 
