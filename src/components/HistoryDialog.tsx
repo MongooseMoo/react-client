@@ -1,6 +1,7 @@
 import { announce } from "@react-aria/live-announcer";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ALL_BUFFER_NAME, type ChannelHistory, formatAnnouncementMessage, type Message } from "../hooks/useChannelHistory";
+import { useReviewStore } from "../stores/reviewStore";
 import type Output from "./output";
 import "./CommandPalette.css";
 
@@ -66,7 +67,9 @@ export default function HistoryDialog({ output, channels, close }: Props) {
     const previous = document.activeElement;
     modal.showModal();
     input.current?.focus();
+    useReviewStore.setState({ searching: true });
     return () => {
+      useReviewStore.setState({ searching: false });
       modal.close();
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };

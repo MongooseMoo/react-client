@@ -2,8 +2,8 @@ Plan: "turn this into issues and make it happen"
 
 - [x] Room search, landmarks, route previews, spoken guidance, retracing and nearest unexplored exits, with tests: `npx vitest run src/map/journeys.test.ts src/map/automap.test.ts src/map/mapGraph.test.ts src/components/MapPanel.test.tsx`. Done when they pass and `npx tsc --noEmit` is clean. | Evidence: 150 passed in those files, the store, sidebar and client configuration tests; tsc exit 0.
 - [x] Try it live: `node journeys-live.mjs`. Done when a guest marks a room, walks away, previews the way back without anything being sent, and is guided back. | Evidence: saved the Parlor as home, walked south and west, and previewed "2 steps to The Parlor: east to George Street, north to The Parlor" with nothing sent. Guidance said each step and the arrival; the only commands sent were the typed east and north.
-- [ ] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green.
-- [ ] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 323 closed.
+- [x] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green. | Evidence: PR 345 opened, its checks passed.
+- [x] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 323 closed. | Evidence: PR 345 merged and issue 323 closed.
 
 # Routes, landmarks and retracing on the map (issue 323)
 

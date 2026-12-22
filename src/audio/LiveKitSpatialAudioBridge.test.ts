@@ -36,7 +36,7 @@ describe("LiveKitSpatialAudioBridge", () => {
     bridge.attachParticipantTrack("player-2", remoteTrack);
 
     // No facing lookup was given: the voice has none.
-    expect(media.attachVoice).toHaveBeenCalledWith(remoteTrack, [1, 2, 3], null);
+    expect(media.attachVoice).toHaveBeenCalledWith(remoteTrack, [1, 2, 3], null, "player-2");
   });
 
   it("attaches a participant who is not in the scene as a non-positional voice", () => {
@@ -47,7 +47,7 @@ describe("LiveKitSpatialAudioBridge", () => {
     bridge.attachParticipantTrack("player-2", remoteTrack);
 
     // A phone-call partner has no place in this room: never the room origin.
-    expect(media.attachVoice).toHaveBeenCalledWith(remoteTrack, null, null);
+    expect(media.attachVoice).toHaveBeenCalledWith(remoteTrack, null, null, "player-2");
   });
 
   it("makes the voice positional when its entity appears, and non-positional when it leaves", () => {
@@ -143,7 +143,7 @@ describe("LiveKitSpatialAudioBridge", () => {
 
       bridge.attachParticipantTrack("player-2", remoteTrack);
 
-      expect(media.attachVoice).toHaveBeenCalledWith(remoteTrack, [1, 2, 3], [0, 0, -1]);
+      expect(media.attachVoice).toHaveBeenCalledWith(remoteTrack, [1, 2, 3], [0, 0, -1], "player-2");
     });
 
     it("attaches an entity with no forward, and a bridge given no facing lookup, with no facing", () => {
@@ -157,8 +157,8 @@ describe("LiveKitSpatialAudioBridge", () => {
       ).attachParticipantTrack("player-2", remoteTrack);
       new LiveKitSpatialAudioBridge(media, () => [1, 2, 3]).attachParticipantTrack("player-3", remoteTrack);
 
-      expect(media.attachVoice).toHaveBeenNthCalledWith(1, remoteTrack, [1, 2, 3], null);
-      expect(media.attachVoice).toHaveBeenNthCalledWith(2, remoteTrack, [1, 2, 3], null);
+      expect(media.attachVoice).toHaveBeenNthCalledWith(1, remoteTrack, [1, 2, 3], null, "player-2");
+      expect(media.attachVoice).toHaveBeenNthCalledWith(2, remoteTrack, [1, 2, 3], null, "player-3");
     });
 
     it("turns the voice on sync, and drops the facing when the forward goes", () => {
@@ -193,7 +193,7 @@ describe("LiveKitSpatialAudioBridge", () => {
       const unsubscribe = store.subscribe(() => bridge.syncAll());
       const remoteTrack = track("a");
       bridge.attachParticipantTrack("player-2", remoteTrack);
-      expect(media.attachVoice).toHaveBeenCalledWith(remoteTrack, [1, 2, 3], [0, 0, -1]);
+      expect(media.attachVoice).toHaveBeenCalledWith(remoteTrack, [1, 2, 3], [0, 0, -1], "player-2");
 
       // A step of the turn Client.Spatial.EntityMove tweens into the store.
       store.getState().patchEntity("player-2", { forward: [1, 0, 0] });

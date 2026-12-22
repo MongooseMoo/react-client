@@ -2,8 +2,8 @@ Plan: "turn this into issues and make it happen"
 
 - [x] Repeat presses copy the line first heard, reading can be paused, missed lines are counted, history is searchable and bookmarkable, and channel history belongs to one player, with tests: `npx vitest run src/components/history.test.tsx src/components/output.test.tsx src/hooks src/App.test.tsx`. Done when they pass and `npx tsc --noEmit` is clean. | Evidence: 1,343 passed in those files and the other component, client, GMCP, replay and store tests, with master merged; tsc exit 0.
 - [x] Try it live: `node review-live.mjs`. Done when pausing silences game lines but not the answer to a command, First unread lands on the first missed line, and a search lands on its match. | Evidence: with two guests in George Street, two lines came in silence while paused and `look` was read; First unread read "Apple one"; a search for apple read the same line; Return to live put focus back in the command box with the draft kept. Answers to four commands came in 0.3 to 0.8 seconds.
-- [ ] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green.
-- [ ] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 321 closed.
+- [x] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green. | Evidence: PR 344 opened, its checks passed.
+- [x] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 321 closed. | Evidence: PR 344 merged and issue 321 closed.
 
 # Pause reading, search history, copy what was heard (issue 321)
 

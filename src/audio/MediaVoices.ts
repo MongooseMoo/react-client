@@ -15,6 +15,8 @@ import {
   profileDistanceGain,
   profilePannerDistance,
 } from './distanceModel';
+import { levelOf } from './mix';
+import type { PlayingSound } from './MediaService';
 import { clearNamedRoute, type NamedRouteState, routeNamedChain } from './namedRoute';
 
 /** The named chain a voice plays through: primary, or an aux send when `send` is set. */
@@ -60,6 +62,8 @@ type VoiceSound = ReturnType<Cacophony['createMediaStreamSound']> &
   NamedRouteState & {
     /** Where the voice is; absent for a non-positional voice. */
     voicePosition?: Position;
+    /** Who speaks. */
+    voiceName?: string;
   };
 
 /**
@@ -132,9 +136,9 @@ export class MediaVoices {
     private readonly requestContext: () => Promise<void> = () => cacophony.resume(),
   ) {}
 
-  attach(track: MediaStreamTrack, position: VoicePosition, forward: VoiceFacing = null): MediaVoice {
+  attach(track: MediaStreamTrack, position: VoicePosition, forward: VoiceFacing = null, name?: string): MediaVoice {
     let facing = facingOf(forward);
-    let sound = this.start(track, position, facing);
+    let sound = this.start(track, position, facing, name);
     let positional = position !== null;
 
     void this.requestContext().catch((error) => {
@@ -186,12 +190,14 @@ export class MediaVoices {
    * distance model, no cone and no direction, wherever the listener stands or
    * faces.
    */
-  private start(track: MediaStreamTrack, position: VoicePosition, facing: VoiceFacing): VoiceSound {
+  private start(track: MediaStreamTrack, position: VoicePosition, facing: VoiceFacing, name?: string): VoiceSound {
     track.enabled = true;
     const sound: VoiceSound = this.cacophony.createMediaStreamSound(new MediaStream([track]), {
       panType: position ? 'HRTF' : 'stereo',
       stopTracksOnStop: false,
     });
+    sound.voiceName = name;
+    sound.volume = levelOf('voice');
     if (position) {
       sound.threeDOptions = { ...VOICE_PANNER, ...facingOptions(facing) };
       sound.position = position;
@@ -217,12 +223,26 @@ export class MediaVoices {
     position: VoicePosition,
     facing: VoiceFacing,
   ): VoiceSound {
-    const { namedChain, namedSend } = old;
+    const { namedChain, namedSend, voiceName } = old;
     this.voices.delete(old);
     old.cleanup();
-    const sound = this.start(track, position, facing);
+    const sound = this.start(track, position, facing, voiceName);
     this.route(sound, namedChain, namedSend);
     return sound;
+  }
+
+  /** The player changed how loud voice chat is. */
+  applyLevel(): void {
+    for (const voice of this.voices) voice.volume = levelOf('voice');
+  }
+
+  playing(): PlayingSound[] {
+    return [...this.voices].map((voice, index) => ({
+      key: `voice-${voice.voiceName ?? index}`,
+      name: voice.voiceName ?? 'Someone',
+      category: 'voice',
+      position: voice.voicePosition,
+    }));
   }
 
   /** A named chain now exists: voices that want it and are playing dry join it. */
