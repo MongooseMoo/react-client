@@ -21,6 +21,11 @@ export interface Target {
   opened?: boolean;
 }
 
+/** Its name, and whether it is open. */
+export function targetText({ name, opened }: Target): string {
+  return name + (opened === undefined ? "" : opened ? ", open" : ", closed");
+}
+
 export interface Root extends Target, Pointable {
   group: typeof groups[number];
   id: string | null;

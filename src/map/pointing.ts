@@ -75,15 +75,22 @@ function outlinesOf(thing: LayoutThing): Outline[] {
   });
 }
 
-/** A doorway's opening along its wall. One that is in no wall (stairs, a hatch) is a circle as wide as it is. */
+/** A doorway's opening along its wall, though the server's centre is a little inside it. One that is in no wall (stairs, a hatch) is a circle as wide as it is. */
 export function doorwayOutline(exit: LayoutExit, layout: RoomLayout): Outline {
   const door = outlineDoor(layout, exit);
   if (door) return [door.a, door.b];
   const [x, y] = exit.at;
   const half = exit.width / 2;
-  const wall = floorOutline(layout) ? null : exitWall(exit, layout.size);
-  if (wall === "north" || wall === "south") return [[x - half, y], [x + half, y]];
-  if (wall) return [[x, y - half], [x, y + half]];
+  const wall = floorOutline(layout) || isVertical(exit) ? null : exitWall(exit, layout.size);
+  const [east, north] = [layout.size[0] / 2, layout.size[1] / 2];
+  if (wall === "north" || wall === "south") {
+    const line = wall === "north" ? north : -north;
+    return [[x - half, line], [x + half, line]];
+  }
+  if (wall) {
+    const line = wall === "east" ? east : -east;
+    return [[line, y - half], [line, y + half]];
+  }
   return ellipse(x, y, half, half, 0);
 }
 

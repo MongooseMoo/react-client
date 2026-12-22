@@ -1,27 +1,20 @@
 import { announce } from "@react-aria/live-announcer";
 import type MudClient from "./client";
-import { layoutOfRoom } from "./map/roomContents";
-import { metres } from "./map/roomLayout";
-import { placeFrom, placeWords, pointAt, POINTER_STEP, soundAt, standing, type Standing, turnWords, wallAt, wrap } from "./map/pointing";
-import { groups, interactTargets, type Root, type Target } from "./interactTargets";
+import { lookAlong, soundSeen } from "./lookAlong";
+import { placeFrom, placeWords, POINTER_STEP, standing, wrap } from "./map/pointing";
+import { groups, interactTargets, type Root, type Target, targetText } from "./interactTargets";
 import { selectDraft, setInputTextAndFocus } from "./inputFocus";
 import { useInputStore } from "./stores/inputStore";
 import { useItemsStore } from "./stores/itemsStore";
 import { useKeystrokesStore } from "./stores/keystrokesStore";
 import { useRoomStore } from "./stores/roomStore";
 import { usePersonalDataStore } from "./stores/personalDataStore";
-import { useSpatialStore } from "./stores/spatialStore";
 import { typeaheadIndex } from "./typeahead";
 
 const empty = "Nothing here to interact with";
 const help = "Tab or Shift+Tab moves. Type a name to find it. Page Up or Down changes group. Home reads position. " +
   "Space describes. Right explores inside. Left goes back. Up or Down chooses an action. Enter uses it. Ctrl+I interacts. Escape ends. " +
   "Shift+Left or Shift+Right points round the room. Shift+Up points ahead. Shift+Down sweeps all round. Shift+Home puts the nearest first.";
-
-/** Tones for what has no earcon. */
-const WALL_TONE = 220;
-const THING_TONE = 440;
-const PERSON_TONE = 660;
 
 /** How long a sweep stays on something new, long enough to hear its name, and on more of the same. */
 const SWEEP_NEW_MS = 900;
@@ -35,12 +28,8 @@ function say(message: string) {
   announce(message, "assertive", 2000);
 }
 
-function brief(target: Target) {
-  return target.name + (target.opened === undefined ? "" : target.opened ? ", open" : ", closed");
-}
-
 function position(target: Target, list: Target[]) {
-  return `${brief(target)}, ${list.indexOf(target) + 1} of ${list.length}`;
+  return `${targetText(target)}, ${list.indexOf(target) + 1} of ${list.length}`;
 }
 
 function cycle<T>(list: T[], index: number, step: number) {
@@ -141,47 +130,29 @@ export class Interact {
     return place ? placeWords(place) : "";
   }
 
-  private land(path: Target[], at?: [number, number, number]) {
+  private land(path: Target[], quiet = false) {
     this.path = path;
     this.action = undefined;
     this.recovered = false;
     const root = path[0] as Root;
     useItemsStore.getState().select(root.id);
-    if (path.length > 1) return;
-    const media = this.client.gmcp.handlers["Client.Media"];
-    if (root.earcon !== undefined) media?.playEarcon(root.earcon, at);
-    else if (at) media?.playTone(root.group === "People" ? PERSON_TONE : THING_TONE, at);
+    if (!quiet && path.length === 1 && root.earcon !== undefined) this.client.gmcp.handlers["Client.Media"]?.playEarcon(root.earcon);
   }
 
   /** Points `turn` from the way the character faces. Says what is there unless it is `before`. Returns what it is. */
   private point(turn: number, before?: string): string | undefined {
-    const { roomLayout, roomInfo } = useRoomStore.getState();
-    const layout = layoutOfRoom(roomLayout, roomInfo);
-    if (!layout) return void say("The layout of this room is not known.");
-    const from = standing();
-    if (!from) return void say("Your place in this room is not known.");
+    const seen = lookAlong(turn, this.roots);
+    if (typeof seen === "string") return void say(seen);
     this.pointer = wrap(turn);
-    const you = useSpatialStore.getState().listenerEntityId;
-    const found = pointAt(from, this.pointer, this.roots.filter(root => root.id !== you), layout);
-    if (found) return this.found(from, found, before);
-    const wall = wallAt(from, this.pointer, layout);
-    this.path = [];
-    this.action = undefined;
-    useItemsStore.getState().select(null);
-    if (!wall) {
-      if (before !== "") say(`Nothing, ${turnWords(this.pointer)}`);
-      return "";
+    if (seen.root) this.land([seen.root], true);
+    else {
+      this.path = [];
+      this.action = undefined;
+      useItemsStore.getState().select(null);
     }
-    this.client.gmcp.handlers["Client.Media"]?.playTone(WALL_TONE, soundAt(from, wall.place));
-    const name = `${wall.side} wall`;
-    if (name !== before) say(`${name}, ${metres(wall.place.distance)}, ${turnWords(this.pointer)}`);
-    return name;
-  }
-
-  private found(from: Standing, { target, place }: NonNullable<ReturnType<typeof pointAt<Root>>>, before?: string): string {
-    this.land([target], soundAt(from, place));
-    if (target.key !== before) say(`${brief(target)}, ${metres(place.distance)}, ${turnWords(this.pointer)}`);
-    return target.key;
+    soundSeen(this.client, seen);
+    if (seen.key !== before) say(seen.text);
+    return seen.key;
   }
 
   /** Points all the way round, clockwise from ahead back to ahead. */
@@ -257,7 +228,7 @@ export class Interact {
         this.action = undefined;
         this.recovered = true;
         say(parent.opened === false ? `${parent.name} closed. Back on ${parent.name}.` :
-          `${part.name} is no longer visible. Back on ${brief(parent)}.`);
+          `${part.name} is no longer visible. Back on ${targetText(parent)}.`);
         return;
       }
       this.path.push(child);
@@ -265,12 +236,12 @@ export class Interact {
     const current = this.path[this.path.length - 1];
     if (old?.opened !== current.opened) {
       this.action = undefined;
-      say([brief(current), current.detail].filter(Boolean).join(", "));
+      say([targetText(current), current.detail].filter(Boolean).join(", "));
     } else if (this.action && !current.actions.some(a => a.command === this.action)) {
       this.cancelEdit(false);
       this.action = undefined;
       this.recovered = true;
-      say(`Action unavailable. Back on ${brief(current)}. Use Up or Down to choose again.`);
+      say(`Action unavailable. Back on ${targetText(current)}. Use Up or Down to choose again.`);
     }
   }
 
@@ -289,7 +260,7 @@ export class Interact {
   }
 
   private activate(target: Target, menu: boolean) {
-    if (this.recovered) return say(`Now on ${brief(target)}. Press Space to check it before acting.`);
+    if (this.recovered) return say(`Now on ${targetText(target)}. Press Space to check it before acting.`);
     if (menu && this.path.length === 1) return this.send((target as Root).menu);
     const action = this.action ? target.actions.find(a => a.command === this.action) :
       this.path.length > 1 ? target.actions[0] : undefined;
@@ -356,7 +327,7 @@ export class Interact {
     if (key === " ") {
       this.recovered = false;
       const count = current.children?.length;
-      return say([brief(current), current === root && this.place(root), current.detail, current === root && count && `${count} parts or fittings`,
+      return say([targetText(current), current === root && this.place(root), current.detail, current === root && count && `${count} parts or fittings`,
         current.actions.length > 1 ? `${current.actions.length} actions. Up or Down to choose` :
           current.actions[0]?.description].filter(Boolean).join(". "));
     }

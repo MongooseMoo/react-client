@@ -38,6 +38,13 @@ describe("pointing", () => {
     expect(pointed(facing(0), -90)).toBeUndefined();
   });
 
+  it("leaves the doorway just come through behind", () => {
+    const door = { outlines: [doorwayOutline({ name: "north", to: 2, at: [0, 2.7, 0], width: 1 }, layout)] };
+    const inside = facing(180, [0, 2.8]);
+    expect(pointAt(inside, 0, [door], layout)).toBeUndefined();
+    expect(pointAt(inside, 180, [door], layout)?.place.distance).toBeCloseTo(0.2);
+  });
+
   it("passes what the character stands on", () => {
     expect(pointed(facing(0, [0, 1.2]), 0)).toEqual(["shelf", 1.3]);
   });

@@ -35,6 +35,8 @@ export interface GamepadInputDeps {
   active: () => boolean;
   send: (command: string) => void;
   pad: (binding: PadBinding) => void;
+  /** Every connected controller at each poll, or none while the page is not active or a layer has axes. */
+  walk?: (gamepads: readonly Gamepad[]) => void;
 }
 
 interface CommandState {
@@ -66,6 +68,7 @@ export class GamepadInput {
     const layers = this.deps.layers();
     const active = this.deps.active();
     this.pollButtons(gamepads, layers, active);
+    this.deps.walk?.(active && activeAxes(layers).length === 0 ? gamepads : []);
     this.pollAxes(gamepads, activeAxes(layers), active ? step : 0, now, active);
   }
 
@@ -182,6 +185,7 @@ export function startGamepadInput(deps: Omit<GamepadInputDeps, "getGamepads"> & 
       if (!getGamepads().some((gamepad) => gamepad?.connected)) {
         clearInterval(timer);
         timer = undefined;
+        deps.walk?.([]);
         return;
       }
       input.poll(performance.now());
