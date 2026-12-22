@@ -208,11 +208,12 @@ Its keys work in keys mode (Alt+Shift+H) and can be changed in Preferences > Key
 - **Left Arrow** and **Right Arrow** turn 45 degrees (`turn -45`, `turn 45`). **Shift+Down Arrow** turns
   around.
 - **Shift+Up Arrow** walks until something is in the way (`forward`).
-- **Space** says what is ahead and how far, and sounds it from there. It sends nothing.
+- **Space** says what is ahead and how far, and sounds it from there. It sends nothing. **Shift+Space**
+  taps it, as in Interact mode below.
 - Hold a step or turn key to keep going. The next step goes out only when `Client.Spatial` shows the last
   is done. Letting go ends it, and so do another key, a new room, and a step that gets nowhere.
-- On a standard controller the left stick steps and sidesteps, the right stick turns, and A says what is
-  ahead. Keys mode does not matter to the sticks.
+- On a standard controller the left stick steps and sidesteps, the right stick turns, A says what is
+  ahead and X taps it. Keys mode does not matter to the sticks.
 - Every layer the server sends comes before this one, so a vehicle's or console's keys win. While any
   layer has axes the sticks are its alone.
 - The commands go out as they are, with Autosay on or off, and leave the draft alone. The layer is not in
@@ -251,6 +252,12 @@ stands. Nothing is sent and the character does not turn.
   key stops it. Escape then stops only the sweep.
 - What the pointer finds becomes the selection, so Space, Enter and Ctrl+I work on it. A wall leaves
   nothing selected.
+- **Shift+Space** taps what the pointer is on, or the target Tab chose, and says its material and
+  surface, such as "chest: oak, wood grain". The sound comes from the point touched and goes by the
+  material: `family` on the part met, else its `response` and `surface`. With vibration on, a
+  controller gives one pulse for a smooth surface and a run of short ones for a texture (`relief_m` of
+  0.01 mm or more), stronger the deeper it is. Reach is one metre, as the server has it. Beyond that
+  it says how far away the thing is. It is all in the client: nobody else hears it.
 - Directions are from the way the character faces (`Client.Spatial`'s listener) and follow a turn.
   Space gives the distance and direction of any target with a known place.
 - **Shift+Home** switches Tab between the room's order and nearest first. The selection stays. Nearest

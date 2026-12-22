@@ -1,6 +1,6 @@
 import { announce } from "@react-aria/live-announcer";
 import type MudClient from "./client";
-import { lookAlong, soundSeen } from "./lookAlong";
+import { lookAlong, soundSeen, tap } from "./lookAlong";
 import { placeFrom, placeWords, POINTER_STEP, standing, wrap } from "./map/pointing";
 import { groups, interactTargets, type Root, type Target, targetText } from "./interactTargets";
 import { selectDraft, setInputTextAndFocus } from "./inputFocus";
@@ -14,7 +14,7 @@ import { typeaheadIndex } from "./typeahead";
 const empty = "Nothing here to interact with";
 const help = "Tab or Shift+Tab moves. Type a name to find it. Page Up or Down changes group. Home reads position. " +
   "Space describes. Right explores inside. Left goes back. Up or Down chooses an action. Enter uses it. Ctrl+I interacts. Escape ends. " +
-  "Shift+Left or Shift+Right points round the room. Shift+Up points ahead. Shift+Down sweeps all round. Shift+Home puts the nearest first.";
+  "Shift+Left or Shift+Right points round the room. Shift+Up points ahead. Shift+Down sweeps all round. Shift+Space taps what you point at. Shift+Home puts the nearest first.";
 
 /** How long a sweep stays on something new, long enough to hear its name, and on more of the same. */
 const SWEEP_NEW_MS = 900;
@@ -51,6 +51,8 @@ export class Interact {
   private editing = false;
   /** Where the pointer is, from the way the character faces. Right is positive. */
   private pointer = 0;
+  /** Whether the pointer is what chose the target, rather than Tab or a name. */
+  private pointed = false;
   private sweep?: ReturnType<typeof setTimeout>;
   private readonly range = this.input && [this.input.selectionStart, this.input.selectionEnd, this.input.selectionDirection] as const;
   private readonly unsubscribe: (() => void)[] = [];
@@ -132,6 +134,7 @@ export class Interact {
 
   private land(path: Target[], quiet = false) {
     this.path = path;
+    this.pointed = false;
     this.action = undefined;
     this.recovered = false;
     const root = path[0] as Root;
@@ -150,9 +153,20 @@ export class Interact {
       this.action = undefined;
       useItemsStore.getState().select(null);
     }
+    this.pointed = true;
     soundSeen(this.client, seen);
     if (seen.key !== before) say(seen.text);
     return seen.key;
+  }
+
+  /** Taps what the pointer is on, or the target Tab or a name chose. */
+  private tap() {
+    const [root] = this.path as Root[];
+    const from = standing();
+    const turn = this.pointed || !root ? this.pointer : from && placeFrom(from, root.outlines ?? [])?.turn;
+    if (turn === undefined) return say(`${root.name} has no known place in this room.`);
+    const seen = lookAlong(turn, root ? [root] : []);
+    say(typeof seen === "string" ? seen : tap(this.client, seen));
   }
 
   /** Points all the way round, clockwise from ahead back to ahead. */
@@ -182,6 +196,7 @@ export class Interact {
     else if (key === "ArrowRight") this.point(this.pointer + POINTER_STEP);
     else if (key === "ArrowUp") this.point(0);
     else if (key === "ArrowDown") this.startSweep();
+    else if (key === " ") this.tap();
     else if (key === "Home") {
       nearestFirst = !nearestFirst;
       say(!nearestFirst ? "Tab goes in the room’s order" :
