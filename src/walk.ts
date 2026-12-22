@@ -74,7 +74,7 @@ export class Walker {
   run(command: string, held = false): void {
     this.stop();
     if (command === AHEAD) return this.ahead();
-    const send = () => this.client.sendCommand(command, { answer: true });
+    const send = () => this.client.sendCommand(command);
     send();
     const patience = REPEATED[command];
     if (!held || !patience) return;

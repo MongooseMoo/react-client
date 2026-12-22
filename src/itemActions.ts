@@ -1,7 +1,7 @@
 import type MudClient from "./client";
 import type { Item } from "./gmcp/Char/Items";
 import type { RoomPlayer } from "./gmcp/Room";
-import { setInputTextAndFocus } from "./inputFocus";
+import { finishInInput } from "./inputFocus";
 
 /** Stands in a verb's syntax where the player supplies the text. */
 export const ANYTHING = "<anything>";
@@ -91,7 +91,7 @@ export function performItemAction(client: Pick<MudClient, "sendCommand">, action
   if (action.caret === undefined) {
     client.sendCommand(action.command);
   } else {
-    setInputTextAndFocus(action.command, action.caret);
+    finishInInput(action.command, action.caret);
   }
 }
 

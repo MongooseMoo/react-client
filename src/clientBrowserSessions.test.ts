@@ -56,11 +56,12 @@ async function create(owner = a, connected = false): Promise<MudClient> {
   if (!connected) { client.close(); await settled(client); }
   return client;
 }
-async function command(client: MudClient, line: string): Promise<void> {
+async function command(client: MudClient, line: string, method: 'sendCommand' | 'sendInput' = 'sendCommand'): Promise<unknown> {
   const fallback = vi.spyOn(client as unknown as Internal, 'sendCommandWhileAway');
-  client.sendCommand(line);
+  const outcome = client[method](line);
   await Promise.all(fallback.mock.results.map(result => result.value));
   await settled(client);
+  return outcome;
 }
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
@@ -133,7 +134,7 @@ it('uses A authority for autosay commands despite a legacy B token, with echo be
   await storeAwayToken({ token: 'synthetic-legacy-b', expires_at: Date.now() / 1000 + 600 });
   usePreferences.getState().setGeneral({ localEcho: true });
   client.autosay = true;
-  await command(client, 'hello');
+  await command(client, 'hello', 'sendInput');
   expect(fetchMock.mock.calls[0][0]).toContain('/api/away/browser_command');
   expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer synthetic-a');
   expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ line: 'say hello' });
@@ -161,6 +162,20 @@ it('rejects a response naming B when the command was authorized for A', async ()
   await command(client, 'look');
   expect(JSON.stringify(useOutputStore.getState().entries)).not.toContain('B private');
   expect(await readAwayStream(b)).toBeUndefined();
+});
+
+it('tells a refused away command from one that may have arrived', async () => {
+  const client = await create();
+  const errors = () => useOutputStore.getState().entries.map(entry => entry.type === 'error' && entry.error.message);
+  fetchMock.mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({}) });
+  expect(await command(client, 'look')).toBe('refused');
+  fetchMock.mockResolvedValueOnce({ ok: false, status: 502, json: async () => ({}) });
+  expect(await command(client, 'look')).toBe('uncertain');
+  fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+  expect(await command(client, 'wave')).toBe('uncertain');
+  expect(errors()).toEqual(['Away request failed (403)', 'This may or may not have been sent: look. Away request failed (502)',
+    'This may or may not have been sent: wave. Failed to fetch']);
+  expect(await command(client, 'look')).toBe('sent');
 });
 
 it.each([401, 403, 429, 502])('reports an owned HTTP %i failure without using other credentials', async status => {

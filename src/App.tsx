@@ -45,6 +45,7 @@ import {
 import { usePreferences } from "./stores/preferencesStore";
 import { useRoomStore } from "./stores/roomStore";
 import { useConnectionStore } from "./stores/connectionStore";
+import { useInputStore } from "./stores/inputStore";
 import { useMenuStore } from "./stores/menuStore";
 import { useKeystrokesStore } from "./stores/keystrokesStore";
 import { useOutputStore } from "./stores/outputStore";
@@ -490,11 +491,10 @@ function App() {
   const handleCommand = useCallback(
     (text: string) => {
       noteCommandSent();
-      if (client) {
-        const { interacting, resumeOnSend } = useKeystrokesStore.getState();
-        if (interacting && resumeOnSend) client.sendCommand(text, { answer: true });
-        else client.sendCommand(text);
-      }
+      if (!client) return "refused" as const;
+      // An action the player finished in the command box is a command, not something to say.
+      const action = useKeystrokesStore.getState().resumeOnSend || useInputStore.getState().finishing;
+      return action ? client.sendCommand(text) : client.sendInput(text);
     },
     [client],
   );
@@ -508,7 +508,7 @@ function App() {
     (line: string) => {
       useMenuStore.getState().clear();
       noteCommandSent();
-      client?.sendCommand(line, { answer: true });
+      client?.sendCommand(line);
     },
     [client],
   );
