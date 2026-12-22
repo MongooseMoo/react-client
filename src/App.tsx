@@ -17,6 +17,7 @@ import AutoLogDialog, {
 import { useFileTransferNotifications } from "./components/FileTransfer/useFileTransferNotifications";
 import HostPanel from "./components/HostPanel";
 import CommandInput from "./components/input";
+import { tellFailure } from "./failures";
 import HistoryDialog from "./components/HistoryDialog";
 import OutputWindow, { type OutputLine } from "./components/output";
 import PreferencesDialog, {
@@ -499,6 +500,7 @@ function App() {
       runtime.setEnabled(true);
     }).catch((error) => {
       console.error('Failed to initialize haptics runtime:', error);
+      tellFailure('Haptics could not start. Turn them off and on in Preferences to try again.');
     });
     return () => {
       cancelled = true;

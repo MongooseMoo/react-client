@@ -1,4 +1,5 @@
 import type MudClient from "../../client";
+import { tellFailure } from "../../failures";
 import { isSafeUrl } from "../../isSafeUrl";
 import { inbound } from "../../protocol/messages";
 import { gmcpJsonMessage } from "../messages";
@@ -27,6 +28,7 @@ export class GMCPClientFile extends GMCPClientFileBase {
       // Server-controlled URL: only open http(s)/mailto; reject javascript:/data:/etc.
       if (!isSafeUrl(data.url)) {
         console.warn("[GMCPClientFile] Blocked unsafe download URL:", data.url);
+        tellFailure(`The game offered a download at an address this client does not open: ${data.url.slice(0, 200)}`);
         return;
       }
       window.open(data.url, "_blank", "noopener,noreferrer");

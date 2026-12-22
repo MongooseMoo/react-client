@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clearFailure, tellFailure } from "../failures";
 import { subscribeWithSelector } from "zustand/middleware";
 import {
   loadStoredValue,
@@ -157,6 +158,7 @@ type PrefActions = {
 const STORAGE_KEY = "preferences";
 const STORAGE_VERSION = 3;
 const PERSIST_DEBOUNCE_MS = 250;
+const NOT_SAVED = "Your preferences could not be saved in this browser. They last only until this page closes.";
 
 function getInitialPreferences(): PrefState {
   return {
@@ -325,7 +327,8 @@ function flushPendingPreferences(): void {
   // inside the shared versioned persistence envelope.
   if (saveStoredValue(preferencesSchema, pendingPersistState) === "saved") {
     pendingPersistState = undefined;
-  }
+    clearFailure(NOT_SAVED);
+  } else tellFailure(NOT_SAVED);
 }
 
 usePreferences.subscribe((state) => {

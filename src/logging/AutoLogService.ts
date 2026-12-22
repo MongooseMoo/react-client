@@ -1,3 +1,4 @@
+import { clearFailure, tellFailure } from "../failures";
 import { usePreferences } from "../stores/preferencesStore";
 import { autoLogFolder } from "./AutoLogFolder";
 import { type AutoLogStore, autoLogStore } from "./AutoLogStore";
@@ -59,6 +60,8 @@ export function createAutoLogSessionDraft(
     sanitizedUrl: sanitizeLogUrl(location.href),
   };
 }
+
+const NOT_LOGGED = "The automatic log could not be saved, so lines are missing from it.";
 
 export class AutoLogService {
   private store: AutoLogStore;
@@ -148,6 +151,7 @@ export class AutoLogService {
         if (this.pendingEntries.length >= FLUSH_BATCH_SIZE) {
           this.flush().catch((error) => {
             console.error("Failed to flush autolog entries:", error);
+            tellFailure(NOT_LOGGED);
           });
         } else {
           this.scheduleFlush();
@@ -155,6 +159,7 @@ export class AutoLogService {
       })
       .catch((error) => {
         console.error("Failed to record autolog entry:", error);
+        tellFailure(NOT_LOGGED);
       });
   }
 
@@ -176,6 +181,7 @@ export class AutoLogService {
 
     const flushPromise = this.flushPromise
       .then(() => this.store.appendEntries(entries))
+      .then(() => clearFailure(NOT_LOGGED))
       .then(() => { if (session) this.sink?.append(session, entries); })
       .then(() => this.store.pruneToMaxBytes(maxBytes, protectedSession));
 
@@ -220,6 +226,7 @@ export class AutoLogService {
     this.flushTimer = window.setTimeout(() => {
       this.flush().catch((error) => {
         console.error("Failed to flush autolog entries:", error);
+        tellFailure(NOT_LOGGED);
       });
     }, FLUSH_INTERVAL_MS);
   }

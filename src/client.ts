@@ -35,6 +35,7 @@ import { AwayRefusedError, browserNotificationTag, sendBrowserAwayCommand } from
 import type { BrowserNotificationContext } from './browserNotifications';
 import { noteMissedActivity } from './launch/appBadge';
 import { clientSpeechSuspended } from './clientSpeechSuspension';
+import { announceIfUnspoken } from './failures';
 
 // How long an open socket may stay silent after a resume ping before it is
 // treated as dead.
@@ -818,7 +819,9 @@ An MCP message consists of three parts: the name of the message, the authenticat
       console.log("This browser does not support speech synthesis");
       return;
     }
-    const utterance = new SpeechSynthesisUtterance(stripAnsi(text));
+    const words = stripAnsi(text);
+    const utterance = new SpeechSynthesisUtterance(words);
+    announceIfUnspoken(utterance, words);
     utterance.lang = "en-US";
     const { rate, pitch, voice, volume } = usePreferences.getState().speech;
     utterance.rate = rate;
