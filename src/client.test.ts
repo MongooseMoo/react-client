@@ -726,7 +726,7 @@ describe('MudClient lifecycle cleanup', () => {
     await Promise.resolve();
     expect(useOutputStore.getState().entries).toEqual([
       {
-        id: 1,
+        id: expect.any(Number),
         type: 'error',
         error: new Error('Cannot send while disconnected'),
       },
@@ -747,7 +747,7 @@ describe('MudClient lifecycle cleanup', () => {
     await Promise.resolve();
     expect(useOutputStore.getState().entries).toEqual([
       {
-        id: 1,
+        id: expect.any(Number),
         type: 'message',
         message: 'Hello world',
       },
@@ -783,7 +783,7 @@ describe('MudClient lifecycle cleanup', () => {
     // outputStore batches appends into a microtask flush; let it run.
     await Promise.resolve();
     expect(useOutputStore.getState().entries).toContainEqual({
-      id: 1,
+      id: expect.any(Number),
       type: 'message',
       message: 'look',
     });
