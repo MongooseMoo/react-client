@@ -710,6 +710,95 @@ describe('GMCPClientMedia', () => {
     expect(handler.sounds).toEqual({});
   });
 
+  describe('fade-out of streamed music', () => {
+    // A streamed (HTML) voice has no buffer, and Cacophony would fade it only after its end.
+    async function playClip(extra: Partial<GMCPMessageClientMediaPlay> = {}) {
+      vi.useFakeTimers();
+      const sound = createMockSound('song.mp3');
+      const fadeOut = vi.fn(async () => {});
+      Object.assign(sound.voice, { duration: 300, currentTime: 10, fadeOut });
+      mockCreateSound.mockResolvedValue(sound);
+      await handler.handlePlay({
+        fadeout: 4000,
+        finish: 30_000,
+        key: 'song',
+        name: 'song.mp3',
+        start: 10_000,
+        type: 'music',
+        volume: 50,
+        ...extra,
+      } as GMCPMessageClientMediaPlay);
+      const advance = (ms: number, playing = true) => {
+        if (playing) sound.voice.currentTime = (sound.voice.currentTime ?? 0) + ms / 1000;
+        vi.advanceTimersByTime(ms);
+      };
+      return { sound, fadeOut, advance };
+    }
+
+    it('fades over the last seconds before finish, and leaves nothing for after the end', async () => {
+      const { sound, fadeOut, advance } = await playClip();
+      expect(sound.voice.play).toHaveBeenCalledWith({ fadeIn: undefined, fadeOut: undefined });
+      advance(15_900);
+      expect(fadeOut).not.toHaveBeenCalled();
+      advance(100);
+      expect(fadeOut).toHaveBeenCalledOnce();
+      expect(fadeOut).toHaveBeenCalledWith(4000);
+      advance(4000);
+      expect(sound.cleanup).toHaveBeenCalledOnce();
+    });
+
+    it('waits for a stream that is still loading, for the fade and for the end', async () => {
+      const { sound, fadeOut, advance } = await playClip();
+      advance(5000, false);
+      advance(11_000);
+      expect(fadeOut).not.toHaveBeenCalled();
+      advance(5000);
+      expect(fadeOut).toHaveBeenCalledOnce();
+      advance(3900);
+      expect(sound.cleanup).not.toHaveBeenCalled();
+      advance(200);
+      expect(sound.cleanup).toHaveBeenCalledOnce();
+    });
+
+    it('fades into the end of the file when there is no finish', async () => {
+      const { fadeOut, advance } = await playClip({ finish: undefined });
+      advance(285_000);
+      expect(fadeOut).not.toHaveBeenCalled();
+      advance(1000);
+      expect(fadeOut).toHaveBeenCalledWith(4000);
+    });
+
+    it('continues the fade when the volume changes during it', async () => {
+      const { sound, fadeOut, advance } = await playClip();
+      advance(16_000);
+      advance(2000);
+      await handler.handleUpdate({ key: 'song', volume: 100 } as GMCPMessageClientMediaUpdate);
+      expect(sound.volume).toBeCloseTo(0.5);
+      expect(fadeOut).toHaveBeenLastCalledWith(2000);
+    });
+
+    it('returns to full level when a seek moves the end away', async () => {
+      const { sound, fadeOut, advance } = await playClip();
+      advance(17_000);
+      expect(fadeOut).toHaveBeenCalled();
+      sound.seek.mockImplementation((seconds: number) => { sound.voice.currentTime = seconds; });
+      fadeOut.mockClear();
+      await handler.handleUpdate({ key: 'song', start: 12_000 } as GMCPMessageClientMediaUpdate);
+      expect(sound.volume).toBeCloseTo(0.5);
+      fadeOut.mockClear();
+      advance(13_000);
+      expect(fadeOut).not.toHaveBeenCalled();
+      advance(1100);
+      expect(fadeOut).toHaveBeenCalled();
+    });
+
+    it('does not fade an endless loop', async () => {
+      const { fadeOut, advance } = await playClip({ loops: -1 });
+      advance(19_900);
+      expect(fadeOut).not.toHaveBeenCalled();
+    });
+  });
+
   describe('MCMP start..finish segments', () => {
     function mockSegmentSound(url: string, start: number, duration: number) {
       const base = createMockSound(url);
