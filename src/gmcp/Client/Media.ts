@@ -339,11 +339,22 @@ export class GMCPClientMedia extends GMCPClientMediaBase {
    * Plays an earcon: a Client.Media.Play payload the server sent ahead of time with an item
    * (Char.Items) or an exit (Room.Info earcons), played when the player moves to that thing.
    * It is decoded and placed exactly as a Play. Every earcon shares one key and restarts, so
-   * the next one replaces the last instead of piling up.
+   * the next one replaces the last instead of piling up. `at`, in the server's axes, plays it
+   * there instead of where the payload says.
    */
-  playEarcon(raw: unknown): void {
-    const data = { ...decodeMediaPlay(raw), key: EARCON_KEY, continue: false };
+  playEarcon(raw: unknown, at?: Position): void {
+    const placed = at && { position: at, is3d: true };
+    const data = { ...decodeMediaPlay(raw), ...placed, key: EARCON_KEY, continue: false };
     this.handlePlay(data).catch((error) => logMediaFailure('Play', data, error));
+  }
+
+  /** A short tone at a point in the room, in the server's axes: for a wall, or a thing with no earcon. */
+  playTone(frequency: number, at: Position): void {
+    const tone = this.client.media.cacophony.createOscillator({ type: 'triangle', frequency }, 'HRTF');
+    tone.threeDOptions = { distanceModel: 'inverse', refDistance: 2, rolloffFactor: 1 };
+    tone.position = mongooseToWebAudioVector(at) ?? at;
+    tone.play({ volume: 0.4 });
+    setTimeout(() => { tone.stop(); tone.cleanup(); }, 90);
   }
 
   handleUpdate(data: ClientMediaUpdatePayload): void {

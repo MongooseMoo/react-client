@@ -2,7 +2,7 @@ import { createContext, useContext, useLayoutEffect, useReducer } from 'react';
 import type MudClient from '../client';
 import { type Chord, formatChord } from '../keystrokeChords';
 import {
-  HEAD_RECENTER_CHORD, INTERACT_CHORD, INTERACT_MODE_CHORD, interactKeys, KEYS_HELP_CHORD,
+  HEAD_RECENTER_CHORD, INTERACT_CHORD, INTERACT_MODE_CHORD, interactKeys, KEYS_HELP_CHORD, pointKeys,
   KEYS_MODE_CHORD, navigationKeyMaps, STATUS_KEYS,
 } from '../reservedShortcuts';
 import { activeBindings, bindingLabel, findPadBinding, useKeystrokesStore } from '../stores/keystrokesStore';
@@ -158,6 +158,7 @@ export function useClientActions(targets?: ActionTargets): ClientAction[] {
   if (tracking) mode('Recenter head tracking', 'Make the current direction straight ahead.', HEAD_RECENTER_CHORD, 'KeyO');
   if (interact) {
     for (const [key, name, description] of interactKeys) keyboard(name, description, key, {});
+    for (const [key, name, description] of pointKeys) keyboard(name, description, key, { shiftKey: true });
     keyboard('Next thing', 'Select the next thing or exit.', 'Tab', {});
     keyboard('Previous thing', 'Select the previous thing or exit.', 'Tab', { shiftKey: true });
     keyboard('Interact', 'Open the selected thing’s menu.', INTERACT_CHORD.key, { ctrlKey: true });
