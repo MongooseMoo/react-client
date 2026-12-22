@@ -1,6 +1,6 @@
 Plan: "turn this into issues and make it happen"
 
-- [ ] Repeat presses copy the line first heard, reading can be paused, missed lines are counted, history is searchable and bookmarkable, and channel history belongs to one player, with tests: `npx vitest run src/components/history.test.tsx src/components/output.test.tsx src/hooks src/App.test.tsx`. Done when they pass and `npx tsc --noEmit` is clean.
+- [x] Repeat presses copy the line first heard, reading can be paused, missed lines are counted, history is searchable and bookmarkable, and channel history belongs to one player, with tests: `npx vitest run src/components/history.test.tsx src/components/output.test.tsx src/hooks src/App.test.tsx`. Done when they pass and `npx tsc --noEmit` is clean. | Evidence: 1,343 passed in those files and the other component, client, GMCP, replay and store tests, with master merged; tsc exit 0.
 - [ ] Try it live: `node review-live.mjs`. Done when pausing silences game lines but not the answer to a command, First unread lands on the first missed line, and a search lands on its match.
 - [ ] Publish: `gh pr create --repo MongooseMoo/react-client`. Done when the PR's checks are green.
 - [ ] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged and issue 321 closed.
@@ -13,7 +13,7 @@ What the player reviews, copies or opens is the line they chose, however much ar
 
 ## State
 
-Branch `feat/review-reading`, worktree `C:\Users\Q\code\react-client-review`.
+Branch `feat/review-reading`, worktree `C:\Users\Q\code\react-client-review`. Built and tested, master (with 319) merged, not yet tried live or pushed.
 
 ## Decisions and why
 
@@ -25,7 +25,7 @@ Branch `feat/review-reading`, worktree `C:\Users\Q\code\react-client-review`.
 
 ## Surprises
 
-None yet.
+The shared test setup replaces the browser's storage with one that keeps nothing, so a test that saves and reloads needs its own.
 
 ## Next step
 
