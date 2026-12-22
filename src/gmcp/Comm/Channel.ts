@@ -5,6 +5,7 @@ import {
 } from "../../channelReading";
 import { duplex, inbound, outbound } from "../../protocol/messages";
 import { useChannelHistoryStore } from "../../stores/channelHistoryStore";
+import { routineReadingPaused } from "../../stores/reviewStore";
 import {
   type ChannelInfo,
   type ChannelKind,
@@ -94,7 +95,8 @@ export class GMCPCommChannel extends GMCPCommChannelBase {
     // line by Auto Read. Only a channel with its own rule is spoken here.
     if (
       preferences.autoreadMode !== "default" &&
-      shouldSpeak(preferences.autoreadMode, focused)
+      shouldSpeak(preferences.autoreadMode, focused) &&
+      !routineReadingPaused()
     ) {
       this.client.speak(channelSpeechText(data.talker, data.text), preferences.voice);
     }

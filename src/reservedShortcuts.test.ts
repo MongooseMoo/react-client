@@ -81,6 +81,11 @@ describe("reservedReason", () => {
     expect(reservedReason(chord("p", "alt", "shift"))).toMatch(/access key/);
   });
 
+  it("keeps the keys that pause reading and search history", () => {
+    expect(reservedReason(chord("m", "alt", "shift"))).toBeDefined();
+    expect(reservedReason(chord("f", "ctrl", "shift"))).toBeDefined();
+  });
+
   it("leaves keys the client does not use", () => {
     expect(reservedReason(chord("p"))).toBeUndefined();
     expect(reservedReason(chord("arrowleft"))).toBeUndefined();
@@ -88,8 +93,7 @@ describe("reservedReason", () => {
     expect(reservedReason(chord("f2"))).toBeUndefined();
     expect(reservedReason(chord("enter", "ctrl"))).toBeUndefined();
     expect(reservedReason(chord("x", "alt"))).toBeUndefined();
-    // Mute and Volume no longer have access keys.
-    expect(reservedReason(chord("m", "alt", "shift"))).toBeUndefined();
+    // Volume no longer has an access key.
     expect(reservedReason(chord("v", "ctrl", "alt"))).toBeUndefined();
   });
 });

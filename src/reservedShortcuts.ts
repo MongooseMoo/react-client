@@ -73,6 +73,10 @@ export function isInteractModeToggle(event: KeyboardEvent): boolean {
   return event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey && event.code === "Backquote";
 }
 
+/** Pauses and resumes the automatic reading of game text (review.ts). M for mute. */
+export const PAUSE_READING_CHORD: Chord = { key: "m", modifiers: ["alt", "shift"] };
+export const SEARCH_HISTORY_CHORD: Chord = { key: "f", modifiers: ["ctrl", "shift"] };
+
 export const HEAD_RECENTER_CHORD: Chord = { key: "o", modifiers: ["alt", "shift"] };
 
 /** Alt+Shift+O: recenters head tracking (src/audio/headTracking.ts). */
@@ -169,6 +173,12 @@ const RESERVED_SHORTCUTS: readonly ReservedShortcut[] = [
     modifiers: VOICE_COMMAND_CHORD.modifiers,
     reason: "Alt+Shift+D listens for a voice command",
   },
+  {
+    keys: [PAUSE_READING_CHORD.key],
+    modifiers: PAUSE_READING_CHORD.modifiers,
+    reason: "Alt+Shift+M pauses and resumes automatic reading",
+  },
+  { keys: [SEARCH_HISTORY_CHORD.key], modifiers: SEARCH_HISTORY_CHORD.modifiers, reason: "Ctrl+Shift+F searches history" },
   { keys: ["w", "t", "n", "tab"], modifiers: ["ctrl"], reason: "The browser keeps this key" },
   { keys: ["w", "t", "n", "tab"], modifiers: ["ctrl", "shift"], reason: "The browser keeps this key" },
   { keys: DIGITS, modifiers: ["ctrl"], reason: "Reviews recent output" },
