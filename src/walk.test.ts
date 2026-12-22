@@ -27,6 +27,7 @@ describe("walking keys", () => {
   let client: { gmcp: object; sendCommand: ReturnType<typeof vi.fn> };
   let handler: GMCPClientKeystrokes;
   let input: HTMLTextAreaElement;
+  const playTap = vi.fn();
   const key = (name: string, init: KeyboardEventInit = {}) => {
     const event = new KeyboardEvent("keydown", { key: name, code: name === " " ? "Space" : name, bubbles: true, cancelable: true, ...init });
     input.dispatchEvent(event);
@@ -39,13 +40,14 @@ describe("walking keys", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     mockAnnounce.mockClear();
+    playTap.mockClear();
     useKeystrokesStore.getState().clearLayers();
     useItemsStore.getState().reset();
     useRoomStore.getState().reset();
     document.body.innerHTML = '<textarea id="command-input"></textarea>';
     input = document.querySelector("textarea") as HTMLTextAreaElement;
     client = {
-      gmcp: { send: vi.fn(), handlers: { "Client.Media": { playEarcon: vi.fn(), playTone: vi.fn() } } },
+      gmcp: { send: vi.fn(), handlers: { "Client.Media": { playEarcon: vi.fn(), playTone: vi.fn(), playTap } } },
       sendCommand: vi.fn(),
     };
     handler = new GMCPClientKeystrokes(client as never);
@@ -79,6 +81,21 @@ describe("walking keys", () => {
     keysMode();
     key(" ");
     expect(said()).toBe("north wall, 3.0 m, ahead");
+    expect(client.sendCommand).not.toHaveBeenCalled();
+  });
+
+  it("taps the wall ahead only within reach", () => {
+    useRoomStore.getState().setRoomLayout({
+      num: 1, size: [6, 6, 3], exits: [], things: [], finishes: { wall: { name: "brick", surface: {
+        kind: "granular", feature_m: 0.002, relief_m: 0.0005, roughness: 0.9, roughness_spread: 0.1, colour_spread: 0.1 } } },
+    } as never);
+    keysMode();
+    key(" ", { shiftKey: true });
+    expect(said()).toBe("north wall is out of reach, 3.0 m away");
+    stand(0, 2.5);
+    key(" ", { shiftKey: true });
+    expect(said()).toBe("north wall: brick, grainy, rough");
+    expect(playTap.mock.calls).toEqual([["stone", [expect.any(Number), 3, 1.6]]]);
     expect(client.sendCommand).not.toHaveBeenCalled();
   });
 

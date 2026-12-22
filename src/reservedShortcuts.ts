@@ -40,6 +40,7 @@ export const pointKeys = [
   ["ArrowLeft", "Point left", "Hear what is a little further left."],
   ["ArrowUp", "Point ahead", "Hear what is straight ahead."],
   ["ArrowDown", "Sweep all round", "Hear everything round you, clockwise. Any key stops it."],
+  [" ", "Tap", "Hear and feel what the thing you point at is made of."],
   ["Home", "Nearest first", "Switch Tab between the room’s order and nearest first."],
 ] as const;
 

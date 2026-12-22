@@ -31,6 +31,8 @@ export interface Root extends Target, Pointable {
   id: string | null;
   menu: string;
   earcon?: unknown;
+  /** What the room's layout has for it. */
+  thing?: LayoutThing;
 }
 
 function children(thing: LayoutThing): Target[] {
@@ -75,7 +77,7 @@ export function interactTargets(): Root[] {
     targets.push({
       id, key: id, name, group: person ? "People" : "Room objects",
       detail: [kind, where].filter(Boolean).join(", "), earcon: item?.earcon,
-      menu: `interact ${id}`, children: thing && children(thing),
+      menu: `interact ${id}`, children: thing && children(thing), thing,
       get outlines() { return thing && thingOutlines(thing); },
       actions: player ? Object.values(playerActions(player)) : item ? itemActions(item) : [],
     });

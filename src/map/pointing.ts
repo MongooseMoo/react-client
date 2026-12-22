@@ -128,6 +128,8 @@ export interface Place {
   turn: number;
   /** The point that distance and turn lead to. */
   at: Point;
+  /** Which of the target's outlines the pointer met. */
+  outline?: number;
 }
 
 function placeOf(from: Standing, at: Point): Place {
@@ -165,19 +167,22 @@ function hit(from: Standing, turn: number, outlines: Outline[]): Place | undefin
   const consider = (place: Place) => {
     if (!best || place.distance < best.distance) best = place;
   };
-  for (let offset = -POINTER_STEP / 2; offset <= POINTER_STEP / 2; offset += 0.5) {
-    const heading = from.heading + turn + offset;
-    for (const edge of outlines.flatMap(edges)) {
-      const distance = crossing(from.at, heading, edge);
-      if (distance === undefined) continue;
-      consider(placeOf(from, [from.at[0] + distance * Math.sin(heading * RADIANS), from.at[1] + distance * Math.cos(heading * RADIANS)]));
+  outlines.forEach((points, outline) => {
+    for (let offset = -POINTER_STEP / 2; offset <= POINTER_STEP / 2; offset += 0.5) {
+      const heading = from.heading + turn + offset;
+      for (const edge of edges(points)) {
+        const distance = crossing(from.at, heading, edge);
+        if (distance === undefined) continue;
+        const at: Point = [from.at[0] + distance * Math.sin(heading * RADIANS), from.at[1] + distance * Math.cos(heading * RADIANS)];
+        consider({ ...placeOf(from, at), outline });
+      }
     }
-  }
-  // A thing too small for any of those lines still has corners.
-  for (const point of outlines.flat()) {
-    const place = placeOf(from, point);
-    if (Math.abs(wrap(place.turn - turn)) <= POINTER_STEP / 2) consider(place);
-  }
+    // A thing too small for any of those lines still has corners.
+    for (const point of points) {
+      const place = placeOf(from, point);
+      if (Math.abs(wrap(place.turn - turn)) <= POINTER_STEP / 2) consider({ ...place, outline });
+    }
+  });
   return best;
 }
 
