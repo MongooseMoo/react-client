@@ -868,6 +868,12 @@ describe("GMCPClientKeystrokes", () => {
         expect(said()).toContain("chest. 1.5 m, behind");
       });
 
+      it("does not find the player's own body or what they hold out", () => {
+        useSpatialStore.setState({ listenerEntityId: "#8" });
+        for (let i = 0; i < 6; i++) shift("ArrowRight");
+        expect(said()).toBe("east wall, 3.0 m, right");
+      });
+
       it("sweeps once round, saying each new thing once, until it is back ahead", () => {
         vi.useFakeTimers();
         mockAnnounce.mockClear();

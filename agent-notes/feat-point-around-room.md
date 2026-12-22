@@ -23,11 +23,13 @@ Branch `feat/point-around-room` off origin/master, worktree `C:\Users\Q\code\rea
 - The pointer covers the whole 15 degrees between steps, so a small thing between two steps is not missed.
 - The pointer is kept relative to the way the character faces, so it follows a turn.
 - A thing the character stands on or in is not reported as being in the way.
+- The character's own body is left out: the layout sends it with the rest, held things included.
 - Pointing at a wall leaves nothing to act on: Enter asks for a check with Space first, as after a target disappears.
 
 ## Surprises
 
 - `spatialStore` holds positions in Web Audio axes, `Room.Layout` in the MOO's. `webAudioToMongooseVector` converts.
+- The live server says "You turn right" in under 0.3 s but the turn starts 4 to 11 s later. That is on the server, not in the client. It matters for walking keys (issue 335).
 
 ## Next step
 

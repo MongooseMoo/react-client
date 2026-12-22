@@ -10,6 +10,7 @@ import { useItemsStore } from "./stores/itemsStore";
 import { useKeystrokesStore } from "./stores/keystrokesStore";
 import { useRoomStore } from "./stores/roomStore";
 import { usePersonalDataStore } from "./stores/personalDataStore";
+import { useSpatialStore } from "./stores/spatialStore";
 import { typeaheadIndex } from "./typeahead";
 
 const empty = "Nothing here to interact with";
@@ -160,7 +161,8 @@ export class Interact {
     const from = standing();
     if (!from) return void say("Your place in this room is not known.");
     this.pointer = wrap(turn);
-    const found = pointAt(from, this.pointer, this.roots, layout);
+    const you = useSpatialStore.getState().listenerEntityId;
+    const found = pointAt(from, this.pointer, this.roots.filter(root => root.id !== you), layout);
     if (found) return this.found(from, found, before);
     const wall = wallAt(from, this.pointer, layout);
     this.path = [];
