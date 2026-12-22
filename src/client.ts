@@ -25,7 +25,8 @@ import type { FileTransfers, TransferSnapshot } from "./fileTransfer/types";
 import { useInputStore } from "./stores/inputStore";
 import { useConnectionStore } from "./stores/connectionStore";
 import { useOutputStore } from "./stores/outputStore";
-import { usePersonalDataStore } from './stores/personalDataStore';
+import { ownerKey, usePersonalDataStore } from './stores/personalDataStore';
+import { Recording } from './replay/Recording';
 import { canUseGameConnection } from './browserPolicy';
 import { reconnectDelay } from "./reconnectBackoff";
 import { closeAwayStream, readAwayStream, sameRecipient, takeAwayLines } from './awayV2';
@@ -41,6 +42,9 @@ const LIVENESS_TIMEOUT_MS = 4000;
 class MudClient {
   private ws!: WebSocket;
   private decoder = new TextDecoder("utf8");
+  /** The last minutes of what the server sent, for a replay. */
+  readonly recording = new Recording();
+  private replaying = false;
   private reconnectTimer?: ReturnType<typeof setTimeout>;
   private reconnectAttempt: number = 0;
   private livenessTimer?: ReturnType<typeof setTimeout>;
@@ -111,11 +115,26 @@ class MudClient {
     this.media = new MediaService();
     this.registerCleanup(usePersonalDataStore.subscribe((state, previous) => {
       if (state.visitor !== previous.visitor) this.resetIdentityState();
+      const now = state.owner ?? state.reconnectingOwner;
+      const before = previous.owner ?? previous.reconnectingOwner;
+      if (state.visitor !== previous.visitor || (now && ownerKey(now)) !== (before && ownerKey(before))) this.recording.clear();
       if (state.visitor || !state.owner || state.owner.playerUuid !== this.browserContext?.recipient.playerUuid) {
         this.setBrowserNotificationContext(undefined);
       }
     }));
     useInputStore.getState().setAutosay(this._autosay);
+  }
+
+  /** While a replay plays, the live game goes on silent and unspoken. */
+  setReplaying(replaying: boolean): void {
+    this.replaying = replaying;
+    this.media.setReplaying(replaying);
+  }
+
+  /** Records something the server sent, but only while a player is signed in. */
+  record(add: (recording: Recording) => void): void {
+    const { owner, visitor } = usePersonalDataStore.getState();
+    if (owner && !visitor) add(this.recording);
   }
 
   configureLatency(core: GMCPCore): void {
@@ -706,6 +725,7 @@ An MCP message consists of three parts: the name of the message, the authenticat
     // to that channel's own reading rule when it has one: Comm.Channel.Text
     // speaks it, so it is not spoken here. Otherwise Auto Read decides, as for
     // any other line.
+    if (!provisional) this.record((recording) => recording.text(dataString));
     const channel = useChannelsStore.getState().activeChannel;
     if (channel !== null && channelHasOwnReading(channel)) {
       useOutputStore.getState().addMessage(dataString, provisional, this.channelOwnsSpeech(channel));
@@ -778,8 +798,9 @@ An MCP message consists of three parts: the name of the message, the authenticat
     return true;
   }
 
-  /** Speaks with the Speech preferences; `voiceName`, when given, replaces their voice. */
-  speak(text: string, voiceName: string = "") {
+  /** Speaks with the Speech preferences; `voiceName`, when given, replaces their voice. During a replay only its own lines are spoken. */
+  speak(text: string, voiceName: string = "", replayed = false) {
+    if (this.replaying && !replayed) return;
     // A voice command is listening; the microphone would hear this as the command.
     if (clientSpeechSuspended()) return;
     if (!("speechSynthesis" in window)) {

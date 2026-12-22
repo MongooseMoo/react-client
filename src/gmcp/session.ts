@@ -105,6 +105,7 @@ export class GmcpSession {
     if (policy.visitor && !policy.visitorWindow &&
         !['Auth.Autologin', 'Char', 'Core', 'Core.Supports'].includes(address.packageName)) return;
 
+    this.client.record?.((recording) => recording.message(gmcpPackage, gmcpMessage));
     console.log('GMCP Message:', address.packageName, address.messageType);
     const handler = this.packageHandlers[address.packageName];
     if (!handler) {

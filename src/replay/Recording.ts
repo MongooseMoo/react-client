@@ -112,6 +112,8 @@ export class Recording {
   private before: Frame[] = [];
   private frames: Frame[] = [];
   private characters = 0;
+  /** Called when it is thrown away. */
+  onClear?: () => void;
 
   constructor(private readonly now: () => number = () => performance.now()) {}
 
@@ -162,5 +164,6 @@ export class Recording {
     this.before = [];
     this.frames = [];
     this.characters = 0;
+    this.onClear?.();
   }
 }

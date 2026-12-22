@@ -35,8 +35,8 @@ export function wrap(turn: number): number {
 const bearing = (dx: number, dy: number) => Math.atan2(dx, dy) / RADIANS;
 
 /** Where the server last said the character is and faces, or undefined when it has not. */
-export function standing(): Standing | undefined {
-  const { listenerPosition, listenerOrientation } = useSpatialStore.getState();
+export function standing(scene = useSpatialStore.getState()): Standing | undefined {
+  const { listenerPosition, listenerOrientation } = scene;
   if (!listenerPosition || !listenerOrientation.forward) return undefined;
   const [x, y, height] = webAudioToMongooseVector(listenerPosition);
   const [fx, fy] = webAudioToMongooseVector(listenerOrientation.forward);
