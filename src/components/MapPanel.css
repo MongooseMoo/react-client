@@ -35,11 +35,22 @@
   align-items: center;
 }
 
+.map-panel h6 {
+  margin: 12px 0 6px;
+  font-size: 1em;
+}
+
+.map-panel .map-goto p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .map-panel .map-goto label {
   flex-basis: 100%;
 }
 
-.map-panel .map-goto select {
+.map-panel .map-goto select,
+.map-panel .map-goto input {
   flex: 1 1 10em;
   min-width: 0;
 }

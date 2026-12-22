@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { loadStoredValue, saveStoredValue, type LocalStorageSchema } from "../persistence";
-import { emptyMap, recordRoom, type MapData, type RoomInfoInput } from "../map/mapGraph";
+import { emptyMap, recordRoom, type MapData, type RoomInfoInput, type RouteStep } from "../map/mapGraph";
 
 /**
  * The automap: rooms this character has visited, where they stand now, and a
@@ -10,10 +10,12 @@ import { emptyMap, recordRoom, type MapData, type RoomInfoInput } from "../map/m
  */
 export interface MapWalk {
   targetId: number;
-  /** Exit keys still to take, the next one first. */
-  steps: string[];
-  /** The room the step just sent should arrive in. */
-  expectedRoomId: number;
+  /** Where the next step starts. */
+  fromRoomId: number;
+  /** The steps left; the first is the one being taken. */
+  steps: RouteStep[];
+  /** The player takes the steps: say each one instead of sending it. */
+  guided?: boolean;
 }
 
 interface MapState {
@@ -22,12 +24,17 @@ interface MapState {
   map: MapData;
   currentRoomId: number | null;
   walk: MapWalk | null;
+  /** The way back: rooms visited, oldest first, ending with the current one. Going back shortens it. */
+  trail: number[];
   setOwner: (owner: string) => void;
   recordVisit: (info: RoomInfoInput) => void;
   setWalk: (walk: MapWalk | null) => void;
+  /** Names a room on this character's map; an empty name takes the landmark away. */
+  setLandmark: (roomId: number, name: string) => void;
   reset: () => void;
 }
 
+const MAX_TRAIL = 200;
 const STORAGE_PREFIX = "mongoose.map.";
 
 function isMapData(value: unknown): value is MapData {
@@ -52,6 +59,7 @@ export const useMapStore = create<MapState>((set, get) => ({
   map: emptyMap(),
   currentRoomId: null,
   walk: null,
+  trail: [],
   setOwner: (owner) => {
     const state = get();
     if (owner === state.owner) return;
@@ -63,14 +71,25 @@ export const useMapStore = create<MapState>((set, get) => ({
       }
       save(owner, map);
     }
-    set({ owner, map, walk: null });
+    // The trail before the character was known is theirs too; another character's is not.
+    set({ owner, map, walk: null, trail: state.owner ? state.trail.slice(-1) : state.trail });
   },
   recordVisit: (info) => {
     const state = get();
     const map = recordRoom(state.map, info);
     if (map !== state.map) save(state.owner, map);
-    set({ map, currentRoomId: info.num });
+    const { trail } = state;
+    if (trail.at(-1) === info.num) set({ map, currentRoomId: info.num });
+    else set({ map, currentRoomId: info.num, trail: trail.at(-2) === info.num ? trail.slice(0, -1) : [...trail, info.num].slice(-MAX_TRAIL) });
   },
   setWalk: (walk) => set({ walk }),
+  setLandmark: (roomId, name) => {
+    const { owner, map: before } = get();
+    const { [String(roomId)]: _, ...landmarks } = before.landmarks ?? {};
+    if (name.trim()) landmarks[String(roomId)] = name.trim();
+    const map = { ...before, landmarks };
+    save(owner, map);
+    set({ map });
+  },
   reset: () => set({ currentRoomId: null, walk: null }),
 }));
