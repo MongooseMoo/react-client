@@ -41,9 +41,11 @@ export class MediaSessionController {
   /** Platform action handlers are registered once, then re-target via `actions`. */
   private handlersBound = false;
 
+  constructor(private readonly enabled = true) {}
+
   /** The live MediaSession, or null where the API is unavailable. */
   private get session(): MediaSession | null {
-    if (typeof navigator === 'undefined') {
+    if (!this.enabled || typeof navigator === 'undefined') {
       return null;
     }
     return navigator.mediaSession ?? null;

@@ -305,6 +305,8 @@ interface MediaServiceOptions {
   manageFocus?: boolean;
   /** Override the sound-position tweener (tests inject a manually-clocked one). */
   motion?: VectorTweener;
+  /** Whether its music drives the system's media controls. */
+  mediaSession?: boolean;
 }
 
 export class MediaService {
@@ -325,7 +327,7 @@ export class MediaService {
   private readonly effects: MediaEffects;
   private readonly voices: MediaVoices;
   private readonly midiAudio: MidiAudioRoute;
-  private readonly mediaSession = new MediaSessionController();
+  private readonly mediaSession: MediaSessionController;
   private readonly preloadedSoundKeys = new Set<string>();
   /** Latest claim generation per media key; every Play/Load/Stop for a key bumps it. */
   private readonly keyGenerations = new Map<string, number>();
@@ -343,6 +345,7 @@ export class MediaService {
   private readonly playbackListeners = new Set<() => void>();
   private playbackTransition: Promise<void> = Promise.resolve();
   private globalMuted = false;
+  private replaying = false;
   private isWindowFocused = true;
   private readonly manageFocus: boolean;
   private unsubscribePreferences: (() => void) | null = null;
@@ -374,6 +377,7 @@ export class MediaService {
     }));
     this.midiAudio = new MidiAudioRoute(this.cacophony, (id) => this.effects.getChain(id)?.bus);
     this.manageFocus = options.manageFocus ?? true;
+    this.mediaSession = new MediaSessionController(options.mediaSession);
     this.motion = options.motion ?? new VectorTweener();
 
     this.setGlobalVolume(usePreferences.getState().sound.volume);
@@ -403,10 +407,16 @@ export class MediaService {
     this.updateBackgroundMuteState();
   }
 
+  /** Silences this engine while a replay plays on another. Its sounds go on unheard, so they are in the right place after. */
+  setReplaying(replaying: boolean): void {
+    this.replaying = replaying;
+    this.updateBackgroundMuteState();
+  }
+
   updateBackgroundMuteState(): void {
     const prefs = usePreferences.getState();
     const shouldMuteInBackground = prefs.sound.muteInBackground && !this.isWindowFocused;
-    this.cacophony.muted = this.globalMuted || shouldMuteInBackground;
+    this.cacophony.muted = this.globalMuted || this.replaying || shouldMuteInBackground;
   }
 
   setListenerPosition(position: Position | null | undefined): void {

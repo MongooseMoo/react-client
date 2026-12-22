@@ -67,6 +67,13 @@ textarea:focus {
   overflow-wrap: anywhere;
 }
 
+.replay-lines {
+  max-height: 40vh;
+  margin-top: var(--space-3);
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
 .command-dialog::backdrop {
   background: rgb(0 0 0 / 55%);
 }
@@ -109,6 +116,7 @@ textarea:focus {
   gap: var(--space-2);
 }
 
+.command-dialog > select,
 .command-dialog > button,
 .command-search-actions button {
   margin-top: var(--space-3);

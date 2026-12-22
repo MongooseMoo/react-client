@@ -63,7 +63,8 @@ const emptyScene = {
   acoustics: undefined as RoomAcoustics | undefined,
 };
 
-export const useSpatialStore = create<SpatialState>((set) => ({
+/** A scene of its own, for a replay. */
+export const createSpatialStore = () => create<SpatialState>((set) => ({
   ...emptyScene,
   setScene: (scene) => set({ ...scene }),
   enterEntity: (entity) =>
@@ -133,3 +134,5 @@ export const useSpatialStore = create<SpatialState>((set) => ({
     }),
   reset: () => set({ ...emptyScene }),
 }));
+
+export const useSpatialStore = createSpatialStore();
