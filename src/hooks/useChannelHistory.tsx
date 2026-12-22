@@ -5,6 +5,9 @@ import { useChannelHistoryStore, type ChannelTextEntry } from "../stores/channel
 import { usePreferences } from "../stores/preferencesStore";
 import { matchesNavKey, navigationKeyMaps } from "../reservedShortcuts";
 import { extractLinks, openLink, type ExtractedLink } from "../messageLinks";
+import { copyReviewed, GONE } from "../review";
+import { ownerKey, personalStorageKey, usePersonalDataStore } from "../stores/personalDataStore";
+import { useReviewStore } from "../stores/reviewStore";
 import {
   CHANNEL_READ_MODE_LABELS,
   channelPreferencesFor,
@@ -28,23 +31,29 @@ function getDigit(e: KeyboardEvent): number | null {
   return /^[0-9]$/.test(key) ? Number(key) : null;
 }
 
-interface Message {
+export interface Message {
   id: number;
   message: string;
   timestamp: number;
   channel?: string;
   talker?: string;
+  bookmarked?: boolean;
 }
+
+/** Which message: ids start again on each page load, so saved ones can share an id but not a time as well. */
+type MessageKey = Pick<Message, "id" | "timestamp">;
+const same = (a: MessageKey, b: MessageKey) => a.id === b.id && a.timestamp === b.timestamp;
 
 interface Buffer {
   name: string;
   messages: Message[];
   currentIndex: number;
+  /** The selected message has been dropped; the selection stands at the oldest one kept. */
+  expired?: boolean;
 }
 
-const CHANNEL_HISTORY_STORAGE_KEY = "channelHistory";
 const CHANNEL_HISTORY_STORAGE_VERSION = 1;
-const ALL_BUFFER_NAME = "all";
+export const ALL_BUFFER_NAME = "all";
 
 type StoredChannelHistory = {
   buffers?: Record<string, Partial<Buffer>>;
@@ -53,8 +62,7 @@ type StoredChannelHistory = {
   timestampsEnabled?: boolean;
 };
 
-const channelHistorySchema: LocalStorageSchema<StoredChannelHistory> = {
-  key: CHANNEL_HISTORY_STORAGE_KEY,
+const channelHistorySchema: Omit<LocalStorageSchema<StoredChannelHistory>, "key"> = {
   version: CHANNEL_HISTORY_STORAGE_VERSION,
   migrate: (data, storedVersion) => {
     if (
@@ -110,6 +118,7 @@ const limitBufferMessages = (buffer: Buffer, messageLimit: number): Buffer => {
     ...buffer,
     messages,
     currentIndex: clampCurrentIndex(buffer.currentIndex, droppedMessages, messages.length),
+    expired: buffer.expired || (buffer.currentIndex > 0 && buffer.currentIndex <= droppedMessages),
   };
 };
 
@@ -131,6 +140,7 @@ const normalizeLoadedBuffer = (bufferName: string, storedBuffer: Partial<Buffer>
       name: bufferName,
       messages,
       currentIndex,
+      expired: storedBuffer?.expired,
     },
     getMemoryLimitForBuffer(bufferName)
   );
@@ -156,6 +166,31 @@ export function formatAnnouncementMessage(message: Message): string {
   return `${message.talker}. ${plainText}`;
 }
 
+function loadBuffers(key: string | undefined) {
+  const parsed = key ? loadStoredValue<StoredChannelHistory>({ ...channelHistorySchema, key }, {}) : {};
+  const storedOrder = Array.isArray(parsed.bufferOrder) ? parsed.bufferOrder : [];
+  const bufferOrder = [
+    ALL_BUFFER_NAME,
+    ...storedOrder.filter((name: unknown): name is string => typeof name === "string" && name !== ALL_BUFFER_NAME),
+  ];
+  const stored = parsed.buffers && typeof parsed.buffers === "object" ? parsed.buffers : {};
+  return {
+    buffers: new Map(bufferOrder.map((name): [string, Buffer] => [name, normalizeLoadedBuffer(name, stored[name])])),
+    bufferOrder,
+    currentBufferIndex: Math.min(Math.max(parsed.currentBufferIndex || 0, 0), bufferOrder.length - 1),
+    timestampsEnabled: parsed.timestampsEnabled ??
+      // History saved before players had their own is nobody's, but this setting was the browser's.
+      loadStoredValue<StoredChannelHistory>({ ...channelHistorySchema, key: "channelHistory" }, {}).timestampsEnabled ?? true,
+  };
+}
+
+const identity = () => {
+  const { owner } = usePersonalDataStore.getState();
+  return owner ? ownerKey(owner) : "";
+};
+
+export type ChannelHistory = ReturnType<typeof useChannelHistory>;
+
 export const useChannelHistory = () => {
   const [buffers, setBuffers] = useState<Map<string, Buffer>>(
     new Map([["all", { name: "all", messages: [], currentIndex: 0 }]])
@@ -165,7 +200,9 @@ export const useChannelHistory = () => {
   const [timestampsEnabled, setTimestampsEnabled] = useState(true);
   // Non-null while the link picker modal is open (only opened for 2+ links).
   const [linkPickerLinks, setLinkPickerLinks] = useState<ExtractedLink[] | null>(null);
-  const lastKeyPress = useRef<{ key: string; time: number; count: number } | null>(null);
+  const lastKeyPress = useRef<{ key: string; time: number; count: number; message?: Message } | null>(null);
+  // Whose history is on show, and where it is saved.
+  const shown = useRef<{ key: string | undefined; identity: string }>({ key: undefined, identity: "" });
   const lastProcessedChannelEntryId = useRef(0);
   const saveTimerRef = useRef<number | undefined>(undefined);
   // Always holds the latest live state so the debounced timer callback and
@@ -187,10 +224,11 @@ export const useChannelHistory = () => {
 
   const flushSave = useCallback(() => {
     const latest = latestStateRef.current;
-    if (!latest) {
+    const { key } = shown.current;
+    if (!latest || !key || usePersonalDataStore.getState().visitor) {
       return;
     }
-    saveStoredValue(channelHistorySchema, {
+    saveStoredValue({ ...channelHistorySchema, key }, {
       buffers: serializeBuffersForStorage(latest.buffers),
       bufferOrder: latest.bufferOrder,
       currentBufferIndex: latest.currentBufferIndex,
@@ -205,31 +243,35 @@ export const useChannelHistory = () => {
     }
   }, [cancelScheduledSave, flushSave]);
 
-  // Load state through the shared versioned persistence owner on mount.
+  // Each player has their own saved history. Between connecting and signing in,
+  // the last player's stays, as the output does (output.tsx).
   useEffect(() => {
-    const parsed = loadStoredValue<StoredChannelHistory>(
-      channelHistorySchema,
-      {},
-    );
-    const storedOrder = Array.isArray(parsed.bufferOrder) ? parsed.bufferOrder : [];
-    const loadedOrder = [
-      ALL_BUFFER_NAME,
-      ...storedOrder.filter((name: unknown): name is string => typeof name === "string" && name !== ALL_BUFFER_NAME),
-    ];
-    const storedBuffers = parsed.buffers && typeof parsed.buffers === "object" ? parsed.buffers : {};
-    const loadedBuffers = new Map<string, Buffer>(
-      loadedOrder.map((name: string): [string, Buffer] => [
-        name,
-        normalizeLoadedBuffer(name, storedBuffers[name])
-      ])
-    );
-    setBuffers(loadedBuffers);
-    setBufferOrder(loadedOrder);
-    setCurrentBufferIndex(
-      Math.min(Math.max(parsed.currentBufferIndex || 0, 0), loadedOrder.length - 1)
-    );
-    setTimestampsEnabled(parsed.timestampsEnabled ?? true);
-  }, []);
+    const show = (arrived: Message[]) => {
+      shown.current = { key: personalStorageKey("channels"), identity: identity() };
+      const loaded = loadBuffers(shown.current.key);
+      for (const message of arrived) {
+        for (const name of [message.channel ?? ALL_BUFFER_NAME, ALL_BUFFER_NAME]) {
+          loaded.buffers.set(name, appendMessage(loaded.buffers.get(name) ?? createEmptyBuffer(name), message));
+          if (!loaded.bufferOrder.includes(name)) loaded.bufferOrder.push(name);
+        }
+      }
+      latestStateRef.current = loaded;
+      setBuffers(loaded.buffers);
+      setBufferOrder(loaded.bufferOrder);
+      setCurrentBufferIndex(loaded.currentBufferIndex);
+      setTimestampsEnabled(loaded.timestampsEnabled);
+    };
+    show([]);
+    return usePersonalDataStore.subscribe(({ owner, reconnectingOwner }) => {
+      if (!owner && reconnectingOwner) return;
+      if (shown.current.key === personalStorageKey("channels") && shown.current.identity === identity()) return;
+      const nobody = !shown.current.identity;
+      flushPendingSave();
+      lastKeyPress.current = null;
+      // What came before anyone signed in is the new player's.
+      show(nobody ? latestStateRef.current?.buffers.get(ALL_BUFFER_NAME)?.messages ?? [] : []);
+    });
+  }, [flushPendingSave]);
 
   // Save state through the same schema whenever it changes, debounced so a
   // burst of channel messages coalesces into one write instead of
@@ -278,6 +320,7 @@ export const useChannelHistory = () => {
       talker,
     };
 
+    useReviewStore.getState().arrived("messages", newMessage.id, useReviewStore.getState().paused);
     setBuffers(prev => {
       const newBuffers = new Map(prev);
       const channelBuffer = newBuffers.get(channel) || createEmptyBuffer(channel);
@@ -360,6 +403,7 @@ export const useChannelHistory = () => {
   };
 
   const announceMessage = (message: Message, prefix: string = "") => {
+    useReviewStore.setState({ reviewed: { kind: "message", id: message.id, timestamp: message.timestamp } });
     let announcement = prefix + formatAnnouncementMessage(message);
 
     if (timestampsEnabled) {
@@ -374,9 +418,9 @@ export const useChannelHistory = () => {
     announce(announcement, "assertive", 2000);
   };
 
-  const readMessage = (messageNumber: number, isFromAllBuffer: boolean = false) => {
-    const bufferName = isFromAllBuffer ? "all" : bufferOrder[currentBufferIndex];
-    const buffer = buffers.get(bufferName);
+  /** Reads the nth message from the newest, and returns it. */
+  const readMessage = (messageNumber: number): Message | undefined => {
+    const buffer = getCurrentBuffer();
 
     if (!buffer || buffer.messages.length === 0) {
       announce("No messages", "assertive", 2000);
@@ -397,6 +441,7 @@ export const useChannelHistory = () => {
     }
 
     announceMessage(message);
+    return message;
   };
 
   const navigateMessage = (offset: number) => {
@@ -420,7 +465,10 @@ export const useChannelHistory = () => {
         newIndex = currentBuffer.messages.length;
       }
 
-      if (newIndex < 1) {
+      if (currentBuffer.expired && Math.abs(offset) <= 10) {
+        newIndex = 1;
+        prefix = `${GONE} Oldest kept: `;
+      } else if (newIndex < 1) {
         newIndex = 1;
         prefix = "Top: ";
       } else if (newIndex > currentBuffer.messages.length) {
@@ -431,6 +479,7 @@ export const useChannelHistory = () => {
       newBuffers.set(bufferOrder[currentBufferIndex], {
         ...currentBuffer,
         currentIndex: newIndex,
+        expired: false,
       });
 
       const message = currentBuffer.messages[newIndex - 1];
@@ -442,19 +491,54 @@ export const useChannelHistory = () => {
     });
   };
 
-  const copyCurrentMessage = () => {
-    const buffer = getCurrentBuffer();
-    if (!buffer || buffer.currentIndex === 0) {
-      announce("No message selected", "assertive", 2000);
+  /** Moves to a message of a buffer and reads it. */
+  const goToMessage = (bufferName: string, wanted: MessageKey, before = "") => {
+    const messages = buffers.get(bufferName)?.messages ?? [];
+    if (!messages.length) {
+      announce("No messages", "assertive", 2000);
       return;
     }
+    const found = messages.findIndex(message => same(message, wanted));
+    const index = Math.max(found, 0);
+    setCurrentBufferIndex(Math.max(bufferOrder.indexOf(bufferName), 0));
+    setBuffers(prev => {
+      const buffer = prev.get(bufferName);
+      return buffer ? new Map(prev).set(bufferName, { ...buffer, currentIndex: index + 1, expired: false }) : prev;
+    });
+    announceMessage(messages[index], found < 0 ? `${GONE} Oldest kept: ` : before);
+  };
 
-    const message = buffer.messages[buffer.currentIndex - 1];
-    if (message) {
-      navigator.clipboard.writeText(message.message).then(() => {
-        announce("Copied", "assertive", 2000);
-      });
+  const goToFirstUnread = () => {
+    const missed = useReviewStore.getState().messages;
+    const messages = buffers.get(ALL_BUFFER_NAME)?.messages ?? [];
+    if (!missed || !messages.length) {
+      announce("No unread messages", "assertive", 2000);
+      return;
     }
+    // From the end: an older saved message can have the same id.
+    const at = messages.map(message => message.id).lastIndexOf(missed.first);
+    const lost = at < 0 ? Math.max(1, missed.count - messages.length) : 0;
+    goToMessage(ALL_BUFFER_NAME, messages[Math.max(at, 0)],
+      lost ? `${lost} earlier unread message${lost === 1 ? " is" : "s are"} no longer kept. Oldest kept: ` : "");
+  };
+
+  /** Whether the message is bookmarked now; undefined when it is no longer kept. */
+  const toggleMessageBookmark = (wanted: MessageKey): boolean | undefined => {
+    const message = [...buffers.values()].flatMap(buffer => buffer.messages).find(kept => same(kept, wanted));
+    if (!message) return undefined;
+    const bookmarked = !message.bookmarked;
+    setBuffers(prev => new Map([...prev].map(([name, buffer]) => [name, {
+      ...buffer, messages: buffer.messages.map(kept => (same(kept, wanted) ? { ...kept, bookmarked } : kept)),
+    }])));
+    return bookmarked;
+  };
+
+  const copyCurrentMessage = () => {
+    const buffer = getCurrentBuffer();
+    const message = buffer?.messages[buffer.currentIndex - 1];
+    if (!message) announce("No message selected", "assertive", 2000);
+    else if (buffer?.expired) announce(GONE, "assertive", 2000);
+    else void copyReviewed(message.message, "assertive");
   };
 
   // Alt+Enter: activate the link(s) in the currently-reviewed message. Messages
@@ -470,6 +554,11 @@ export const useChannelHistory = () => {
     const message = buffer.messages[buffer.currentIndex - 1];
     if (!message) {
       announce("No message selected", "assertive", 2000);
+      return;
+    }
+
+    if (buffer.expired) {
+      announce(GONE, "assertive", 2000);
       return;
     }
 
@@ -568,6 +657,7 @@ export const useChannelHistory = () => {
   };
 
   const clearAllBuffers = () => {
+    useReviewStore.setState({ messages: undefined });
     // Delete all buffers except "all", then clear "all"
     setBuffers(new Map([[ALL_BUFFER_NAME, createEmptyBuffer(ALL_BUFFER_NAME)]]));
     setBufferOrder([ALL_BUFFER_NAME]);
@@ -586,7 +676,8 @@ export const useChannelHistory = () => {
         pressCount = lastKeyPress.current.count + 1;
       }
 
-      lastKeyPress.current = { key, time: now, count: pressCount };
+      const readBefore = pressCount > 1 ? lastKeyPress.current?.message : undefined;
+      lastKeyPress.current = { key, time: now, count: pressCount, message: readBefore };
 
       // Alt+Arrow keys: always work regardless of scheme
       if (e.key === "ArrowLeft" && isPlainAlt) {
@@ -635,22 +726,11 @@ export const useChannelHistory = () => {
         if (digit !== null) {
           e.preventDefault();
           const messageNum = digit === 0 ? 10 : digit;
-          if (pressCount >= 2) {
-            // Double-press copies the message
-            readMessage(messageNum, false);
-            const buffer = getCurrentBuffer();
-            if (buffer) {
-              const realIndex = buffer.messages.length - messageNum;
-              const message = buffer.messages[realIndex];
-              if (message) {
-                navigator.clipboard.writeText(message.message).then(() => {
-                  announce("Copied", "assertive", 2000);
-                });
-              }
-            }
-          } else {
-            readMessage(messageNum, false);
-          }
+          // A second press copies the message the first one read, whatever has come since.
+          if (!readBefore) lastKeyPress.current.message = readMessage(messageNum);
+          else if ([...buffers.values()].some(buffer => buffer.messages.some(message => same(message, readBefore)))) {
+            void copyReviewed(readBefore.message, "assertive");
+          } else announce(GONE, "assertive", 2000);
           return;
         }
       }
@@ -759,6 +839,9 @@ export const useChannelHistory = () => {
   }, [buffers, bufferOrder, currentBufferIndex, timestampsEnabled]);
 
   return {
+    goToMessage,
+    goToFirstUnread,
+    toggleMessageBookmark,
     buffers,
     currentBufferIndex,
     bufferOrder,

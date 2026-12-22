@@ -54,6 +54,10 @@ a.exit {
   transition: all 0.2s ease;
 }
 
+.new-lines-notification.unread {
+  bottom: 2.75rem;
+}
+
 .new-lines-notification:hover {
   filter: brightness(1.2);
   box-shadow: 0 0 20px rgba(var(--color-primary-rgb), 0.5);

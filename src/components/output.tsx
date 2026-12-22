@@ -17,6 +17,8 @@ import { renderServerHtml } from './serverHtml';
 import { copyBlockquoteContent } from './BlockquoteCopyButton';
 import { autoLogService } from '../logging/AutoLogService';
 import { ownerKey, personalStorageKey, usePersonalDataStore } from '../stores/personalDataStore';
+import { type Missed, missedWords, routineReadingPaused, useReviewStore } from '../stores/reviewStore';
+import { copyReviewed, GONE } from '../review';
 import { canUseGameConnection } from '../browserPolicy';
 import type { AutoLogLineType, AutoLogSourceType } from '../logging/AutoLogTypes';
 import {
@@ -120,6 +122,12 @@ function plainText(line: SavedOutputLine): string {
   }
 }
 
+/** A line as the player hears it, without building its elements. */
+function plainLineText(line: SavedOutputLine): string {
+  const text = plainText(line).replace(/@\[exit:[a-zA-Z]+\]([a-zA-Z]+)@\[\/\]/g, '$1');
+  return line.sourceType === 'error' ? `Error: ${text}` : text;
+}
+
 interface OutputLineContentProps {
   line: SavedOutputLine;
   onExitClick: (exit: string) => void;
@@ -163,6 +171,8 @@ interface State {
   focusedLineId: number | null; // Stable entry ID for keyboard review
   historyRevealed: boolean; // Expose beyond-cap history to the accessibility tree
   actionFeedback: string;
+  readingPaused: boolean;
+  unread?: Missed; // Lines that came unread, whatever has been scrolled since
 }
 
 // Add a small threshold for scroll calculations to handle browser differences
@@ -191,6 +201,7 @@ class Output extends React.Component<Props, State> {
   private unsubscribeConnection: (() => void) | undefined;
   private unsubscribeOutputStore: (() => void) | undefined;
   private unsubscribeOwner: (() => void) | undefined;
+  private unsubscribeReview: (() => void) | undefined;
   private storageKey = personalStorageKey('output');
   private ownerIdentity = usePersonalDataStore.getState().owner;
   private previousConnected = useConnectionStore.getState().connected;
@@ -234,6 +245,8 @@ class Output extends React.Component<Props, State> {
       focusedLineId: null,
       historyRevealed: false,
       actionFeedback: '',
+      readingPaused: useReviewStore.getState().paused,
+      unread: useReviewStore.getState().lines,
     };
   }
 
@@ -322,6 +335,11 @@ class Output extends React.Component<Props, State> {
   private removeProvisionalLines() {
     const kept = this.allLines.filter((line) => !line.metadata?.provisional);
     if (kept.length === this.allLines.length) return;
+    const { lines } = useReviewStore.getState();
+    if (lines) {
+      const count = lines.count - this.allLines.filter(line => line.metadata?.provisional && line.id >= lines.first).length;
+      useReviewStore.setState({ lines: count > 0 ? { ...lines, count } : undefined });
+    }
     this.allLines = kept;
     // The removed lines can sit anywhere in the frozen container; empty it
     // and let freezeOverflow rebuild it from allLines.
@@ -617,6 +635,9 @@ componentDidUpdate(
       this.setState({ liveOutput: this.allLines.slice(-Output.LIVE_WINDOW_SIZE),
         focusedLineId: null, newLinesCount: 0, historyRevealed: false, actionFeedback: '' });
     });
+    this.unsubscribeReview = useReviewStore.subscribe(({ paused, lines }) => {
+      if (paused !== this.state.readingPaused || lines !== this.state.unread) this.setState({ readingPaused: paused, unread: lines });
+    });
     this.unsubscribePrefs = usePreferences.subscribe(
       (state) => state.general.localEcho,
       this.handlePreferencesChange,
@@ -635,6 +656,7 @@ componentDidUpdate(
 
   componentWillUnmount() {
     this.unsubscribeOwner?.();
+    this.unsubscribeReview?.();
     if (this.unsubscribePrefs) {
       this.unsubscribePrefs();
     }
@@ -686,6 +708,10 @@ componentDidUpdate(
       metadata: metadata
     }];
 
+    if (type === OutputType.ServerMessage) {
+      useReviewStore.getState().arrived('lines', newOutputLines[0].id, useReviewStore.getState().paused || this.reviewingEarlier());
+    }
+
     // Append to full history
     this.allLines.push(...newOutputLines);
     this.totalLinesAdded += newOutputLines.length;
@@ -718,6 +744,13 @@ componentDidUpdate(
     });
   }
 
+  /** Whether the player is in the output, on a line before the newest. */
+  private reviewingEarlier(): boolean {
+    const { focusedLineId } = this.state;
+    return focusedLineId !== null && document.activeElement === this.outputRef.current &&
+      focusedLineId !== this.visibleLines().at(-1)?.id;
+  }
+
 scrollToBottom = () => { const output = this.outputRef.current; if (output) {
 // Use requestAnimationFrame to ensure DOM updates are complete
  requestAnimationFrame(() => { output.scrollTop = output.scrollHeight; }); } };
@@ -735,7 +768,7 @@ scrollToBottom = () => { const output = this.outputRef.current; if (output) {
   };
 
   handleHtml = (html: string) => {
-    this.addToOutput(OutputType.ServerMessage, true, 'html', html);
+    this.addToOutput(OutputType.ServerMessage, !routineReadingPaused(), 'html', html);
   }
 
   handleExitClick = (exit: string) => {
@@ -841,7 +874,8 @@ scrollToBottom = () => { const output = this.outputRef.current; if (output) {
     this.prevTotalLinesAdded = 0;
     const frozenDiv = this.frozenRef.current;
     if (frozenDiv) frozenDiv.innerHTML = '';
-    this.setState({ liveOutput: [] });
+    this.setState({ liveOutput: [], focusedLineId: null, newLinesCount: 0 });
+    useReviewStore.setState({ lines: undefined });
     if (storageKey) removeStoredValue(storageKey);
   }
 
@@ -924,6 +958,14 @@ scrollToBottom = () => { const output = this.outputRef.current; if (output) {
 
     if (visibleOutput.length === 0) return;
 
+    const { focusedLineId } = this.state;
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && focusedLineId !== null && focusedLineId < this.allLines[0].id) {
+      // The line they were on has been dropped: say so, and start from the oldest.
+      e.preventDefault();
+      this.goToLine(focusedLineId);
+      return;
+    }
+
     switch (e.key) {
       case 'ArrowDown': {
         e.preventDefault();
@@ -971,59 +1013,90 @@ scrollToBottom = () => { const output = this.outputRef.current; if (output) {
   /**
    * Announce output line to screen readers
    */
-  announceOutputLine = (line: OutputLine) => {
+  announceOutputLine = (line: OutputLine, before = '') => {
     if (!line) return;
-
-    // Extract text content from the JSX element
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = this.renderLineMarkup(line);
-    const textContent = this.sanitizeHtml(tempDiv.innerHTML);
-
-    // Announce to screen reader
-    announce(textContent, 'polite');
+    useReviewStore.setState({ reviewed: { kind: 'line', id: line.id } });
+    announce(before + this.lineText(line), 'polite');
   };
 
-  reviewRecentOutputLine = (lineNumber: number) => {
-    const visibleOutput = this.allLines.filter(
-      line => this.state.localEchoActive || line.type !== OutputType.Command
-    );
+  private visibleLines(): OutputLine[] {
+    return this.allLines.filter(line => this.state.localEchoActive || line.type !== OutputType.Command);
+  }
 
-    if (visibleOutput.length === 0) {
+  private lineText(line: OutputLine): string {
+    return this.sanitizeHtml(this.renderLineMarkup(line));
+  }
+
+  /** Reads the nth line from the newest, and returns it. */
+  reviewRecentOutputLine = (lineNumber: number): OutputLine | undefined => {
+    const visibleOutput = this.visibleLines();
+    const line = visibleOutput[visibleOutput.length - lineNumber];
+    if (line) this.announceOutputLine(line);
+    else announce(visibleOutput.length === 0 ? "No output" : "No line", "polite");
+    return line;
+  };
+
+  copyOutputLine = async (line: OutputLine): Promise<void> => {
+    if (!this.allLines.includes(line)) {
+      announce(GONE, "polite");
+      return;
+    }
+    await copyReviewed(this.lineText(line), "polite");
+  };
+
+  /** Everything kept, oldest first, for a search. */
+  history(): { id: number; text: string; bookmarked: boolean }[] {
+    return this.visibleLines().map(line => ({
+      id: line.id, text: plainLineText(line), bookmarked: !!line.metadata?.bookmarked,
+    })).filter(({ text }) => text.trim());
+  }
+
+  /** Whether the line is bookmarked now; undefined when it is no longer kept. */
+  toggleBookmark(id: number): boolean | undefined {
+    const line = this.allLines.find(kept => kept.id === id);
+    if (!line) return undefined;
+    const bookmarked = !line.metadata?.bookmarked;
+    line.metadata = { ...line.metadata, bookmarked };
+    this.scheduleSave();
+    return bookmarked;
+  }
+
+  /** Puts the player on a line and reads it. */
+  goToLine(id: number, before = "") {
+    const kept = this.visibleLines();
+    const line = kept.find(candidate => candidate.id === id);
+    const target = line ?? kept[0];
+    if (!target) {
       announce("No output", "polite");
       return;
     }
+    this.outputRef.current?.focus();
+    this.setState({ focusedLineId: target.id }, () => {
+      this.announceOutputLine(target, line ? before : `${GONE} Oldest kept: `);
+      this.scrollFocusedLineIntoView();
+    });
+  }
 
-    const line = visibleOutput[visibleOutput.length - lineNumber];
-    if (!line) {
-      announce("No line", "polite");
+  goToFirstUnread = () => {
+    const { lines } = useReviewStore.getState();
+    if (!lines) return;
+    const unread = this.visibleLines().filter(line => line.type === OutputType.ServerMessage && line.id >= lines.first);
+    const first = unread[0];
+    if (!first) {
+      announce("The unread lines are no longer kept.", "polite");
       return;
     }
-
-    this.announceOutputLine(line);
+    const lost = this.allLines[0].id > lines.first ? Math.max(0, lines.count - unread.length) : 0;
+    this.goToLine(first.id, lost ? `${lost} earlier unread line${lost === 1 ? " is" : "s are"} no longer kept. Oldest kept: ` : "");
   };
 
-  copyRecentOutputLine = (lineNumber: number) => {
-    const visibleOutput = this.allLines.filter(
-      line => this.state.localEchoActive || line.type !== OutputType.Command
-    );
-    const line = visibleOutput[visibleOutput.length - lineNumber];
-
-    if (!line) {
-      announce(visibleOutput.length === 0 ? "No output" : "No line", "polite");
-      return;
-    }
-
-    const tempDiv = document.createElement("div");
-    tempDiv.innerHTML = this.renderLineMarkup(line);
-    const textContent = this.sanitizeHtml(tempDiv.innerHTML);
-
-    return navigator.clipboard.writeText(textContent).then(
-      () => announce("Copied", "polite"),
-      (error: unknown) => {
-        console.error("Failed to copy output line:", error);
-        announce("Could not copy", "polite");
-      },
-    );
+  /** Ends the pause and the review, and goes back to playing. */
+  returnToLive = () => {
+    const came = missedWords();
+    useReviewStore.setState({ paused: false, lines: undefined, messages: undefined });
+    this.handleScrollToBottom();
+    this.props.focusInput?.();
+    announce(`Live. ${came}.`, "assertive");
   };
 
   /**
@@ -1109,7 +1182,17 @@ scrollToBottom = () => { const output = this.outputRef.current; if (output) {
             <OutputLineContent line={line} onExitClick={this.handleExitClick} />
           </div>
         ))}
-        {this.state.newLinesCount > 0 && (
+        {this.state.unread && (
+          <button type="button" className="new-lines-notification unread" onClick={this.goToFirstUnread} aria-live="off">
+            First unread, {this.state.unread.count} new
+          </button>
+        )}
+        {(this.state.unread || this.state.readingPaused) && (
+          <button type="button" className="new-lines-notification" onClick={this.returnToLive} aria-live="off">
+            Return to live
+          </button>
+        )}
+        {!this.state.unread && !this.state.readingPaused && this.state.newLinesCount > 0 && (
           <button
             type="button"
             className="new-lines-notification"

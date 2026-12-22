@@ -3,11 +3,12 @@ import type MudClient from '../client';
 import { type Chord, formatChord } from '../keystrokeChords';
 import {
   HEAD_RECENTER_CHORD, INTERACT_CHORD, INTERACT_MODE_CHORD, interactKeys, KEYS_HELP_CHORD, pointKeys,
-  KEYS_MODE_CHORD, navigationKeyMaps, STATUS_KEYS,
+  KEYS_MODE_CHORD, navigationKeyMaps, PAUSE_READING_CHORD, SEARCH_HISTORY_CHORD, STATUS_KEYS,
 } from '../reservedShortcuts';
 import { activeBindings, bindingLabel, findPadBinding, useKeystrokesStore } from '../stores/keystrokesStore';
 import { PAD_NAMES } from '../gamepad/GamepadInput';
 import { usePreferences } from '../stores/preferencesStore';
+import { useReviewStore } from '../stores/reviewStore';
 
 export interface ClientAction {
   name: string;
@@ -22,6 +23,7 @@ export interface ActionTargets {
   sidebar: (id: string) => void;
   preferences: (target: HTMLElement) => void;
   replay?: () => void;
+  review?: { search: () => void; bookmark: () => void; unreadMessage: () => void };
 }
 
 export const ChannelBuffers = createContext<{ bufferOrder: string[]; currentBufferIndex: number }>({
@@ -85,6 +87,7 @@ export function useClientActions(targets?: ActionTargets): ClientAction[] {
   const overrides = usePreferences(state => state.keystrokes);
   const { layers, keysMode, interacting, keysHelp } = useKeystrokesStore();
   const active = [...activeBindings(layers, overrides, keysMode, interacting)];
+  const { paused, reviewed, messages } = useReviewStore();
   const actions: ClientAction[] = [];
   const input = document.getElementById('command-input');
   const output = document.querySelector<HTMLElement>('.output[role="region"]');
@@ -181,6 +184,18 @@ export function useClientActions(targets?: ActionTargets): ClientAction[] {
     for (const [key, line] of [['Home', 'first'], ['End', 'last'], ['ArrowUp', 'previous'], ['ArrowDown', 'next']]) {
       if (!interact || key === 'End') keyboard(`Read ${line} output line`, 'Review a line with focus in game output.', key, {}, output);
     }
+  }
+  mode(paused ? 'Resume automatic reading' : 'Pause automatic reading',
+    'Stop or start the reading of game text as it comes. Answers to your commands are still read.', PAUSE_READING_CHORD, 'KeyM');
+  actions.push({ name: 'Search history', description: 'Find a line of game output or a channel message.',
+    shortcut: formatChord(SEARCH_HISTORY_CHORD), run: () => targets?.review?.search() });
+  if (reviewed) {
+    actions.push({ name: 'Bookmark reviewed line', description: 'Add or remove a bookmark on the line or message you last reviewed.',
+      run: () => targets?.review?.bookmark() });
+  }
+  if (messages) {
+    actions.push({ name: 'First unread message', description: 'Go to the first channel message that came while reading was paused.',
+      run: () => targets?.review?.unreadMessage() });
   }
   if (targets?.replay) {
     actions.push({ name: 'Replay', description: 'Go back over the last minutes: text, sounds and who was where.', run: targets.replay });

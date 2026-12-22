@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { eventKey, matchesEvent } from "./keystrokeChords";
-import { PALETTE_CHORD } from "./reservedShortcuts";
+import { PALETTE_CHORD, PAUSE_READING_CHORD, SEARCH_HISTORY_CHORD } from "./reservedShortcuts";
+import { GONE, toggleReading } from "./review";
+import { announce } from "@react-aria/live-announcer";
+import { useReviewStore } from "./stores/reviewStore";
 import CommandPalette from "./components/CommandPalette";
 import ReplayDialog from "./components/ReplayDialog";
 import { ChannelBuffers } from "./components/clientActions";
@@ -14,7 +17,8 @@ import AutoLogDialog, {
 import { useFileTransferNotifications } from "./components/FileTransfer/useFileTransferNotifications";
 import HostPanel from "./components/HostPanel";
 import CommandInput from "./components/input";
-import OutputWindow from "./components/output";
+import HistoryDialog from "./components/HistoryDialog";
+import OutputWindow, { type OutputLine } from "./components/output";
 import PreferencesDialog, {
   type PreferencesDialogRef,
 } from "./components/PreferencesDialog";
@@ -154,7 +158,12 @@ function App() {
     roomId: null,
     guestCount: 0,
   });
-  const { clearAllBuffers, linkPickerLinks, closeLinkPicker, bufferOrder, currentBufferIndex } = useChannelHistory();
+  const channels = useChannelHistory();
+  const { clearAllBuffers, linkPickerLinks, closeLinkPicker, bufferOrder, currentBufferIndex } = channels;
+  const [searchingHistory, setSearchingHistory] = useState(false);
+  const owner = usePersonalDataStore((state) => state.owner);
+  // The matches on show belong to the player who opened the search.
+  useEffect(() => () => setSearchingHistory(false), [owner]);
   useStatusKeys();
   const outRef = React.useRef<OutputWindow | null>(null);
   const inRef = React.useRef<HTMLTextAreaElement | null>(null);
@@ -163,6 +172,7 @@ function App() {
   useEffect(() => {
     if (!browserPaused) return;
     setSearching(false);
+    setSearchingHistory(false);
     prefsDialogRef.current?.close();
     autoLogDialogRef.current?.close();
     const frame = requestAnimationFrame(() => {
@@ -175,6 +185,7 @@ function App() {
   const lastOutputReviewShortcut = useRef<{
     lineNumber: number;
     time: number;
+    line?: OutputLine;
   } | null>(null);
 
   const clientInitialized = useRef(false);
@@ -224,10 +235,17 @@ function App() {
 
       if (browserPaused) return;
 
-      if (!event.isComposing && matchesEvent(PALETTE_CHORD, event) &&
+      if (!event.isComposing && matchesEvent(PAUSE_READING_CHORD, event)) {
+        event.preventDefault();
+        if (!event.repeat) toggleReading(client);
+        return;
+      }
+
+      const palette = matchesEvent(PALETTE_CHORD, event);
+      if (!event.isComposing && (palette || matchesEvent(SEARCH_HISTORY_CHORD, event)) &&
           !document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) {
         event.preventDefault();
-        if (!event.repeat) setSearching(true);
+        if (!event.repeat) (palette ? setSearching : setSearchingHistory)(true);
         return;
       }
 
@@ -235,17 +253,12 @@ function App() {
       if (outputReviewLineNumber !== null) {
         event.preventDefault();
         const now = Date.now();
-        const isDoublePress =
-          lastOutputReviewShortcut.current?.lineNumber === outputReviewLineNumber &&
-          now - lastOutputReviewShortcut.current.time < DOUBLE_PRESS_WINDOW_MS;
-        lastOutputReviewShortcut.current = {
-          lineNumber: outputReviewLineNumber,
-          time: now,
-        };
-        outRef.current?.reviewRecentOutputLine(outputReviewLineNumber);
-        if (isDoublePress) {
-          void outRef.current?.copyRecentOutputLine(outputReviewLineNumber);
-        }
+        const last = lastOutputReviewShortcut.current;
+        const isDoublePress = last?.lineNumber === outputReviewLineNumber && now - last.time < DOUBLE_PRESS_WINDOW_MS;
+        // The second press copies the line the first one read, whatever has come since.
+        const line = isDoublePress && last.line ? last.line : outRef.current?.reviewRecentOutputLine(outputReviewLineNumber);
+        lastOutputReviewShortcut.current = { lineNumber: outputReviewLineNumber, time: now, line };
+        if (isDoublePress && line) void outRef.current?.copyOutputLine(line);
         return;
       }
 
@@ -261,6 +274,13 @@ function App() {
     },
     [client, browserPaused],
   );
+
+  const bookmarkReviewed = () => {
+    const { reviewed } = useReviewStore.getState();
+    if (!reviewed) return;
+    const marked = reviewed.kind === "line" ? outRef.current?.toggleBookmark(reviewed.id) : channels.toggleMessageBookmark(reviewed);
+    announce(marked === undefined ? GONE : marked ? "Bookmarked" : "Bookmark removed", "assertive");
+  };
 
   // Links, shares and opened files that launched or reached this window.
   useEffect(() => {
@@ -643,6 +663,11 @@ function App() {
             {searching && !browserPaused && <CommandPalette client={client} close={() => setSearching(false)}
               preferences={target => prefsDialogRef.current?.open(target)}
               replay={() => setReplaying(true)}
+              review={{
+                search: () => setSearchingHistory(true),
+                bookmark: bookmarkReviewed,
+                unreadMessage: channels.goToFirstUnread,
+              }}
               sidebar={id => {
                 const index = sidebarRef.current?.indexOfTab(id) ?? -1;
                 if (index < 0) return;
@@ -651,6 +676,8 @@ function App() {
                 setSidebarFocusRequest({ index });
               }} />}
           </ChannelBuffers.Provider>
+          {searchingHistory && !browserPaused && <HistoryDialog output={outRef.current} channels={channels}
+            close={() => setSearchingHistory(false)} />}
           {replaying && !browserPaused && <ReplayDialog client={client} close={closeReplay} />}
           <AutoLogDialog ref={autoLogDialogRef} />
         </div>

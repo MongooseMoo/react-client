@@ -7,7 +7,7 @@ const {
   mockEnsurePushSubscription,
   mockHapticsRuntimes,
   mockPreferences,
-  mockCopyRecentOutputLine,
+  mockCopyOutputLine,
   mockReviewRecentOutputLine,
   mockSwitchToTab,
   mockIndexOfTab,
@@ -48,8 +48,8 @@ const {
       // useStatusKeys reads the buffer scheme on every keydown.
       keyboard: { navigationKeyScheme: 'jkli' },
     },
-    mockCopyRecentOutputLine: vi.fn(),
-    mockReviewRecentOutputLine: vi.fn(),
+    mockCopyOutputLine: vi.fn(),
+    mockReviewRecentOutputLine: vi.fn((n: number) => ({ id: n })),
     mockSwitchToTab: vi.fn(),
     // Room, Map, Inventory, as the sidebar orders them when all three show.
     mockIndexOfTab: vi.fn((id: string) => ['room-tab', 'map-tab', 'inventory-tab'].indexOf(id)),
@@ -108,7 +108,7 @@ vi.mock('./components/output', async () => {
   return {
     default: ReactModule.forwardRef((props: { onShowHoldingList?: (list: 'things' | 'people' | 'inventory') => void }, ref) => {
       ReactModule.useImperativeHandle(ref, () => ({
-        copyRecentOutputLine: mockCopyRecentOutputLine,
+        copyOutputLine: mockCopyOutputLine,
         reviewRecentOutputLine: mockReviewRecentOutputLine,
       }));
       // Stands in for a bound name in the transcript whose thing was found in that list.
@@ -275,10 +275,12 @@ describe('App haptics backend lifecycle', () => {
     expect(mockReviewRecentOutputLine).toHaveBeenCalledWith(10);
 
     fireEvent.keyDown(document, { ctrlKey: true, key: '1' });
-    expect(mockCopyRecentOutputLine).not.toHaveBeenCalled();
+    expect(mockCopyOutputLine).not.toHaveBeenCalled();
 
     fireEvent.keyDown(document, { ctrlKey: true, key: '1' });
-    expect(mockCopyRecentOutputLine).toHaveBeenCalledWith(1);
+    expect(mockCopyOutputLine).toHaveBeenCalledWith({ id: 1 });
+    // The second press does not look the line up again.
+    expect(mockReviewRecentOutputLine).toHaveBeenCalledTimes(3);
 
     fireEvent.keyDown(document, { ctrlKey: true, key: '1', shiftKey: true });
     expect(mockSwitchToTab).toHaveBeenCalledWith(0);
@@ -298,7 +300,7 @@ describe('App haptics backend lifecycle', () => {
     vi.advanceTimersByTime(501);
     fireEvent.keyDown(document, { ctrlKey: true, key: '1' });
 
-    expect(mockCopyRecentOutputLine).not.toHaveBeenCalled();
+    expect(mockCopyOutputLine).not.toHaveBeenCalled();
   });
 
   it('focuses Command when the client becomes ready and reveals hidden/collapsed shortcut destinations', async () => {

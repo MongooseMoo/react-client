@@ -87,10 +87,10 @@ describe("Output keyboard handling", () => {
     ];
     Object.defineProperty(output, "allLines", { value: lines });
 
-    await output.copyRecentOutputLine(1);
+    await output.copyOutputLine(lines[0]);
 
     expect(mockClipboardWriteText).toHaveBeenCalledWith("copy this text");
-    expect(mockAnnounce).toHaveBeenCalledWith("Copied", "polite");
+    expect(mockAnnounce).toHaveBeenCalledWith("Copied", "polite", 2000);
   });
 
   it("only suppresses plain Alt navigation keys", () => {
@@ -761,8 +761,8 @@ describe("Output line markup rendering", () => {
     store.addMessage("It pages, \"Checked Midgaard #4905 first. Go?\"");
     await flush();
     for (let lineNumber = 1; lineNumber <= 8; lineNumber += 1) {
-      output?.reviewRecentOutputLine(lineNumber);
-      await output?.copyRecentOutputLine(lineNumber);
+      const line = output?.reviewRecentOutputLine(lineNumber);
+      if (line) await output?.copyOutputLine(line);
     }
 
     // Push the reviewed lines out of the live window so they unmount.
