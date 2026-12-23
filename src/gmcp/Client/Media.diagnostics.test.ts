@@ -225,6 +225,7 @@ describe('Client.Media audio diagnostics', () => {
     base.buffer = { duration: 2, sampleRate: 48000 };
     mockCreateSound.mockResolvedValue(base);
     const region = createMockSound('https://cdn.example/sounds/tone.ogg');
+    region.buffer = base.buffer; // A sprite shares its source's decoded buffer.
     mockCreateSprite.mockResolvedValue({ get: () => region });
 
     await handler.handlePlay({ ...tonePlay, type: 'sound', start: 500, finish: 3000 });
@@ -239,6 +240,7 @@ describe('Client.Media audio diagnostics', () => {
     base.buffer = { duration: 2, sampleRate: 48000 };
     mockCreateSound.mockResolvedValue(base);
     const region = createMockSound('https://cdn.example/sounds/tone.ogg');
+    region.buffer = base.buffer; // A sprite shares its source's decoded buffer.
     mockCreateSprite.mockResolvedValue({ get: () => region });
 
     await handler.handlePlay({ ...tonePlay, type: 'sound', start: 500, finish: 2000.02 });

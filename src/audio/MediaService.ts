@@ -272,11 +272,8 @@ export interface ExtendedSound extends Sound, NamedRouteState {
   effectGeneration?: number;
   /** The requested play window; a buffer sound realizes it as a Cacophony region. */
   segment?: MediaSegment;
-  /** Last MCMP loop count; drives timer-based segment repeats for region-less sounds. */
+  /** Last MCMP loop count (-1 loops forever). */
   segmentLoops?: number;
-  /** Pending finish/repeat timer for a region-less segment. */
-  segmentTimer?: ReturnType<typeof setTimeout>;
-  segmentTimerState?: { callback: () => void; remaining: number; startedAt: number };
   /** The Play that started this sound, so an Update can move its segment. */
   playPayload?: ClientMediaPlayPayload;
   /** Wire volume as a 0..1 multiplier (percent / 100); floats arrive on door-projected copies. */
@@ -1047,14 +1044,8 @@ export class MediaService {
         // Swap now: read the old voice's playhead, drop it, start the new one there.
         resumeAtMs = this.resumeCursor(retiring, data.start);
         this.releaseSound(retiring);
-        if (resumeAtMs !== undefined && sound.segment) {
-          // The first pass now runs from here, for a timer-driven segment.
-          const start = Math.max(resumeAtMs, sound.segment.loopStart);
-          sound.segment = { ...sound.segment, start };
-        }
       }
       const playback = this.startVoice(sound, soundKey, data, resumeAtMs);
-      this.scheduleSegmentTimer(sound, soundKey);
 
       if (playback && data.upmix === 'ambisonic') {
         const inputChannels = this.resolveAmbisonicInputChannels(sound, data);
@@ -1159,6 +1150,10 @@ export class MediaService {
     this.releaseSoundWhenPlaybackEnds(sound, soundKey);
     if (!playback) {
       return undefined;
+    }
+    if (!sound.region && !sound.buffer && sound.segment?.finish !== undefined) {
+      // A stream has no buffer to cut a region from: Cacophony ends and repeats it by its playhead.
+      playback.setMediaRegion(sound.segment.loopStart / 1000, sound.segment.finish / 1000);
     }
     if (sound.bandGains && !sameBandGains(sound.bandGains, UNITY_BAND_GAINS)) {
       // A fresh Playback is unfiltered. Set its gains while it is still stopped, so
@@ -1440,7 +1435,6 @@ export class MediaService {
     return this.transitionPlayback(async () => {
       if (this.playbackPaused) return;
       this.playbackPaused = true;
-      for (const sound of this.allSounds) this.parkSegmentTimer(sound);
       try {
         for (const sound of this.allSounds) {
           if (sound.isPlaying) {
@@ -1499,7 +1493,6 @@ export class MediaService {
       }
     } catch (error) {
       for (const sound of this.allSounds) {
-        this.parkSegmentTimer(sound);
         if (sound.isPlaying) {
           this.pausedSounds.add(sound);
           try {
@@ -1522,10 +1515,6 @@ export class MediaService {
     this.pausedSounds.clear();
     this.pendingStarts.clear();
     this.playbackPaused = false;
-    for (const sound of this.allSounds) {
-      const timer = sound.segmentTimerState;
-      if (timer && sound.segmentTimer === undefined) this.armSegmentTimer(sound, timer.callback, timer.remaining);
-    }
     if (this.currentMusic) this.mediaSession.setPlaybackState(this.currentMusic.isPlaying ? 'playing' : 'paused');
     this.updateMusicPosition();
     this.notifyPlayback();
@@ -1823,7 +1812,6 @@ export class MediaService {
       this.traceSound('released', sound, key ?? sound.key, reason);
     }
     this.motion.cancel(sound);
-    this.clearSegmentTimer(sound);
     if (sound === this.currentMusic) {
       this.currentMusic = undefined;
       this.mediaSession.clear();
@@ -2147,13 +2135,10 @@ export class MediaService {
   /** Set the MCMP loop count (plays remaining; -1 loops forever) on the sound. */
   private applyLoops(sound: ExtendedSound, loops: number): void {
     sound.segmentLoops = loops;
-    // A region-less segment with a finish repeats by timer; looping the
-    // element itself would replay the whole file.
-    if (!this.repeatsByTimer(sound)) {
-      // 'infinite' (not Infinity) is what makes Cacophony loop the source
-      // natively and gaplessly; a number restarts it from onended each pass.
-      sound.loop(loops === -1 ? 'infinite' : loops - 1);
-    }
+    // 'infinite' (not Infinity) is what makes Cacophony loop a decoded source
+    // natively and gaplessly; a number restarts it from onended each pass. A
+    // streamed segment repeats its own window (startVoice).
+    sound.loop(loops === -1 ? 'infinite' : loops - 1);
   }
 
   /**
@@ -2274,65 +2259,6 @@ export class MediaService {
   /** Seek to an absolute file position, translated into the sound's region if it has one. */
   private seekToPosition(sound: ExtendedSound, positionMs: number): void {
     sound.seek(this.soundOffsetSeconds(sound, positionMs));
-  }
-
-  private repeatsByTimer(sound: ExtendedSound): boolean {
-    return !sound.region && sound.segment?.finish !== undefined;
-  }
-
-  /**
-   * A region-less sound (streamed music, or an undecodable buffer) cannot loop
-   * a window natively, so a timer seeks back to `loopStart` at each `finish`
-   * and releases the sound after the last pass: (finish - start) +
-   * (N - 1) × (finish - loopStart), or never for `loops: -1`.
-   */
-  private scheduleSegmentTimer(sound: ExtendedSound, key: string): void {
-    this.clearSegmentTimer(sound);
-    const segment = sound.segment;
-    if (!this.repeatsByTimer(sound) || segment?.finish === undefined) {
-      return;
-    }
-    const firstLength = segment.finish - segment.start;
-    const length = segment.finish - segment.loopStart;
-    let passes = 0;
-    const onSegmentEnd = () => {
-      sound.segmentTimer = undefined;
-      sound.segmentTimerState = undefined;
-      if (this.sounds[key] !== sound) {
-        return;
-      }
-      passes += 1;
-      const loops = sound.segmentLoops ?? 1;
-      if (loops !== -1 && passes >= Math.max(1, loops)) {
-        this.releaseSound(sound, key);
-        return;
-      }
-      this.seekToPosition(sound, segment.loopStart);
-      this.armSegmentTimer(sound, onSegmentEnd, length);
-    };
-    this.armSegmentTimer(sound, onSegmentEnd, firstLength);
-  }
-
-  private armSegmentTimer(sound: ExtendedSound, callback: () => void, remaining: number): void {
-    sound.segmentTimerState = { callback, remaining, startedAt: Date.now() };
-    if (!this.playbackPaused) sound.segmentTimer = setTimeout(callback, remaining);
-  }
-
-  private parkSegmentTimer(sound: ExtendedSound): void {
-    const timer = sound.segmentTimerState;
-    if (timer && sound.segmentTimer !== undefined) {
-      timer.remaining = Math.max(0, timer.remaining - (Date.now() - timer.startedAt));
-      clearTimeout(sound.segmentTimer);
-      sound.segmentTimer = undefined;
-    }
-  }
-
-  private clearSegmentTimer(sound: ExtendedSound): void {
-    sound.segmentTimerState = undefined;
-    if (sound.segmentTimer !== undefined) {
-      clearTimeout(sound.segmentTimer);
-      sound.segmentTimer = undefined;
-    }
   }
 
   /**

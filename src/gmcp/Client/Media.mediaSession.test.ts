@@ -243,24 +243,6 @@ describe('GMCPClientMedia ↔ Media Session', () => {
     expect(sound.cleanup).toHaveBeenCalledOnce();
   });
 
-  it('parks segment finish timers while paused and preserves remaining loop passes', async () => {
-    vi.useFakeTimers();
-    try {
-      const sound = createMockMusicSound('proxy/theme.ogg');
-      mockCreateSound.mockResolvedValue(sound);
-      await playMusic(handler, { start: 1000, finish: 3000, loopStart: 1000, loops: 2 });
-      await vi.advanceTimersByTimeAsync(2500); // First pass finished; second has 1500 ms left.
-      await mockClient.media.pauseAllSounds();
-      await vi.advanceTimersByTimeAsync(10000);
-      expect(sound.cleanup).not.toHaveBeenCalled();
-      await mockClient.media.resumeAllSounds();
-      await vi.advanceTimersByTimeAsync(1499);
-      expect(sound.cleanup).not.toHaveBeenCalled();
-      await vi.advanceTimersByTimeAsync(1);
-      expect(sound.cleanup).toHaveBeenCalledOnce();
-    } finally { vi.useRealTimers(); }
-  });
-
   it('keeps paused sounds available when resuming the audio context fails', async () => {
     const sound = createMockMusicSound('proxy/theme.ogg');
     mockCreateSound.mockResolvedValue(sound);
