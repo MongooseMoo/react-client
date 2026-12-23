@@ -4,7 +4,7 @@
 A `Client.Media.Play` with `fadeout` fades streamed music out before it ends. Q heard a hard stop instead (2026-12-22).
 
 ## State
-Waits for a Cacophony release with `Playback.setMediaRegion` (ctoth/cacophony#314). Until `package.json` and the lockfile name that release, CI fails here: the installed 0.45.0 has no such method.
+Uses Cacophony 0.45.1, the release with `Playback.setMediaRegion` (ctoth/cacophony#314). The full suite and `tsc` pass against it. Ready to merge.
 
 ## Decisions and why
 - Q (2026-12-22): fix it in Cacophony, not with timers here. The first version of this branch did the timing in `MediaService`.
@@ -16,4 +16,4 @@ Waits for a Cacophony release with `Playback.setMediaRegion` (ctoth/cacophony#31
 - The MOO had its own fault: `$sound:update()` without field names sends nothing, so audio-play fades never left the server. Fixed there the same day.
 
 ## Next step
-Q releases Cacophony. Then `npm i cacophony@<version>`, run CI, merge (this deploys), and listen to a clip with `fadeout` in the MOO.
+Merge (this deploys), then listen to a clip with `fadeout` in the MOO.
