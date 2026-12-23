@@ -56,6 +56,7 @@ import { useItemsStore } from "./stores/itemsStore";
 import { useRoomStore } from "./stores/roomStore";
 import { useMapStore } from "./stores/mapStore";
 import { walkArrived, walkBlocked } from "./map/walker";
+import { followGuide } from "./guideCall";
 
 /**
  * How long the player's room and inventory must hold still before the command
@@ -177,6 +178,8 @@ export function createConfiguredClient(): MudClient {
     walkArrived(client, data.num);
   });
   room.on("wrongDir", (direction) => walkBlocked(direction));
+  // On a guided route, the exit to take calls from its doorway.
+  client.registerCleanup(followGuide(client));
 
   char.on("name", (data) => {
     useMapStore.getState().setOwner(`${client.runtimeNamespace}|${data.uuid || data.name}`);
