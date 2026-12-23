@@ -226,7 +226,7 @@ export function useClientActions(targets?: ActionTargets): ClientAction[] {
   keyboard('Toggle timestamps', 'Change whether message times are spoken.', 't', shifted);
   if (bufferOrder[currentBufferIndex] !== 'all') {
     keyboard('Channel reading', 'Change how the current channel is read aloud.', 'r', shifted);
-    keyboard('Delete buffer', 'Remove the current channel buffer.', 'Delete', shifted);
+    keyboard('Delete buffer', 'Remove the current channel buffer.', 'Backspace', alt, game, 'Alt+Shift+Delete');
   }
   for (let i = 1; i <= 10; i++) {
     const key = String(i % 10);
