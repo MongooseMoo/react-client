@@ -824,8 +824,8 @@ export const useChannelHistory = () => {
         return;
       }
 
-      // Alt+Shift+Delete: Delete current buffer
-      if (e.altKey && e.shiftKey && e.key === "Delete") {
+      // Alt+Backspace or Alt+Shift+Delete: Delete current buffer
+      if ((isPlainAlt && e.key === "Backspace") || (e.altKey && e.shiftKey && e.key === "Delete")) {
         e.preventDefault();
         deleteCurrentBuffer();
         return;

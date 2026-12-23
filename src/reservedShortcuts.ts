@@ -211,6 +211,7 @@ const RESERVED_SHORTCUTS: readonly ReservedShortcut[] = [
   { keys: ["t"], modifiers: ["alt", "shift"], anyOtherModifiers: true, reason: "Toggles channel timestamps" },
   { keys: ["r"], modifiers: ["alt", "shift"], reason: "Changes how the channel is read aloud" },
   { keys: ["delete"], modifiers: ["alt", "shift"], anyOtherModifiers: true, reason: "Deletes the current buffer" },
+  { keys: ["backspace"], modifiers: ["alt"], reason: "Deletes the current buffer" },
   { keys: ACCESS_KEYS, modifiers: ["alt"], reason: "A toolbar or player access key" },
   { keys: ACCESS_KEYS, modifiers: ["alt", "shift"], reason: "A toolbar or player access key" },
   { keys: ACCESS_KEYS, modifiers: ["ctrl", "alt"], reason: "A toolbar or player access key" },

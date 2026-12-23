@@ -372,6 +372,36 @@ describe("useChannelHistory", () => {
     expect(modes).toEqual(["off", "unfocused", "all", "default"]);
   });
 
+  it("deletes the current buffer with Alt+Backspace and keeps the all buffer", async () => {
+    const { result } = renderHook(() => useChannelHistory());
+
+    act(() => {
+      addChannelText("gossip", "Reader", "one");
+    });
+    await waitFor(() => {
+      expect(result.current.bufferOrder).toEqual(["all", "gossip"]);
+    });
+
+    let event = dispatchKeyboardEvent({});
+    act(() => {
+      event = dispatchKeyboardEvent({ altKey: true, key: "Backspace", code: "Backspace" });
+    });
+    expect(event.defaultPrevented).toBe(true);
+    expect(result.current.bufferOrder).toEqual(["all", "gossip"]);
+
+    act(() => {
+      dispatchKeyboardEvent({ altKey: true, key: "ArrowRight" });
+    });
+    act(() => {
+      event = dispatchKeyboardEvent({ altKey: true, key: "Backspace", code: "Backspace" });
+    });
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(result.current.bufferOrder).toEqual(["all"]);
+    expect(result.current.buffers.has("gossip")).toBe(false);
+    expect(result.current.currentBufferIndex).toBe(0);
+  });
+
   it("changes no channel with Alt+Shift+R on the all buffer", () => {
     usePreferences.setState({ channels: {} });
     renderHook(() => useChannelHistory());
