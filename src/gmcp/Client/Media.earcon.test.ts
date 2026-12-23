@@ -44,4 +44,21 @@ describe("GMCPClientMedia.playEarcon", () => {
     expect(() => media.playEarcon({ type: "sound" })).toThrow(MediaPayloadError);
     media.shutdown();
   });
+
+  it("plays a guiding exit under a key of its own, and logs one it cannot read", async () => {
+    const client = createClient();
+    const media = new GMCPClientMedia(client as never);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await media.playGuideCall({ name: "ui/tick.m4a", type: "sound", position: [1, 2, 3], is3d: true });
+    await media.playGuideCall({ type: "sound" });
+
+    expect(client.media.play.mock.calls).toHaveLength(1);
+    expect((client.media.play.mock.calls as unknown[][])[0][0]).toMatchObject({
+      key: "guide", continue: false, position: mongooseToWebAudioVector([1, 2, 3]),
+    });
+    expect(logged).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
+    media.shutdown();
+  });
 });

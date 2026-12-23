@@ -27,7 +27,7 @@ export const useSurveyStore = create<{ running: boolean; last?: Survey }>(() => 
 let current: AbortController | undefined;
 
 /** The thing's own supplied place, or its place in the room's layout when its cue gives none. */
-function cuePlace({ earcon, outlines }: Root): LayoutVector | undefined {
+export function cuePlace({ earcon, outlines }: Root): LayoutVector | undefined {
   if (Array.isArray((earcon as { position?: unknown } | null)?.position)) return undefined;
   const from = standing();
   const place = from && placeFrom(from, outlines ?? []);

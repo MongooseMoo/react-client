@@ -200,6 +200,8 @@ const mediaStop = gmcpJsonMessage<'Stop', ClientMediaStopPayload>(
 
 /** The one key every earcon plays under (see GMCPClientMedia.playEarcon). */
 const EARCON_KEY = 'earcon';
+/** The key of the exit that calls to a guided player, so it and the other earcons leave each other alone. */
+const GUIDE_KEY = 'guide';
 
 /** Log an async Client.Media failure as one bounded line (never an unhandled rejection). */
 function logMediaFailure(
@@ -345,10 +347,23 @@ export class GMCPClientMedia extends GMCPClientMediaBase {
    * the next one replaces the last instead of piling up. `at`, in the server's axes, plays it
    * there instead of where the payload says.
    */
-  playEarcon(raw: unknown, at?: Position): Promise<void> {
+  playEarcon(raw: unknown, at?: Position, key = EARCON_KEY): Promise<void> {
     const placed = at && { position: at, is3d: true };
-    const data = { ...decodeMediaPlay(raw), ...placed, key: EARCON_KEY, continue: false };
+    const data = { ...decodeMediaPlay(raw), ...placed, key, continue: false };
     return this.handlePlay(data).catch((error) => logMediaFailure('Play', data, error));
+  }
+
+  /** Plays the earcon of the exit a guided player is to take (src/guideCall.ts). One that cannot be read is logged. */
+  async playGuideCall(raw: unknown, at?: Position): Promise<void> {
+    try {
+      await this.playEarcon(raw, at, GUIDE_KEY);
+    } catch (error) {
+      logMediaFailure('Play', { key: GUIDE_KEY }, error);
+    }
+  }
+
+  stopGuideCall(): void {
+    this.client.media.stop({ key: GUIDE_KEY });
   }
 
   /** Plays an earcon until it ends, the signal stops it, or it has had `longest` milliseconds. */

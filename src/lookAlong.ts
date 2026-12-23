@@ -22,7 +22,7 @@ export interface Seen {
 
 /** Tones for what has no earcon. */
 const WALL_TONE = 220;
-const THING_TONE = 440;
+export const THING_TONE = 440;
 const PERSON_TONE = 660;
 
 /** The first thing, person, doorway or wall at `turn` from the way the character faces, or why that is not known. */
