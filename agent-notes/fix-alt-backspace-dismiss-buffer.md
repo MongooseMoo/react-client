@@ -2,7 +2,7 @@ Plan: "make alt+backspace dismiss a virtual buffer alt+arrow thing", then "yup p
 
 - [x] Alt+Backspace deletes the current buffer, with a test: `npx vitest run src/hooks/useChannelHistory.test.tsx`. Done when it passes. | Evidence: 23 passed.
 - [x] Try it in a browser: `node altbs-live.mjs`. Done when it dismisses a channel buffer and keeps the draft. | Evidence: on a channel buffer it said "all" and the buffer was gone; on the all buffer it said "Cannot delete the all buffer"; the draft was unchanged.
-- [ ] Open the pull request: `gh pr create --repo MongooseMoo/react-client`. Done when it is open.
+- [x] Open the pull request: `gh pr create --repo MongooseMoo/react-client`. Done when it is open. | Evidence: PR 350.
 - [ ] Follow its checks: `gh pr checks --repo MongooseMoo/react-client --watch`. Done when every check passes.
 
 # Alt+Backspace dismisses a buffer; Alt+Space review
