@@ -1,3 +1,10 @@
+Plan: "do the guidance one", then "yup push 'em", "pr 'em"
+
+- [x] The next exit calls while the map guides, with tests: `npx vitest run src/guideCall.test.ts src/gmcp/Client/Media.earcon.test.ts`. Done when they pass and `npx tsc --noEmit` is clean. | Evidence: 12 passed, tsc exit 0.
+- [x] Try it live: `node guide-live.mjs`. Done when a guest is guided home by calls from each exit in turn. | Evidence: calls from Toobj Square's east exit, then George Street's north exit, then none after "Arrived at The Parlor."
+- [x] Open the pull request: `gh pr create --repo MongooseMoo/react-client`. Done when it is open. | Evidence: PR 349.
+- [ ] Follow its checks: `gh pr checks 349 --repo MongooseMoo/react-client --watch`. Done when every check passes.
+
 # Guidance you follow by sound
 
 ## Goal
@@ -33,4 +40,4 @@ Live, as a guest on this branch's dev server: guided from 21 m off the way out o
 
 ## Next step
 
-Push and open a pull request when Q says.
+Q ordered the push and pull request on 2026-12-22 ("yup push 'em", "pr 'em"). PR 349 is open: get its checks green. Merging waits for Q.
