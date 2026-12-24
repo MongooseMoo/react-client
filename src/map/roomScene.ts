@@ -790,7 +790,7 @@ function heldThings(worn: unknown): LayoutHeld[] {
   return Array.isArray(held) ? (held as LayoutHeld[]) : [];
 }
 
-function bodyQuaternion(pose: LayoutPose): THREE.Quaternion {
+export function bodyQuaternion(pose: LayoutPose): THREE.Quaternion {
   const [w, x, y, z] = pose.body_quaternion;
   return new THREE.Quaternion(x, y, z, w).normalize();
 }

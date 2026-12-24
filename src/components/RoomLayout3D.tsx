@@ -58,6 +58,7 @@ import {
   zoomedFovBy,
 } from "../map/roomScene";
 import { onMeshFileArrived } from "../map/meshFiles";
+import { drawnPoses, type Glide, glideBodies } from "../map/roomGlide";
 import { roomRenderer } from "../map/roomRenderer";
 import { needsNightVision, placedLights } from "../map/lightUnits";
 import { sameRoomData } from "../stores/roomStore";
@@ -121,6 +122,8 @@ interface Stage {
   scene: THREE.Scene;
   room: RoomScene | null;
   stepJoints: ReturnType<typeof animateJoints>;
+  /** People and things on their way to where the game has put them. */
+  glide: Glide | null;
   /** Keep its materials alive until the replacement has drawn with the shared shaders. */
   lastDrawn: RoomScene | null;
   layout: RoomLayout | null;
@@ -170,6 +173,9 @@ function webglAvailable(): boolean {
   const probe = document.createElement("canvas");
   return Boolean(probe.getContext("webgl2") ?? probe.getContext("webgl"));
 }
+
+/** The browser's media queries, where it has them (`jointSwingMs` asks for reduced motion). */
+const prefersMedia = () => typeof window.matchMedia === "function" ? (query: string) => window.matchMedia(query) : undefined;
 
 function applyPose(stage: Stage, pose: CameraPose) {
   stage.camera.position.set(...pose.position);
@@ -223,6 +229,11 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
         if (stage.stepJoints(time)) stage.requestDraw();
         else stage.stepJoints = null;
       }
+      if (stage.glide) {
+        renderer.shadowMap.needsUpdate = true;
+        if (stage.glide.step(time)) stage.requestDraw();
+        else stage.glide = null;
+      }
       camera.updateMatrixWorld();
       cutWalls(stage.room, stage.layout, camera.position, modeRef.current);
       updateTinyMarkers(stage.room, camera, width, height, modeRef.current);
@@ -247,6 +258,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       scene,
       room: null,
       stepJoints: null,
+      glide: null,
       lastDrawn: null,
       layout: null,
       placed: [],
@@ -375,6 +387,16 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
     if (!stage) return;
     if (mode === "dollhouse") stage.controls.maxDistance = dollhouseMaxDistance(layout);
     const old = stage.layout;
+    // Everything stands where the game last had it before it is compared or moved; the next glide goes on from where it was drawn.
+    const drawn = drawnPoses(stage.placed, stage.glide?.land());
+    stage.glide = null;
+    const glide = (peopleOnly: boolean) => {
+      if (!stage.room || jointSwingMs(prefersMedia()) === 0) return;
+      stage.glide = glideBodies(stage.room, drawn, placed, {
+        peopleOnly,
+        moved: (id, delta) => { if (id === selectedIdRef.current) stage.selection?.applyMatrix4(delta); },
+      });
+    };
     const sameShell = old && old.num === layout.num && old.room_lifetime === layout.room_lifetime &&
       sameRoomData(old.size, layout.size) && sameRoomData(old.floor_outline, layout.floor_outline) &&
       sameRoomData(old.exits, layout.exits) &&
@@ -391,6 +413,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       const you = stage.room.things.get(youId);
       if (you) you.visible = mode !== "eyes";
       showSelection(stage, selectedIdRef.current);
+      glide(false);
       stage.renderer.shadowMap.needsUpdate = true;
       stage.requestDraw();
       return;
@@ -427,7 +450,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       stage.scene.add(room.root);
       lightStage(stage, room, layout);
       stage.stepJoints = animateJoints(room, drawnJoints,
-        jointSwingMs(typeof window.matchMedia === "function" ? (query) => window.matchMedia(query) : undefined));
+        jointSwingMs(prefersMedia()));
       if (previous && previous !== stage.lastDrawn) disposeRoomScene(previous);
     }
     stage.layout = layout;
@@ -471,6 +494,8 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       stage.labelObjects.set(id, object);
     }
     showSelection(stage, selectedIdRef.current);
+    // A rebuilt room's light is baked with its furniture where it stands, so there only people glide.
+    if (old && old.num === layout.num && old.room_lifetime === layout.room_lifetime) glide(true);
     stage.renderer.shadowMap.needsUpdate = true;
     stage.requestDraw();
   }, [layout, placed, youId, mode]);
@@ -479,6 +504,9 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
+    // The mark is drawn where the game has the thing, so a body still on its way arrives first.
+    stage.glide?.land();
+    stage.glide = null;
     showSelection(stage, selectedId);
     stage.requestDraw();
   }, [selectedId]);
