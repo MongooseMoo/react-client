@@ -7,6 +7,7 @@ import { type BodyFrame, figureFrames, frameMatrix, sentFrames } from "./bodyFra
 import { FigureCache, figureMesh, headOutline, standParts } from "./figureMesh";
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
 import { followMeshFile, meshPartGeometry } from "./meshFiles";
+import { adaptedColour } from "./chromaticAdaptation";
 import { kelvinColour, luminance } from "./lightColour";
 import { emitterLuminance, ev100, FILL_LUX, meteredLuminance, placedLights, roomExposure } from "./lightUnits";
 import { moveThingLights, type RoomLights, roomLights } from "./roomLighting";
@@ -440,8 +441,11 @@ export const CRYSTAL_ROUGHNESS = 0.35;
 class Builder {
   private materials = new Map<string, THREE.Material>();
 
-  /** `exposure` is the room's (`roomExposure`): glows are stored pre-exposed, as every light is (`roomLights`). */
-  constructor(private figures?: FigureCache, private exposure = 1) {}
+  /**
+   * `exposure` is the room's (`roomExposure`): glows are stored pre-exposed, as every light is (`roomLights`), and in
+   * the colour the eye sees them after `adaptation` (`RoomLights.adaptation`).
+   */
+  constructor(private figures?: FigureCache, private exposure = 1, private adaptation = new THREE.Matrix3()) {}
 
   /**
    * A surface in `colour` that takes the light as `surface` (PLAIN_SURFACE when none is given). `opacity`
@@ -461,14 +465,15 @@ class Builder {
     const key = `${colour}:${opacity ?? 1}:${JSON.stringify(surface)}:${thickness}:${glow ? `${glow.colour}:${glow.luminance}:${glow.emitter}` : ""}:${options.doubleSided ? 2 : 1}:${JSON.stringify(options.detail ?? null)}`;
     let material = this.materials.get(key);
     if (!material) {
+      const emitted = glow && adaptedColour(this.adaptation, glow.colour);
       const params: THREE.MeshStandardMaterialParameters = {
         color: colour,
         roughness: surface.roughness,
         metalness: surface.metalness,
         transparent: opacity !== undefined,
         opacity: opacity ?? 1,
-        emissive: glow ? new THREE.Color().setRGB(...glow.colour, THREE.LinearSRGBColorSpace) : 0x000000,
-        emissiveIntensity: glow ? Math.min(GLOW_MOST, glow.luminance * this.exposure) : 1,
+        emissive: emitted ? new THREE.Color().setRGB(...emitted, THREE.LinearSRGBColorSpace) : 0x000000,
+        emissiveIntensity: glow && emitted ? Math.min(GLOW_MOST, GLOW_CHANNEL_MOST / Math.max(...emitted), glow.luminance * this.exposure) : 1,
         depthWrite: opacity === undefined,
       };
       material = surface.clearcoat || surface.sheen || surface.transmission || options.detail?.anisotropy
@@ -798,6 +803,11 @@ const centre = (b: Bounds) => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] as const;
  * mapping black: a small bright bulb in a dim room was a black dot. The reddest light puts 4.7 times this in its red.
  */
 const GLOW_MOST = 12000;
+/**
+ * The most any one channel of a glow is drawn at. Adaptation can raise a channel far above the light's luminance (a
+ * blue glow to an eye adapted to candle light: 17 times), past what `GLOW_MOST` alone keeps inside a half float.
+ */
+const GLOW_CHANNEL_MOST = 60000;
 
 /** How a surface emits: luminance in cd/m^2 in a linear colour of luminance 1; `emitter` for a sent light's glow. */
 interface Glow {
@@ -1005,12 +1015,12 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
   // the room's exposure, so what the scene writes into its half-float target (`roomPost`) sits near display range
   // instead of in cd/m^2, which a bare bulb (about 150,000 cd/m^2) overflows. The renderer's own exposure stays 1.
   const exposure = roomExposure(roomLight(layout));
-  const builder = new Builder(figures, exposure);
   const [w, d] = layout.size;
   const root = new THREE.Group();
   const exits: THREE.Object3D[] = [];
 
   const lights = roomLights(layout, placed, exposure);
+  const builder = new Builder(figures, exposure, lights.adaptation);
   for (const object of lights.objects) root.add(object);
   // Frostbite p.87: L = 2^(EV100 - 3), the luminance a meter reads at this exposure.
   const screenGlow = 2 ** (ev100(meteredLuminance(lights.light?.lux ?? FILL_LUX)) - 3);
@@ -1223,7 +1233,7 @@ export function updateRoomOccupants(room: RoomScene, placed: PlacedThing[], youI
     if (!isPerson(p.thing) || kept.has(p.thing.id)) continue;
     const id = p.thing.id;
     // A person's materials leave with them. Figure geometry is shared through the room's cache.
-    const builder = new Builder(figures, room.exposure);
+    const builder = new Builder(figures, room.exposure, room.lights.adaptation);
     const group = new THREE.Group();
     group.name = id;
     group.userData.thingId = id;

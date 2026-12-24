@@ -1,8 +1,15 @@
 /**
  * How the eye adapts to the colour of a room's light (chromatic adaptation), so a white wall under 2700 K lamps reads
- * as the people in the room see it: nearly white, still a little warm. The picture is drawn in physical light, as an
- * un-white-balanced camera would record it; this step turns it into the colours a person adapted to the room's light
- * would see, as they would look on a display whose white is D65.
+ * as the people in the room see it: nearly white, still a little warm. The lights are adapted, not the picture: every
+ * light's colour (lamps, sun, Moon, sky light, sky dome, glows) is put through the room's adaptation matrix
+ * (`adaptedColour`) before it is drawn, so each surface's colour is multiplied by the light as a person adapted to the
+ * room would see it on a display whose white is D65. Light captured off the room's surfaces (`roomBounce.ts`) comes
+ * from a scene lit that way already.
+ *
+ * Adapting the finished picture instead (one matrix on every pixel) turned brown wood pink under warm lamps: a
+ * blackbody below about 1900 K has no blue in linear sRGB, so the surface's blue was lost in the multiplication and the
+ * matrix then raised blue against red on what was left. Adapted first, a 1900 K lamp (D 0.82) is 1.29 : 0.93 : 0.81
+ * and wood #AB8561 under it stays orange-brown (0.53 : 0.22 : 0.10).
  *
  * Source: CAT16, the chromatic adaptation transform of CAM16, as restated by Schlömer 2018, "Algorithmic improvements
  * for the CIECAM02 and CAM16 color appearance models" (hub `papers/Schlömer_2018_AlgorithmicImprovementsCIECAM02CAM16`),
@@ -15,7 +22,7 @@
  * - Forward step 2: R_c = D_R R with D_R = D Y_W / R_W + 1 - D (p.5): what the sample looks like to an eye adapted to
  *   the white W, expressed under the model's equal-energy reference white (X = Y = Z, "fixed in the model", p.4).
  * - Inverse step 6: R = R_c / D_R (p.7), here with the display's white (D65), so the same appearance is shown as a
- *   colour on the screen. The two steps make one matrix, applied to every pixel in linear light.
+ *   colour on the screen. The two steps make one matrix, applied to each light's colour in linear sRGB.
  *
  * The inverse step uses the same D as the forward one (the client's choice; the paper gives each step its own white
  * and D). With D = 1 in the inverse, incomplete adaptation would be measured from the model's equal-energy white, a
@@ -120,30 +127,11 @@ export function roomAdaptation(light: LayoutRoomLight | undefined, sources: Plac
   return adaptationMatrix(white, degreeOfAdaptation(adaptingLuminance(light.lux)));
 }
 
-/** The post step that applies a room's adaptation matrix to each pixel's linear light (cd/m^2, before exposure). */
-export const ChromaticAdaptationShader = {
-  name: "ChromaticAdaptationShader",
-  uniforms: {
-    tDiffuse: { value: null as THREE.Texture | null },
-    adaptation: { value: new THREE.Matrix3() },
-  },
-  vertexShader: /* glsl */ `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }`,
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse;
-    uniform mat3 adaptation;
-    varying vec2 vUv;
-    void main() {
-      vec4 c = texture2D(tDiffuse, vUv);
-      // A colour more saturated than the display's primaries can land outside them; it is drawn at their edge.
-      gl_FragColor = vec4(max(adaptation * c.rgb, vec3(0.0)), c.a);
-    }`,
-};
-
-/** Whether `m` is the identity, so the adaptation step can be skipped. */
-export const isIdentity = (m: THREE.Matrix3): boolean => m.equals(new THREE.Matrix3());
-
+/**
+ * A light's linear sRGB colour as the eye adapted by `adaptation` (`roomAdaptation`) sees it. A colour more saturated
+ * than the display's primaries can land outside them; it is drawn at their edge (no channel below 0).
+ */
+export function adaptedColour(adaptation: THREE.Matrix3, colour: readonly [number, number, number]): Rgb {
+  const [r, g, b] = new THREE.Vector3(...colour).applyMatrix3(adaptation).toArray();
+  return [Math.max(0, r), Math.max(0, g), Math.max(0, b)];
+}

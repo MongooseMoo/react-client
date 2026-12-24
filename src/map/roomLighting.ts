@@ -8,7 +8,7 @@ import * as THREE from "three";
 import type { LayoutRoomLight, LayoutSkyBody, LayoutVector, RoomLayout } from "../gmcp/Room";
 import { roomLight } from "../gmcp/Room";
 import type { PlacedThing } from "./roomLayout";
-import { roomAdaptation } from "./chromaticAdaptation";
+import { adaptedColour, roomAdaptation } from "./chromaticAdaptation";
 import { kelvinColour } from "./lightColour";
 import { FILL_LUX, illuminanceAtCentre, type PlacedLight, placedLights, pointCandela, spotCandela } from "./lightUnits";
 import { skyDome, skyLook } from "./sky";
@@ -22,10 +22,13 @@ const SHADOW_SOFTNESS = 3;
 
 const linear = (rgb: [number, number, number]) => new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2], THREE.LinearSRGBColorSpace);
 
+/** A blackbody light's colour at `cct` as the eye adapted by `adaptation` sees it (`adaptedColour`). */
+const lightColourSeen = (cct: number, adaptation: THREE.Matrix3) => linear(adaptedColour(adaptation, kelvinColour(cct)));
+
 /** A directional light toward `dir` of `lux`, its shadow camera fitted round the room's box as the light sees it. */
-export function directionalLight(size: LayoutVector, dir: LayoutVector, lux: number, cct: number): THREE.DirectionalLight {
+export function directionalLight(size: LayoutVector, dir: LayoutVector, lux: number, cct: number, adaptation = new THREE.Matrix3()): THREE.DirectionalLight {
   const [w, d, h] = size;
-  const light = new THREE.DirectionalLight(linear(kelvinColour(cct)), lux);
+  const light = new THREE.DirectionalLight(lightColourSeen(cct, adaptation), lux);
   const reach = Math.hypot(w, d, h) + 2;
   light.position.set(dir[0] * reach, dir[1] * reach, h / 2 + dir[2] * reach);
   light.target.position.set(0, 0, h / 2);
@@ -57,8 +60,8 @@ export function directionalLight(size: LayoutVector, dir: LayoutVector, lux: num
  * (a cone wider than 180 degrees, which three cannot draw, as a point light of that intensity), else a point light of
  * I = phi / 4 pi. Decay 2 (inverse square), no cut-off. Its target, for a spotlight, is its child's `userData.target`.
  */
-export function sourceLight({ light, at, thingId }: PlacedLight, size: LayoutVector): THREE.PointLight | THREE.SpotLight {
-  const colour = linear(kelvinColour(light.cct));
+export function sourceLight({ light, at, thingId }: PlacedLight, size: LayoutVector, adaptation = new THREE.Matrix3()): THREE.PointLight | THREE.SpotLight {
+  const colour = lightColourSeen(light.cct, adaptation);
   const reach = Math.hypot(...size);
   let three: THREE.PointLight | THREE.SpotLight;
   if (light.shape === "spot" && light.dir && light.cone_deg !== undefined && light.cone_deg <= 180) {
@@ -98,7 +101,8 @@ type Albedo = [number, number, number];
 
 /**
  * The room's lights from the wire. Without a sent `light`, the neutral fill (FILL_LUX from above) and nothing else.
- * Each light's intensity, and the sky dome, is multiplied by `exposure` (pre-exposure, `buildRoomScene`).
+ * Each light's intensity, and the sky dome, is multiplied by `exposure` (pre-exposure, `buildRoomScene`), and each
+ * light's colour is the one the eye adapted to the room's light sees (`chromaticAdaptation.ts`).
  */
 export function roomLights(layout: RoomLayout, placed: PlacedThing[], exposure = 1): RoomLights {
   const light = roomLight(layout);
@@ -113,9 +117,10 @@ export function roomLights(layout: RoomLayout, placed: PlacedThing[], exposure =
     objects.push(fill);
   }
   const sources = placedLights(placed);
+  const adaptation = roomAdaptation(light, sources);
   for (const source of sources) {
     if (!source.light.on || source.light.lumens <= 0) continue;
-    const three = sourceLight(source, layout.size);
+    const three = sourceLight(source, layout.size, adaptation);
     three.intensity *= exposure;
     objects.push(three);
     if (three instanceof THREE.SpotLight) objects.push(three.target);
@@ -125,11 +130,11 @@ export function roomLights(layout: RoomLayout, placed: PlacedThing[], exposure =
   const daylight = light?.sky;
   if (daylight) {
     const look = skyLook(daylight);
-    sky = skyDome(look, 150, exposure);
+    sky = skyDome(look, 150, exposure, adaptation);
     objects.push(sky);
     const body = (b: LayoutSkyBody | undefined, name: string) => {
       if (!b || b.lux <= 0 || b.dir[2] <= 0) return;
-      const three = directionalLight(layout.size, b.dir, b.lux * exposure, b.cct);
+      const three = directionalLight(layout.size, b.dir, b.lux * exposure, b.cct, adaptation);
       three.name = name;
       objects.push(three, three.target);
       candidates.push({ light: three, lux: b.lux * b.dir[2] });
@@ -139,7 +144,7 @@ export function roomLights(layout: RoomLayout, placed: PlacedThing[], exposure =
     // The sky's light: `diffuse_lux` on a level surface in its colour, as three's hemisphere light gives an upward
     // face. Nothing from below: light bounced off the floor is in the bounce light (`roomBounce.ts`).
     const hemisphere = new THREE.HemisphereLight(
-      linear(kelvinColour(daylight.cct).map((c) => c * daylight.diffuse_lux) as Albedo),
+      linear(adaptedColour(adaptation, kelvinColour(daylight.cct).map((c) => c * daylight.diffuse_lux) as Albedo)),
       0x000000,
       exposure,
     );
@@ -150,7 +155,7 @@ export function roomLights(layout: RoomLayout, placed: PlacedThing[], exposure =
   candidates.sort((a, b) => b.lux - a.lux);
   const shadowed = candidates.slice(0, MAX_SHADOW_LIGHTS).map((c) => c.light);
   for (const l of shadowed) l.castShadow = true;
-  return { objects, sky, shadowed, light, adaptation: roomAdaptation(light, sources) };
+  return { objects, sky, shadowed, light, adaptation };
 }
 
 /** Moves the lights of things that moved by the same change as their bodies (`updateRoomBodies`). */

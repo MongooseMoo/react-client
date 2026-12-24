@@ -146,13 +146,17 @@ and spot lights candela, a pixel luminance in cd/m^2):
   (pre-exposure, Frostbite section 5.1), so the picture is stored near display range: a bare 600 lm bulb is
   about 150,000 cd/m^2, past the 65504 a half-float picture holds, but exposed for its room it is not. The view adapts no lower than 0.01 cd/m^2 (where colour vision ends,
   Jensen et al. 2000), so a darker room shows darker and a room with no light is black.
-- White balance as the eye has it: before tone mapping, the picture is adapted to the colour of the
-  room's light (CAT16, the chromatic adaptation of CAM16, with CIECAM02's degree of adaptation D;
-  `src/map/chromaticAdaptation.ts`). The light adapted to is the mix of the sent sources, each weighted
-  by the lux it gives the room's centre (lamps, sky, sun and Moon above the horizon); D comes from the
-  same middle-grey luminance as the exposure. Adaptation is incomplete (D about 0.83 in a 36 lux
-  room), so a 2700 K room still looks warm but its white walls look nearly white, and a lamp's pool in a
-  daylit room stays warmer than the daylight. A room sending no `light` is not adapted.
+- White balance as the eye has it: each light is drawn in the colour a person adapted to the room's
+  light sees (CAT16, the chromatic adaptation of CAM16, with CIECAM02's degree of adaptation D;
+  `src/map/chromaticAdaptation.ts`). One matrix per room is applied to the colour of every lamp, the sun,
+  the Moon, the sky's light, the sky dome and every glow before it is drawn (no channel below 0), so a
+  surface's colour is multiplied by the adapted light and the bounce light follows. It is not applied to
+  the finished picture, which would turn brown wood pink under warm lamps. The light adapted to is the mix
+  of the sent sources, each weighted by the lux it gives the room's centre (lamps, sky, sun and Moon above
+  the horizon); D comes from the same middle-grey luminance as the exposure. Adaptation is incomplete (D
+  about 0.83 in a 36 lux room), so a 2700 K room still looks warm but its white walls look nearly white,
+  and a lamp's pool in a daylit room stays warmer than the daylight. A room sending no `light` is not
+  adapted.
 - Below 4 cd/m^2 the picture is seen as a dark-adapted eye sees it (Jensen et al. 2000, "Night
   Rendering"): colour fades and shifts blue as the rods take over, and fine texture blurs while edges
   stay sharp.

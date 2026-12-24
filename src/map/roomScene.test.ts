@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { suppliedHexes, TEST_CHARACTERS } from "../avatar/characters.fixture";
 import { NEUTRAL_CLOTHING, NEUTRAL_SKIN } from "../avatar/figure";
-import { type LayoutFormPart, materialLook, type MaterialLook, type RoomLayout } from "../gmcp/Room";
+import { type LayoutFormPart, type LayoutThing, materialLook, type MaterialLook, type RoomLayout } from "../gmcp/Room";
 import { EYE_PUPIL, EYE_WHITE } from "./figureMesh";
 import { crowdLayout, livingRoomLayout, translateLayoutThing, withBodyFacings } from "./roomLayout.fixture";
 import laundry from "./roomLayout.sample-1770.json";
@@ -60,9 +60,10 @@ import {
   zoomedFovBy,
 } from "./roomScene";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { luminance } from "./lightColour";
 import { ev100, exposureFor, FILL_LUX, meteredLuminance } from "./lightUnits";
 import { directionalLight } from "./roomLighting";
+import { adaptedColour } from "./chromaticAdaptation";
+import { kelvinColour, luminance } from "./lightColour";
 
 const build = (layout: RoomLayout, youId = "#99") =>
   buildRoomScene({ layout, placed: placeFramed(layout), youId });
@@ -362,8 +363,9 @@ describe("buildRoomScene", () => {
     const toward = sun ? sun.position.clone().sub(sun.target.position).normalize() : new THREE.Vector3();
     expect(toward.x).toBeCloseTo(across, 9);
     expect(toward.z).toBeCloseTo(up, 9);
-    // The sky light on a level surface is diffuse_lux (its colour has luminance 1).
-    expect(sky ? luminance([sky.color.r, sky.color.g, sky.color.b]) * sky.intensity : 0).toBeCloseTo(15000 * scene.exposure, 3);
+    // The sky light on a level surface is diffuse_lux, its colour (of luminance 1) as the adapted eye sees it.
+    const seen = luminance(adaptedColour(scene.lights.adaptation, kelvinColour(7000)));
+    expect(sky ? luminance([sky.color.r, sky.color.g, sky.color.b]) * sky.intensity : 0).toBeCloseTo(15000 * scene.exposure * seen, 3);
     // The dome is pre-exposed by the same factor.
     expect((scene.lights.sky?.material as THREE.ShaderMaterial).uniforms.exposure.value).toBe(scene.exposure);
     expect(scene.lights.sky?.name).toBe("sky");
@@ -1690,5 +1692,96 @@ describe("cameras", () => {
     expect(pose.position[2]).toBeCloseTo(1.7);
     expect(pose.target[1] - pose.position[1]).toBeCloseTo(1);
     expect(eyesPose(layout, [0, 0, 0], null, undefined).position[2]).toBe(DEFAULT_EYE_HEIGHT);
+  });
+});
+
+describe("light's colour as the eye adapted to the room sees it", () => {
+  /** #AB8561, a brown wood, in linear light. */
+  const wood = new THREE.Color(0xab8561);
+  const lampLit = (cct: number) => {
+    const layout = livingRoomLayout();
+    const lamp = { ...layout.things[0], id: "#lamp", name: "brass lamp", kind: "object" as const, classes: [],
+      pose: { centre_m: [1, 0.5, 1.2] as [number, number, number], dimensions_m: [0.3, 0.3, 0.4] as [number, number, number], body_quaternion: [1, 0, 0, 0] as [number, number, number, number], box: true },
+      light: { lumens: 800, cct, shape: "point" as const, radius: 0.05, on: true } };
+    const spot = { ...lamp, id: "#spot", light: { lumens: 600, cct, shape: "spot" as const, cone_deg: 40, dir: [0, 0, -1] as [number, number, number], on: true } };
+    layout.things = [...layout.things, lamp, spot];
+    layout.light = { lux: 36 };
+    return buildRoomScene({ layout, placed: placeFramed(layout), youId: "" });
+  };
+  const lightsOf = (scene: ReturnType<typeof buildRoomScene>) => scene.root.children.filter((c): c is THREE.Light => c instanceof THREE.Light);
+  const rgb = (c: THREE.Color) => [c.r, c.g, c.b];
+  const expectColour = (got: THREE.Color, want: readonly number[]) => rgb(got).forEach((v, i) => expect(v).toBeCloseTo(want[i], 6));
+
+  it("keeps brown wood brown under warm lamps, not pink", () => {
+    for (const cct of [1900, 2700]) {
+      const scene = lampLit(cct);
+      expect(lightsOf(scene)).toHaveLength(2);
+      for (const light of lightsOf(scene)) {
+        const drawn = wood.clone().multiply(light.color);
+        expect(drawn.r).toBeGreaterThan(drawn.g);
+        expect(drawn.g).toBeGreaterThan(drawn.b);
+        expect(drawn.b).toBeLessThan(0.6 * drawn.g);
+      }
+      disposeRoomScene(scene);
+    }
+  });
+
+  it("shows a white surface under 2700 K lamps nearly white, still a little warm", () => {
+    const scene = lampLit(2700);
+    for (const { color } of lightsOf(scene)) {
+      expect(color.r).toBeGreaterThan(color.g);
+      expect(color.g).toBeGreaterThan(color.b);
+      expect(color.b / color.r).toBeGreaterThan(0.65);
+      expectColour(color, adaptedColour(scene.lights.adaptation, kelvinColour(2700)));
+    }
+    disposeRoomScene(scene);
+  });
+
+  it("adapts the sun, the Moon, the sky's light and the sky dome", () => {
+    const layout = livingRoomLayout();
+    layout.light = { lux: 1000, sky: { diffuse_lux: 600, cct: 7000, sun: { dir: [0, 0.6, 0.8], lux: 500, cct: 2500 }, moon: { dir: [0.6, 0, 0.8], lux: 0.2, cct: 4100 } } };
+    const scene = build(layout);
+    const { adaptation } = scene.lights;
+    const named = (name: string) => lightsOf(scene).find((l) => l.name === name) as THREE.Light;
+    expectColour(named("sun").color, adaptedColour(adaptation, kelvinColour(2500)));
+    expectColour(named("moon").color, adaptedColour(adaptation, kelvinColour(4100)));
+    expectColour(named("sky light").color, adaptedColour(adaptation, kelvinColour(7000).map((c) => c * 600) as [number, number, number]));
+    const dome = scene.lights.sky?.material as THREE.ShaderMaterial;
+    expect(dome.uniforms.adaptation.value.elements).toEqual(adaptation.elements);
+    expect(dome.fragmentShader).toContain("adaptation * radiance");
+    disposeRoomScene(scene);
+  });
+
+  it("adapts lamp and screen glows, also those of things drawn after the room", () => {
+    const layout = livingRoomLayout();
+    const screen = layout.things.find((t) => t.id === "#5") as LayoutThing;
+    screen.state = { mode: "running" };
+    const lamp = layout.things.find((t) => t.id === "#1") as LayoutThing;
+    lamp.light = { lumens: 800, cct: 2700, shape: "point", on: true };
+    layout.light = { lux: 36 };
+    const scene = build(layout);
+    const emissive = (id: string) => (meshes(scene.things.get(id))[0].material as THREE.MeshStandardMaterial).emissive;
+    expectColour(emissive("#1"), adaptedColour(scene.lights.adaptation, kelvinColour(2700)));
+    const tint = new THREE.Color(0x0a1020);
+    const y = luminance(rgb(tint) as [number, number, number]);
+    expectColour(emissive("#5"), adaptedColour(scene.lights.adaptation, rgb(tint).map((c) => c / y) as [number, number, number]));
+    disposeRoomScene(scene);
+  });
+
+  it("keeps a blue glow in a candle-lit room within what the picture's half floats hold", () => {
+    const layout = livingRoomLayout();
+    const [candle, blue] = layout.things;
+    candle.light = { lumens: 2000, cct: 1000, shape: "point", on: true };
+    blue.light = { lumens: 0.001, cct: 25000, shape: "point", radius: 0, on: true };
+    layout.light = { lux: 100 };
+    const scene = build(layout);
+    const glow = meshes(scene.things.get(blue.id))[0].material as THREE.MeshStandardMaterial;
+    expect(glow.emissive.b).toBeGreaterThan(5.5);
+    blue.light = { ...blue.light, lumens: 20400 };
+    const bright = build(layout);
+    const m = meshes(bright.things.get(blue.id))[0].material as THREE.MeshStandardMaterial;
+    expect(m.emissiveIntensity * Math.max(m.emissive.r, m.emissive.g, m.emissive.b)).toBeLessThan(65504);
+    disposeRoomScene(scene);
+    disposeRoomScene(bright);
   });
 });
