@@ -63,6 +63,15 @@ by it, and by the exit's own name when it is absent.
 | `surface` | Optional, on each `finishes` slot, each `things[].material` component and each form part's `material`: how that material's surface is built at the millimetre scale (below, "Surface detail"). |
 | `things[].appearance` | Optional, `player` and `person` only; absent when the character has no appearance record. How the person looks to this recipient (below). The person's height is their box's height in `shapes`, not repeated here. |
 
+### `forms`: each shape once
+
+Seven cherry trees of one size have the same parts, and a tree's parts are about 30,000 characters. To a client that
+advertises `Room 2` in `Core.Supports`, a layout (`Room.Layout`, and each `layout` inside `Room.Beyond`) carries `forms`, a
+list of the distinct part lists in it, and a thing that has parts carries `form`, the zero-based place of its list there,
+in place of `form_parts`. `drawableLayout` gives each thing its parts back, so nothing past it knows of `forms`. A `form`
+that names no list, or a list the client cannot draw, leaves the thing without parts. A client that advertises `Room 1`
+gets `form_parts` on every thing. `Room.LayoutUpdate` bodies always carry `form_parts`.
+
 ### Light
 
 All light is in physical units. Lengths are metres in the room's frame; directions are unit vectors in it.

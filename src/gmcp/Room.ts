@@ -675,6 +675,8 @@ export interface RoomLayout {
   floor_outline?: [number, number][];
   exits: LayoutExit[];
   things: LayoutThing[];
+  /** Each distinct part list in the room, once. A thing whose `form` is `i` has `forms[i]` as its `form_parts`. */
+  forms?: LayoutFormPart[][];
 }
 
 export interface RoomPlayer {
@@ -1010,9 +1012,10 @@ function wornAndHeld<T>(value: T): T {
 }
 
 /** A thing as the client draws it: parts it cannot draw dropped, a stand it cannot read dropped, the person kept. */
-function drawableThing(thing: LayoutThing): LayoutThing {
-  const out: LayoutThing = { ...thing };
-  if (thing.form_parts !== undefined && !validFormParts(thing.form_parts)) out.form_parts = undefined;
+function drawableThing(thing: LayoutThing, forms: (LayoutFormPart[] | undefined)[]): LayoutThing {
+  const { form, ...out } = thing as LayoutThing & { form?: number };
+  if (form !== undefined) out.form_parts = forms[form];
+  else if (thing.form_parts !== undefined && !validFormParts(thing.form_parts)) out.form_parts = undefined;
   if (thing.appearance !== undefined) out.appearance = wornAndHeld(thing.appearance);
   if (thing.stand !== undefined) out.stand = record(thing.stand) && Array.isArray(thing.stand.garments) ? wornAndHeld(thing.stand) : undefined;
   return out;
@@ -1020,10 +1023,13 @@ function drawableThing(thing: LayoutThing): LayoutThing {
 
 /**
  * A received Room.Layout as the views draw it: a thing whose part list holds a part the client cannot draw has none,
- * and worn and held things it cannot draw are dropped as `wornProblems` says.
+ * and worn and held things it cannot draw are dropped as `wornProblems` says. Things that share one of the layout's
+ * `forms` get that same list as their own `form_parts`; each list is checked once.
  */
 export function drawableLayout(data: RoomLayout): RoomLayout {
-  return { ...data, things: data.things.map(drawableThing) };
+  const { forms = [], ...layout } = data;
+  const drawable = forms.map((parts) => (validFormParts(parts) ? parts : undefined));
+  return { ...layout, things: data.things.map((thing) => drawableThing(thing, drawable)) };
 }
 const pair = (value: unknown): value is [number, number] =>
   Array.isArray(value) && value.length === 2 && value.every(finite) && value[1] >= value[0];
@@ -1081,6 +1087,8 @@ const GMCPRoomBase = GMCPPackage.with({
 });
 
 export class GMCPRoom extends GMCPRoomBase {
+  /** 2: takes each distinct part list once, in a layout's `forms`. */
+  override readonly packageVersion = 2;
   public name: string = "";
   public id: string = "";
   public exits: string[] = [];
