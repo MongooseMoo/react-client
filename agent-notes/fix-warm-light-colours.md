@@ -5,7 +5,7 @@ Plan: "Please make the world visually incredible, everywhere"
 - [x] Adapt every light's colour and remove the post pass, `npx vitest run src/map/roomScene.test.ts src/map/chromaticAdaptation.test.ts src/map/roomPost.test.ts src/map/roomBounce.test.ts src/map/sky.test.ts`. Done when all pass. Evidence: 105 passed.
 - [x] Type check, `npx tsc --noEmit -p .`. Done when it exits 0. Evidence: exit 0.
 - [x] Update the head comment of chromaticAdaptation.ts and the docs, `git diff --stat docs/room-layout.md src/map/chromaticAdaptation.ts`. Done when both describe adapted lights. Evidence: both rewritten.
-- [ ] Commit locally, `git log --oneline -1`. Done when the commit is at HEAD. No push, no PR.
+- [x] Commit locally, `git log --oneline -1`. Done when the commit is at HEAD. No push, no PR. | Evidence: commit "Adapt each light to the eye instead of the picture" at HEAD.
 
 ## Goal
 Warm light must not turn brown wood pink in the 3D views.
