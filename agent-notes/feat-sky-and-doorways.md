@@ -1,0 +1,34 @@
+# The sky, the weather and the next room, as Mongoose sends them
+
+## Goal
+
+Q, 2026-12-24, "Go!" to: ground stops where Mongoose says the place stops; Mongoose sends clouds, rain, snow, stars and
+planets and the client draws them; Mongoose sends what can be seen of the next room through a doorway and the client
+draws it. (Planting, the third of the four steps, is work in the game, not here.) A pull request is opened; it is merged
+only on Q's word.
+
+Rule for this branch: Mongoose supplies the semantics. The client gives a drawn shape to what is sent and adds nothing
+to the world.
+
+Plan: "Go!" (Q, 2026-12-24), to the four steps under Goal.
+
+- [x] Remove the ground drawn on to the horizon: `npx vitest run src/map/roomScene.test.ts`. Done when the floor's extent is the room's size. Evidence: test "ends the ground where the room ends" passes.
+- [x] Read and draw `light.sky.clouds`, `bodies`, `stars`, `weather` and `Room.Weather`: `npx vitest run src/map/weather.test.ts`. Done when its tests pass and `npx tsc --noEmit -p .` is clean. Evidence: 971 tests in src/map, src/gmcp and src/stores pass, tsc clean.
+- [ ] Look at real skies: `node scripts/preview-layout.mjs`. Done when pictures of an overcast yard, a partly cloudy path, a rainy yard and a starry night have been looked at and any fault fixed.
+- [ ] Draw the next room through its doorway from what is sent: `npx vitest run src/map/nextRoom.test.ts`. Done when the test passes and a picture shows it.
+- [ ] Say all of it in the contract: `git diff origin/master -- docs/room-layout.md`. Done when every new field is described and `terrain` is gone.
+- [ ] Open the pull request: `gh pr create`. Done when CI is green on it.
+
+## State
+
+`src/map/sky.ts`: clouds (noise over the dome that covers the sent share, sharing out the sent light between cloud and
+gap), discs with phase for bodies 0.1 degree wide or more, points for the rest and for stars, all in physical units.
+`src/map/weather.ts`: rain and snow, counted by Marshall and Palmer 1948 and Gunn and Marshall 1958.
+`lightLooksChanged` (`src/map/lightUnits.ts`): the light is baked afresh only when it looks different from the light last
+baked, so the creeping sun and stars do not rebuild the room every minute.
+`feat/action-animation` (another session) changes `roomScene.ts`, `roomStore.ts` and `Room.ts` too; whichever merges
+second takes the other's side in.
+
+## Next step
+
+Pictures.

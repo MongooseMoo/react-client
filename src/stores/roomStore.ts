@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import type { GMCPMessageRoomInfo, RoomLayout, RoomLayoutUpdate, RoomPlayer } from "../gmcp/Room";
+import type { GMCPMessageRoomInfo, RoomLayout, RoomLayoutUpdate, RoomPlayer, RoomWeatherUpdate } from "../gmcp/Room";
+import { lightLooksChanged } from "../map/lightUnits";
 
 /**
  * Single source of truth for the player's current room: its info and the
@@ -33,6 +34,8 @@ interface RoomState {
   setRoomLayout: (layout: RoomLayout) => void;
   /** Body updates change only existing identities in the matching room incarnation. */
   updateRoomLayout: (update: RoomLayoutUpdate) => void;
+  /** The weather over the matching room. Its light is taken only when it looks different: new light is baked afresh. */
+  setRoomWeather: (update: RoomWeatherUpdate) => void;
   setRoomPlayers: (players: RoomPlayer[]) => void;
   addPlayer: (player: RoomPlayer) => void;
   removePlayer: (name: string) => void;
@@ -63,6 +66,13 @@ export const useRoomStore = create<RoomState>((set) => ({
         return { ...thing, pose: body.pose, shapes: body.shapes, front: body.front, relation: body.relation, form_parts: body.form_parts };
     });
     return changed ? { roomLayout: { ...layout, things } } : state;
+  }),
+  setRoomWeather: ({ num, room_lifetime, weather, light }) => set((state) => {
+    const layout = state.roomLayout;
+    if (!layout || layout.num !== num || layout.room_lifetime !== room_lifetime) return state;
+    const lit = lightLooksChanged(layout, { ...layout, light });
+    if (!lit && sameRoomData(layout.weather, weather)) return state;
+    return { roomLayout: { ...layout, weather, ...(lit ? { light } : {}) } };
   }),
   setRoomPlayers: (players) => set({ roomPlayers: sortByFullname(players) }),
   addPlayer: (player) =>

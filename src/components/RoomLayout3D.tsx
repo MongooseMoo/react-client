@@ -59,7 +59,8 @@ import {
 } from "../map/roomScene";
 import { onMeshFileArrived } from "../map/meshFiles";
 import { roomRenderer } from "../map/roomRenderer";
-import { needsNightVision, placedLights } from "../map/lightUnits";
+import { lightLooksChanged, needsNightVision, placedLights } from "../map/lightUnits";
+import { fallingWeather, type RoomWeather } from "../map/weather";
 import { sameRoomData } from "../stores/roomStore";
 import { type RoomPost, roomPost } from "../map/roomPost";
 import { lightRoom, type RoomLight } from "../map/roomBounce";
@@ -124,6 +125,10 @@ interface Stage {
   /** Keep its materials alive until the replacement has drawn with the shared shaders. */
   lastDrawn: RoomScene | null;
   layout: RoomLayout | null;
+  /** The layout whose light is drawn: later ones are held against it, so slow changes add up (`lightLooksChanged`). */
+  litAs: RoomLayout | null;
+  /** The rain and snow falling, when any is. */
+  weather: RoomWeather | undefined;
   placed: PlacedThing[];
   youId: string;
   /** People's figure geometries, reused while their look is unchanged. */
@@ -149,8 +154,21 @@ interface Stage {
  */
 function lightStage(stage: Stage, room: RoomScene, layout: RoomLayout) {
   stage.post.setRoom(layout.size, needsNightVision(roomLight(layout)), room.exposure);
+  stage.litAs = layout;
   stage.light?.dispose();
-  stage.light = lightRoom(stage.renderer, stage.scene, room, layout, () => (stage.selection ? [stage.selection] : []));
+  stage.light = lightRoom(stage.renderer, stage.scene, room, layout,
+    () => [...(stage.selection ? [stage.selection] : []), ...(stage.weather ? [stage.weather.root] : [])]);
+}
+
+/** Has the rain and snow of `layout` fall through the room, when they are not falling so already. */
+function showWeather(stage: Stage, layout: RoomLayout, room: RoomScene, changed: boolean) {
+  if (!changed && sameRoomData(stage.layout?.weather, layout.weather)) return;
+  if (stage.weather) {
+    stage.scene.remove(stage.weather.root);
+    stage.weather.dispose();
+  }
+  stage.weather = fallingWeather(layout, room.exposure);
+  if (stage.weather) stage.scene.add(stage.weather.root);
 }
 
 /** Outlines the selected thing or person where it now is, marks its label, and clears the last outline. */
@@ -223,6 +241,11 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
         if (stage.stepJoints(time)) stage.requestDraw();
         else stage.stepJoints = null;
       }
+      if (stage.weather) {
+        const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        stage.weather.step(still ? 0 : time / 1000);
+        if (!still) stage.requestDraw();
+      }
       camera.updateMatrixWorld();
       cutWalls(stage.room, stage.layout, camera.position, modeRef.current);
       updateTinyMarkers(stage.room, camera, width, height, modeRef.current);
@@ -249,6 +272,8 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       stepJoints: null,
       lastDrawn: null,
       layout: null,
+      litAs: null,
+      weather: undefined,
       placed: [],
       youId: "",
       figures: new FigureCache(),
@@ -305,6 +330,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
       if (stage.lastDrawn && stage.lastDrawn !== stage.room) disposeRoomScene(stage.lastDrawn);
       if (stage.selection) disposeSelectionOutline(stage.selection);
       if (stage.room) disposeRoomScene(stage.room);
+      stage.weather?.dispose();
       stage.figures.dispose();
       stage.light?.dispose();
       stage.light = null;
@@ -378,10 +404,11 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
     const sameShell = old && old.num === layout.num && old.room_lifetime === layout.room_lifetime &&
       sameRoomData(old.size, layout.size) && sameRoomData(old.floor_outline, layout.floor_outline) &&
       sameRoomData(old.exits, layout.exits) &&
-      sameRoomData(old.finishes, layout.finishes) && sameRoomData(old.light, layout.light);
+      sameRoomData(old.finishes, layout.finishes) && stage.litAs && !lightLooksChanged(stage.litAs, layout);
     const sameLights = sameShell && (stage.placed === placed || sameRoomData(placedLights(stage.placed), placedLights(placed)));
     if (stage.room && sameLights && old?.size === layout.size && stage.youId === youId &&
       updateRoomBodies(stage.room, stage.placed, placed)) {
+      showWeather(stage, layout, stage.room, false);
       stage.layout = layout;
       stage.placed = placed;
       for (const [id, object] of stage.labelObjects) {
@@ -430,6 +457,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
         jointSwingMs(typeof window.matchMedia === "function" ? (query) => window.matchMedia(query) : undefined));
       if (previous && previous !== stage.lastDrawn) disposeRoomScene(previous);
     }
+    showWeather(stage, layout, room, room !== previous);
     stage.layout = layout;
     stage.placed = placed;
     stage.youId = youId;

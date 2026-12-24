@@ -915,8 +915,6 @@ function collisionMeshes(builder: Builder, placed: PlacedThing): THREE.Mesh[] {
     : builder.box(f.bounds, material, "box"));
 }
 
-/** How far natural ground runs round an open place, metres: just inside the sky dome (`roomLights`, 150 m). */
-const GROUND_RADIUS = 148;
 
 /** One wall's solid pieces around its doorways, and the doorways as orange openings. An open side has no solid pieces. */
 function buildWall(builder: Builder, layout: RoomLayout, wall: Wall, exits: THREE.Object3D[],
@@ -1047,14 +1045,6 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
   // Under open sky the slab stays in the scene, for the view and the light bake to switch, and draws nothing.
   if (sideOpen(layout, "ceiling")) ceiling.material = new THREE.MeshBasicMaterial({ visible: false });
   root.add(ceiling);
-  // Natural ground does not stop at the edge of an open place: it runs on to the horizon, just inside the sky dome.
-  if (roomFinish(layout, "floor")?.terrain && sideOpen(layout, "wall") && sideOpen(layout, "ceiling")) {
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(GROUND_RADIUS, 64), floor.material);
-    ground.position.z = -0.021;
-    ground.receiveShadow = true;
-    ground.userData.part = "ground";
-    root.add(ground);
-  }
 
   // Floor grid at the plan's scale-bar step, so both views measure alike.
   const step = scaleBarLength(w);
@@ -1879,7 +1869,7 @@ export function disposeRoomScene(scene: RoomScene): void {
 function disposeMeshes(root: THREE.Object3D): void {
   const materials = new Set<THREE.Material>();
   root.traverse((object) => {
-    if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) {
+    if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments || object instanceof THREE.Points) {
       // A kept figure geometry belongs to its FigureCache, which frees it.
       if (!object.userData.keptGeometry) object.geometry.dispose();
       const material = object.material as THREE.Material | THREE.Material[];

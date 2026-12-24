@@ -233,6 +233,36 @@ export interface LayoutSky {
   diffuse_lux: number;
   /** The sky's colour temperature, kelvin. */
   cct: number;
+  /** How much of the sky is cloud, 0 to 1, and its kind where the weather tells it: `St`, `Ns` or `Sc,Cu`. */
+  clouds?: { cover: number; kind?: string };
+  /** The planets, moons and near stars to be seen. Sent (even empty) with every sky whose bodies the MOO can tell. */
+  bodies?: LayoutSkyThing[];
+  /** The fixed stars to be seen, brightest first: `[east, north, up, visual magnitude, kelvin]`. */
+  stars?: LayoutStar[];
+}
+
+/** A planet, moon or near star: where it stands, how wide and how bright it is, and either its own colour or where its light comes from. */
+export interface LayoutSkyThing {
+  name: string;
+  dir: LayoutVector;
+  diameter_deg: number;
+  /** Visual magnitude: brighter is lower. */
+  magnitude: number;
+  /** Its own light's colour, kelvin, when it shines by itself. */
+  cct?: number;
+  /** The unit vector from it toward the star that lights it: which side of its disc is bright. */
+  lit_dir?: LayoutVector;
+}
+
+export type LayoutStar = [number, number, number, number, number];
+
+/** What is falling and blowing in the room now (`Room.Layout` `weather`). Read through `roomWeather`. */
+export interface LayoutWeather {
+  /** Millimetres of water an hour. */
+  rain_mm_h?: number;
+  snow_mm_h?: number;
+  /** The air's velocity at head height, metres a second, `[east, north]`. */
+  wind?: [number, number];
 }
 
 /** Light coming in through one opening from a neighbouring room: the opening as a disk of `radius` at `at`, glowing along `dir`. */
@@ -261,6 +291,11 @@ const nonNegative = (value: unknown): value is number => finite(value) && value 
 const kelvin = (value: unknown): value is number => finite(value) && value > 0;
 const skyBody = (value: unknown): value is LayoutSkyBody =>
   record(value) && unit(value.dir) && nonNegative(value.lux) && kelvin(value.cct);
+const skyThing = (value: unknown): value is LayoutSkyThing =>
+  record(value) && typeof value.name === "string" && unit(value.dir) && nonNegative(value.diameter_deg) && finite(value.magnitude) &&
+  (value.cct === undefined || kelvin(value.cct)) && (value.lit_dir === undefined || unit(value.lit_dir));
+const star = (value: unknown): value is LayoutStar =>
+  Array.isArray(value) && value.length === 5 && value.every(finite) && kelvin(value[4]);
 const openingLight = (value: unknown): value is LayoutOpeningLight =>
   record(value) && vector(value.at) && unit(value.dir) && nonNegative(value.lumens) && nonNegative(value.radius);
 
@@ -304,8 +339,6 @@ export interface LayoutFinish {
   response?: FinishResponse;
   /** The colour name it is painted or dyed, when it is; `colour` is then the paint's. */
   paint?: string;
-  /** Natural ground, which runs on past the edge of an open place. */
-  terrain?: true;
 }
 
 /**
@@ -320,7 +353,6 @@ export function roomFinish(layout: RoomLayout, slot: FinishSlot): LayoutFinish |
     ...(typeof f.colour === "string" && /^#[0-9a-fA-F]{6}$/.test(f.colour) ? { colour: f.colour } : {}),
     ...(RESPONSES.includes(f.response as FinishResponse) ? { response: f.response as FinishResponse } : {}),
     ...(typeof f.paint === "string" && f.paint.trim() ? { paint: f.paint } : {}),
-    ...(f.terrain ? { terrain: true } : {}),
   };
 }
 
@@ -401,7 +433,22 @@ export function roomLight(layout: RoomLayout): LayoutRoomLight | undefined {
       diffuse_lux: s.diffuse_lux, cct: s.cct,
       ...(s.sun !== undefined ? { sun: s.sun as LayoutSkyBody } : {}),
       ...(s.moon !== undefined ? { moon: s.moon as LayoutSkyBody } : {}),
+      ...(record(s.clouds) && fraction(s.clouds.cover)
+        ? { clouds: { cover: s.clouds.cover, ...(typeof s.clouds.kind === "string" ? { kind: s.clouds.kind } : {}) } } : {}),
+      ...(Array.isArray(s.bodies) ? { bodies: s.bodies.filter(skyThing) } : {}),
+      ...(Array.isArray(s.stars) ? { stars: s.stars.filter(star) } : {}),
     },
+  };
+}
+
+/** The room's `weather`, each part kept only when it is well formed; empty when dry and still. */
+export function roomWeather(layout: RoomLayout): LayoutWeather {
+  const w = layout.weather;
+  if (!record(w)) return {};
+  return {
+    ...(nonNegative(w.rain_mm_h) && w.rain_mm_h > 0 ? { rain_mm_h: w.rain_mm_h } : {}),
+    ...(nonNegative(w.snow_mm_h) && w.snow_mm_h > 0 ? { snow_mm_h: w.snow_mm_h } : {}),
+    ...(Array.isArray(w.wind) && w.wind.length === 2 && w.wind.every(finite) ? { wind: w.wind as [number, number] } : {}),
   };
 }
 
@@ -413,6 +460,14 @@ export interface LayoutBody {
   front?: LayoutFront;
   relation?: LayoutRelation;
   form_parts?: LayoutFormPart[];
+}
+
+/** `Room.Weather`: the weather over the room changed; its new `weather` and `light`, as Room.Layout carries them. */
+export interface RoomWeatherUpdate {
+  num: number;
+  room_lifetime: string;
+  weather: unknown;
+  light: unknown;
 }
 
 export interface RoomLayoutUpdate {
@@ -597,6 +652,8 @@ export interface RoomLayout {
   finishes?: Partial<Record<FinishSlot, unknown>>;
   /** The light in the room, `LayoutRoomLight`. Read through `roomLight`; absent or malformed, the room has none on the wire. */
   light?: unknown;
+  /** What falls and blows in the room, `LayoutWeather`. Read through `roomWeather`. */
+  weather?: unknown;
   /** `room:dimensions()`: width (east-west), depth (north-south), height. The room spans ±width/2, ±depth/2. */
   size: LayoutVector;
   floor_outline?: [number, number][];
@@ -616,6 +673,8 @@ const roomAddPlayer = gmcpJsonMessage<"AddPlayer", RoomPlayer>("AddPlayer");
 const roomRemovePlayer = gmcpJsonMessage<"RemovePlayer", string>("RemovePlayer");
 const roomLayout = gmcpJsonMessage<"Layout", RoomLayout>("Layout");
 const roomLayoutUpdate = gmcpJsonMessage<"LayoutUpdate", unknown>("LayoutUpdate");
+
+const roomWeatherUpdate = gmcpJsonMessage<"Weather", unknown>("Weather");
 
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -981,6 +1040,9 @@ function layoutUpdate(value: unknown): value is RoomLayoutUpdate {
     Array.isArray(value.bodies) && value.bodies.every(body);
 }
 
+const weatherUpdate = (value: unknown): value is RoomWeatherUpdate =>
+  record(value) && finite(value.num) && typeof value.room_lifetime === "string" && record(value.weather) && record(value.light);
+
 const GMCPRoomBase = GMCPPackage.with({
   packageName: "Room",
   messages: [
@@ -991,6 +1053,7 @@ const GMCPRoomBase = GMCPPackage.with({
     inbound(roomRemovePlayer),
     inbound(roomLayout),
     inbound(roomLayoutUpdate),
+    inbound(roomWeatherUpdate),
   ] as const,
 });
 
@@ -1010,6 +1073,9 @@ export class GMCPRoom extends GMCPRoomBase {
     this.on("layout", (data) => useRoomStore.getState().setRoomLayout(drawableLayout(data)));
     this.on("layoutUpdate", (data) => {
       if (layoutUpdate(data)) useRoomStore.getState().updateRoomLayout(data);
+    });
+    this.on("weather", (data) => {
+      if (weatherUpdate(data)) useRoomStore.getState().setRoomWeather(data);
     });
   }
 
