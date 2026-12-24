@@ -288,6 +288,24 @@ describe("Room.Layout", () => {
     return layout;
   }
 
+  it("takes what somebody here is doing, each time anew, and drops it malformed or for anyone else", () => {
+    currentLayout();
+    const person = useRoomStore.getState().roomLayout?.things.find((thing) => thing.id === "#5678");
+    const action = { num: 1234, room_lifetime: "room-1", id: "#5678", lifetime: person?.lifetime, action: "work", name: "crop_harvest", seconds: 6.5, target: "#9" };
+    const current = () => useRoomStore.getState().roomAction;
+    for (const bad of [{ ...action, seconds: -1 }, { ...action, seconds: "6" }, { ...action, name: 3 }, { ...action, target: 9 },
+      { ...action, room_lifetime: "gone" }, { ...action, lifetime: "gone" }, { ...action, id: "#77" }, { ...action, num: 1 }, null]) {
+      room.receive("Action", bad);
+      expect(current()).toBeNull();
+    }
+    room.receive("Action", action);
+    const first = current();
+    expect(first).toEqual(action);
+    room.receive("Action", { ...action });
+    expect(current()).toEqual(action);
+    expect(current()).not.toBe(first);
+  });
+
   it("applies body data only to an existing matching incarnation", () => {
     currentLayout();
     const changed = body();

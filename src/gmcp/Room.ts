@@ -415,6 +415,23 @@ export interface LayoutBody {
   form_parts?: LayoutFormPart[];
 }
 
+/** What a person this player can see is doing, sent once as it begins (Room.Action). */
+export interface RoomAction {
+  num: number;
+  room_lifetime: string;
+  /** The person, by the id and lifetime Room.Layout gives them. */
+  id: string;
+  lifetime: string;
+  /** The kind: social, ability, craft or work; a kind not known here is still an action. */
+  action: string;
+  /** Which one of that kind (wave, stir, felling); empty when the kind is all this player may know. */
+  name: string;
+  /** How long it goes on; 0 for a moment. */
+  seconds: number;
+  /** What it is done to, when this player can see that too. */
+  target?: string;
+}
+
 export interface RoomLayoutUpdate {
   num: number;
   room_lifetime: string;
@@ -616,6 +633,7 @@ const roomAddPlayer = gmcpJsonMessage<"AddPlayer", RoomPlayer>("AddPlayer");
 const roomRemovePlayer = gmcpJsonMessage<"RemovePlayer", string>("RemovePlayer");
 const roomLayout = gmcpJsonMessage<"Layout", RoomLayout>("Layout");
 const roomLayoutUpdate = gmcpJsonMessage<"LayoutUpdate", unknown>("LayoutUpdate");
+const roomAction = gmcpJsonMessage<"Action", unknown>("Action");
 
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -981,6 +999,13 @@ function layoutUpdate(value: unknown): value is RoomLayoutUpdate {
     Array.isArray(value.bodies) && value.bodies.every(body);
 }
 
+function roomActionData(value: unknown): value is RoomAction {
+  return record(value) && finite(value.num) && typeof value.room_lifetime === "string" &&
+    typeof value.id === "string" && typeof value.lifetime === "string" &&
+    typeof value.action === "string" && typeof value.name === "string" &&
+    finite(value.seconds) && value.seconds >= 0 && (value.target === undefined || typeof value.target === "string");
+}
+
 const GMCPRoomBase = GMCPPackage.with({
   packageName: "Room",
   messages: [
@@ -991,6 +1016,7 @@ const GMCPRoomBase = GMCPPackage.with({
     inbound(roomRemovePlayer),
     inbound(roomLayout),
     inbound(roomLayoutUpdate),
+    inbound(roomAction),
   ] as const,
 });
 
@@ -1010,6 +1036,9 @@ export class GMCPRoom extends GMCPRoomBase {
     this.on("layout", (data) => useRoomStore.getState().setRoomLayout(drawableLayout(data)));
     this.on("layoutUpdate", (data) => {
       if (layoutUpdate(data)) useRoomStore.getState().updateRoomLayout(data);
+    });
+    this.on("action", (data) => {
+      if (roomActionData(data)) useRoomStore.getState().setRoomAction(data);
     });
   }
 

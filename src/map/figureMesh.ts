@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { contrast, INK_DARK, overlayHex, toneOff } from "../avatar/colour";
 import { type Ears, type FigureParams, HANGS_LOOSE, type HairTexture, HORN_TONE, type Seam, STUBBLE_OPACITY } from "../avatar/figure";
+import { FRAME_NAMES, type FrameName } from "../gmcp/Room";
 import { type BodyFrame, type BodyFrames, frameEnd, frameMatrix, reclineMatrix } from "./bodyFrames";
 import { placeholderParts, planParts } from "./bodyPlanMesh";
 
@@ -1726,12 +1727,59 @@ export function standParts(p: FigureParams): Part[] {
   ];
 }
 
+/** What of a figure moves as one when it acts (`figureAction.ts`): `still` is the hips and legs. */
+export type FigureLimb = "still" | "trunk" | "head" | "right_upper_arm" | "right_forearm" | "right_hand" | "left_upper_arm" | "left_forearm" | "left_hand";
+/** Consecutive vertices of a figure's geometry that belong to one limb (`geometry.userData.limbs`). */
+export interface LimbRange { limb: FigureLimb; start: number; count: number }
+
+const LIMB_OF_PART: Readonly<Record<string, FigureLimb>> = {
+  foot: "still", shin: "still", thigh: "still", hips: "still", tail: "still",
+  torso: "trunk", shoulders: "trunk", neck: "trunk", wing: "trunk", strap: "trunk",
+};
+
+/** The limb a body frame belongs to. */
+export function limbOfFrame(name: FrameName): FigureLimb {
+  if (/_(upper_arm|forearm|hand)$/.test(name)) return name as FigureLimb;
+  return name === "head" ? "head" : name === "torso" || name === "neck" ? "trunk" : "still";
+}
+
+/** The limb a part belongs to, before a reclining figure is laid down: an arm, a seam or an unnamed part by the frame its middle is nearest. */
+function limbOfPart(part: Part, frames: BodyFrames): FigureLimb {
+  const known = part.name ? LIMB_OF_PART[part.name] : undefined;
+  if (known) return known;
+  const arm = part.name === "upper arm" || part.name === "forearm" || part.name === "hand";
+  if (part.name && !arm && part.name !== "band") return "head";
+  part.geometry.computeBoundingBox();
+  const middle = (part.geometry.boundingBox as THREE.Box3).getCenter(new THREE.Vector3());
+  let nearest: FigureLimb = "still";
+  let least = Number.POSITIVE_INFINITY;
+  for (const name of FRAME_NAMES) {
+    if (arm && !name.endsWith((part.name as string).replace(" ", "_"))) continue;
+    const f = frames[name];
+    const distance = new THREE.Line3(f.origin, frameEnd(f)).closestPointToPoint(middle, true, new THREE.Vector3()).distanceTo(middle);
+    if (distance < least) {
+      least = distance;
+      nearest = limbOfFrame(name);
+    }
+  }
+  return nearest;
+}
+
 /** The parts as one geometry, each part's colour in a `color` attribute (linear, as three.js expects). */
 export function figureGeometry(p: FigureParams): THREE.BufferGeometry {
   const colour = new THREE.Color();
   const toward = new THREE.Color();
   // A human or humanoid figure stands on the body frames the MOO sends; without them it is the placeholder.
   const parts = p.plan.kind !== "animal" && p.plan.kind !== "unknown" && !p.frames ? placeholderParts(p) : p.plan.kind === "human" ? figureParts(p) : planParts(p);
+  const limbs: LimbRange[] = [];
+  if (p.frames) {
+    let start = 0;
+    for (const part of parts) {
+      const count = part.geometry.getAttribute("position").count;
+      limbs.push({ limb: limbOfPart(part, p.frames as BodyFrames), start, count });
+      start += count;
+    }
+  }
   const geometries = parts.map(({ geometry: g, colour: hex, shade, tone }) => {
     g.deleteAttribute("uv");
     colour.set(hex);
@@ -1754,6 +1802,7 @@ export function figureGeometry(p: FigureParams): THREE.BufferGeometry {
   if (p.posture === "reclining") merged.applyMatrix4(reclineMatrix(p));
   merged.computeBoundingBox();
   merged.computeBoundingSphere();
+  merged.userData.limbs = limbs;
   return merged;
 }
 
