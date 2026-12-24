@@ -306,6 +306,14 @@ describe("Room.Layout", () => {
     expect(current()).not.toBe(first);
   });
 
+  it("reads an action as the live game sent it (captured 2026-12-24)", () => {
+    const live = JSON.parse('{"action":"work","id":"#11791","lifetime":"99263738-564e-4322-a94d-fcc986008078","name":"crop_harvest","num":15229,"room_lifetime":"59a8a11d-3005-404e-8013-37d94077fd68","seconds":2.5}');
+    const layout = sampleLayout();
+    useRoomStore.getState().setRoomLayout({ ...layout, num: live.num, room_lifetime: live.room_lifetime, things: [{ ...layout.things[0], id: live.id, lifetime: live.lifetime }] });
+    room.receive("Action", live);
+    expect(useRoomStore.getState().roomAction).toEqual(live);
+  });
+
   it("applies body data only to an existing matching incarnation", () => {
     currentLayout();
     const changed = body();
