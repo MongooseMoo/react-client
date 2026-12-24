@@ -2,11 +2,12 @@ import * as THREE from "three";
 import { colourHex, hexToNumber } from "../avatar/colour";
 import { type FigureParams, type Footprint, figureParams, UNCOLOURED_GARMENT, wornParts } from "../avatar/figure";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutStand, type LayoutThing, type LayoutVector, finishSurface, materialLook, type MaterialLook, materialSurface, type MaterialSurface, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, thingColours, thingLight } from "../gmcp/Room";
+import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutStand, type LayoutThing, type LayoutVector, finishSurface, materialLook, type MaterialLook, materialSurface, type MaterialSurface, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, sideOpen, thingColours, thingLight } from "../gmcp/Room";
 import { type BodyFrame, figureFrames, frameMatrix, sentFrames } from "./bodyFrames";
 import { FigureCache, figureMesh, headOutline, standParts } from "./figureMesh";
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
 import { followMeshFile, meshPartGeometry } from "./meshFiles";
+import { adaptedColour } from "./chromaticAdaptation";
 import { kelvinColour, luminance } from "./lightColour";
 import { emitterLuminance, ev100, FILL_LUX, meteredLuminance, placedLights, roomExposure } from "./lightUnits";
 import { moveThingLights, type RoomLights, roomLights } from "./roomLighting";
@@ -440,8 +441,11 @@ export const CRYSTAL_ROUGHNESS = 0.35;
 class Builder {
   private materials = new Map<string, THREE.Material>();
 
-  /** `exposure` is the room's (`roomExposure`): glows are stored pre-exposed, as every light is (`roomLights`). */
-  constructor(private figures?: FigureCache, private exposure = 1) {}
+  /**
+   * `exposure` is the room's (`roomExposure`): glows are stored pre-exposed, as every light is (`roomLights`), and in
+   * the colour the eye sees them after `adaptation` (`RoomLights.adaptation`).
+   */
+  constructor(private figures?: FigureCache, private exposure = 1, private adaptation = new THREE.Matrix3()) {}
 
   /**
    * A surface in `colour` that takes the light as `surface` (PLAIN_SURFACE when none is given). `opacity`
@@ -461,14 +465,15 @@ class Builder {
     const key = `${colour}:${opacity ?? 1}:${JSON.stringify(surface)}:${thickness}:${glow ? `${glow.colour}:${glow.luminance}:${glow.emitter}` : ""}:${options.doubleSided ? 2 : 1}:${JSON.stringify(options.detail ?? null)}`;
     let material = this.materials.get(key);
     if (!material) {
+      const emitted = glow && adaptedColour(this.adaptation, glow.colour);
       const params: THREE.MeshStandardMaterialParameters = {
         color: colour,
         roughness: surface.roughness,
         metalness: surface.metalness,
         transparent: opacity !== undefined,
         opacity: opacity ?? 1,
-        emissive: glow ? new THREE.Color().setRGB(...glow.colour, THREE.LinearSRGBColorSpace) : 0x000000,
-        emissiveIntensity: glow ? glow.luminance * this.exposure : 1,
+        emissive: emitted ? new THREE.Color().setRGB(...emitted, THREE.LinearSRGBColorSpace) : 0x000000,
+        emissiveIntensity: glow && emitted ? Math.min(GLOW_MOST, GLOW_CHANNEL_MOST / Math.max(...emitted), glow.luminance * this.exposure) : 1,
         depthWrite: opacity === undefined,
       };
       material = surface.clearcoat || surface.sheen || surface.transmission || options.detail?.anisotropy
@@ -792,6 +797,18 @@ function bodyQuaternion(pose: LayoutPose): THREE.Quaternion {
 
 const centre = (b: Bounds) => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] as const;
 
+/**
+ * The most a glow is drawn at, in pre-exposed units (1 is the room's white). The picture and its bounce light are kept
+ * in half floats, which hold up to 65,504 and turn anything above into infinity, and infinity comes out of the tone
+ * mapping black: a small bright bulb in a dim room was a black dot. The reddest light puts 4.7 times this in its red.
+ */
+const GLOW_MOST = 12000;
+/**
+ * The most any one channel of a glow is drawn at. Adaptation can raise a channel far above the light's luminance (a
+ * blue glow to an eye adapted to candle light: 17 times), past what `GLOW_MOST` alone keeps inside a half float.
+ */
+const GLOW_CHANNEL_MOST = 60000;
+
 /** How a surface emits: luminance in cd/m^2 in a linear colour of luminance 1; `emitter` for a sent light's glow. */
 interface Glow {
   colour: [number, number, number];
@@ -898,7 +915,10 @@ function collisionMeshes(builder: Builder, placed: PlacedThing): THREE.Mesh[] {
     : builder.box(f.bounds, material, "box"));
 }
 
-/** One wall's solid pieces around its doorways, and the doorways as orange openings. */
+/** How far natural ground runs round an open place, metres: just inside the sky dome (`roomLights`, 150 m). */
+const GROUND_RADIUS = 148;
+
+/** One wall's solid pieces around its doorways, and the doorways as orange openings. An open side has no solid pieces. */
 function buildWall(builder: Builder, layout: RoomLayout, wall: Wall, exits: THREE.Object3D[],
   edge?: { index: number; length: number },
 ): THREE.Group {
@@ -919,6 +939,7 @@ function buildWall(builder: Builder, layout: RoomLayout, wall: Wall, exits: THRE
   group.userData.wall = wall;
   group.userData.finish = roomFinish(layout, "wall")?.name;
   const solid = finishMaterial(builder, layout, "wall", WALL_COLOUR);
+  const open = sideOpen(layout, "wall");
   const doorway = builder.material(DOORWAY_COLOUR, { opacity: 0.55 });
   const sillMaterial = builder.material(DOORWAY_COLOUR);
 
@@ -936,12 +957,12 @@ function buildWall(builder: Builder, layout: RoomLayout, wall: Wall, exits: THRE
 
   let from = lo;
   for (const { exit, a, b } of openings) {
-    if (a > from) group.add(builder.box(piece(from, a, 0, h), solid, "wall"));
+    if (!open && a > from) group.add(builder.box(piece(from, a, 0, h), solid, "wall"));
     const measured = typeof exit.height_m === "number" && Number.isFinite(exit.height_m) && exit.height_m > 0;
     const bottom = measured ? THREE.MathUtils.clamp(exit.at[2], 0, h) : 0;
     const doorTop = measured ? Math.min(h, bottom + exit.height_m!) : Math.min(2.05, h * 0.85);
-    if (bottom > 0) group.add(builder.box(piece(a, b, 0, bottom), solid, "below sill"));
-    if (h > doorTop) group.add(builder.box(piece(a, b, doorTop, h), solid, "lintel"));
+    if (!open && bottom > 0) group.add(builder.box(piece(a, b, 0, bottom), solid, "below sill"));
+    if (!open && h > doorTop) group.add(builder.box(piece(a, b, doorTop, h), solid, "lintel"));
     const fraction = exit.leaf === 1 ? exit.open_fraction : undefined;
     const closed = fraction === 0;
     const surface = !measured ? doorway : builder.material(closed ? 0x93a4b8 : 0x8cccc1, {
@@ -965,7 +986,7 @@ function buildWall(builder: Builder, layout: RoomLayout, wall: Wall, exits: THRE
     exits.push(threshold);
     from = Math.max(from, b);
   }
-  if (hi > from) group.add(builder.box(piece(from, hi, 0, h), solid, "wall"));
+  if (!open && hi > from) group.add(builder.box(piece(from, hi, 0, h), solid, "wall"));
   return group;
 }
 
@@ -994,12 +1015,12 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
   // the room's exposure, so what the scene writes into its half-float target (`roomPost`) sits near display range
   // instead of in cd/m^2, which a bare bulb (about 150,000 cd/m^2) overflows. The renderer's own exposure stays 1.
   const exposure = roomExposure(roomLight(layout));
-  const builder = new Builder(figures, exposure);
   const [w, d] = layout.size;
   const root = new THREE.Group();
   const exits: THREE.Object3D[] = [];
 
   const lights = roomLights(layout, placed, exposure);
+  const builder = new Builder(figures, exposure, lights.adaptation);
   for (const object of lights.objects) root.add(object);
   // Frostbite p.87: L = 2^(EV100 - 3), the luminance a meter reads at this exposure.
   const screenGlow = 2 ** (ev100(meteredLuminance(lights.light?.lux ?? FILL_LUX)) - 3);
@@ -1023,7 +1044,17 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
     }
   }
   ceiling.userData.finish = roomFinish(layout, "ceiling")?.name;
+  // Under open sky the slab stays in the scene, for the view and the light bake to switch, and draws nothing.
+  if (sideOpen(layout, "ceiling")) ceiling.material = new THREE.MeshBasicMaterial({ visible: false });
   root.add(ceiling);
+  // Natural ground does not stop at the edge of an open place: it runs on to the horizon, just inside the sky dome.
+  if (roomFinish(layout, "floor")?.terrain && sideOpen(layout, "wall") && sideOpen(layout, "ceiling")) {
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(GROUND_RADIUS, 64), floor.material);
+    ground.position.z = -0.021;
+    ground.receiveShadow = true;
+    ground.userData.part = "ground";
+    root.add(ground);
+  }
 
   // Floor grid at the plan's scale-bar step, so both views measure alike.
   const step = scaleBarLength(w);
@@ -1202,7 +1233,7 @@ export function updateRoomOccupants(room: RoomScene, placed: PlacedThing[], youI
     if (!isPerson(p.thing) || kept.has(p.thing.id)) continue;
     const id = p.thing.id;
     // A person's materials leave with them. Figure geometry is shared through the room's cache.
-    const builder = new Builder(figures, room.exposure);
+    const builder = new Builder(figures, room.exposure, room.lights.adaptation);
     const group = new THREE.Group();
     group.name = id;
     group.userData.thingId = id;

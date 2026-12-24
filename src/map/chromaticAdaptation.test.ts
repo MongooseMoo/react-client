@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import type { LayoutLightSource, LayoutRoomLight, LayoutVector } from "../gmcp/Room";
 import {
   adaptationMatrix,
+  adaptedColour,
   adaptingLuminance,
   adaptingWhite,
   degreeOfAdaptation,
-  isIdentity,
   M16,
   roomAdaptation,
   SURROUND_F,
@@ -88,6 +88,18 @@ describe("the adaptation matrix", () => {
   });
 });
 
+describe("a light's colour as the adapted eye sees it", () => {
+  it("is unchanged by a room lit with the display's white", () => {
+    for (const c of [[1, 1, 1], kelvinColour(1900), kelvinColour(12000)] as Rgb[]) expectClose(adaptedColour(adaptationMatrix([1, 1, 1], 0.82), c), c);
+  });
+
+  it("goes through the room's matrix, and never below zero", () => {
+    const m = adaptationMatrix(kelvinColour(1900), 0.82);
+    expectClose(adaptedColour(m, kelvinColour(1900)), apply(m, kelvinColour(1900)));
+    expect(adaptedColour(new THREE.Matrix3().set(1, -2, 0, 0, 1, 0, 0, 0, 1), [1, 1, 1])).toEqual([0, 1, 1]);
+  });
+});
+
 describe("the colour the eye adapts to in a room", () => {
   it("is none without sent light or when nothing reaches the centre", () => {
     expect(adaptingWhite(undefined, [lamp(2700, 800, [0, 0, 2])])).toBeUndefined();
@@ -115,9 +127,9 @@ describe("the colour the eye adapts to in a room", () => {
   });
 
   it("gives an adaptation for a lamp-lit room and none for a room without sent light", () => {
-    expect(isIdentity(roomAdaptation(undefined, []))).toBe(true);
+    expect(isIdentityWithin(roomAdaptation(undefined, []), 1e-12)).toBe(true);
     const m = roomAdaptation({ lux: 100 }, [lamp(2700, 800, [0, 0, 2])]);
-    expect(isIdentity(m)).toBe(false);
+    expect(isIdentityWithin(m, 1e-6)).toBe(false);
     expectClose(m.elements, adaptationMatrix(kelvinColour(2700), degreeOfAdaptation(adaptingLuminance(100))).elements, 9);
   });
 });

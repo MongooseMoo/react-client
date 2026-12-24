@@ -14,7 +14,7 @@
  * intensity is candela, Ambient and Hemisphere intensity is irradiance in lux, and a pixel's value is luminance in
  * cd/m^2 before exposure and tone mapping.
  */
-import { isLayoutPose, type LayoutLightSource, type LayoutRoomLight, type LayoutVector, thingLight } from "../gmcp/Room";
+import { isLayoutPose, type LayoutLightSource, type LayoutOpeningLight, type LayoutRoomLight, type LayoutVector, thingLight } from "../gmcp/Room";
 import type { PlacedThing } from "./roomLayout";
 
 /** A thing's light and where it is: its body's centre (the wire gives a light no position of its own). */
@@ -131,6 +131,18 @@ export function illuminanceAtCentre(light: LayoutLightSource, at: LayoutVector):
   return (pointCandela(light.lumens) * cosFloor) / Math.max(d2, 0.01);
 }
 
+/**
+ * The illuminance an opening's light gives a level floor at the room's centre, lux, as the MOO works it out
+ * (`$room:opening_light`): a glowing disk, phi / pi (d^2 + r^2), times the cosine off its axis.
+ */
+export function openingLuxAtCentre({ at, dir, lumens, radius }: LayoutOpeningLight): number {
+  const d2 = at[0] * at[0] + at[1] * at[1] + at[2] * at[2];
+  const d = Math.sqrt(d2);
+  const cos = d > 0 ? Math.max(0, -(at[0] * dir[0] + at[1] * dir[1] + at[2] * dir[2]) / d) : 1;
+  const reach = d2 + radius * radius;
+  return reach > 0 ? (lumens / (Math.PI * reach)) * cos : 0;
+}
+
 /** A value to two significant figures, as a plain number (150, 5, 0.2, 0.0008). */
 const twoFigures = (n: number): string => String(Number(n.toPrecision(2)));
 
@@ -156,6 +168,8 @@ export function lightWords(light: LayoutRoomLight | undefined, sources: PlacedLi
     if (sky.moon && sky.moon.dir[2] > 0) shares.push({ text: "moonlight", lux: sky.moon.lux * sky.moon.dir[2] });
   }
   for (const { name, light: source, at } of sources) shares.push({ text: `from ${name}`, lux: illuminanceAtCentre(source, at) });
+  for (const opening of light.openings ?? []) shares.push({ text: "from the next room", lux: openingLuxAtCentre(opening) });
+  if (light.fill_lux) shares.push({ text: "general light", lux: light.fill_lux });
   const totals = new Map<string, number>();
   for (const share of shares) totals.set(share.text, (totals.get(share.text) ?? 0) + share.lux);
   let best: [string, number] | undefined;

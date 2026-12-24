@@ -10,6 +10,7 @@ import {
   lightWords,
   meteredLuminance,
   needsNightVision,
+  openingLuxAtCentre,
   placedLights,
   pointCandela,
   rodSaturation,
@@ -123,6 +124,18 @@ describe("Room.Layout light readers", () => {
     expect(roomLight(layout({ light: { lux: 50000, sky } }))).toEqual({ lux: 50000, sky });
     // A sky whose sun points nowhere is dropped; the room's lux is kept.
     expect(roomLight(layout({ light: { lux: 50000, sky: { ...sky, sun: { ...sky.sun, dir: [0, 0, 2] } } } }))).toEqual({ lux: 50000 });
+  });
+
+  it("reads the light coming through openings and the builder's fill", () => {
+    // $gmcp_room:layout_light(#1246), 2026-12-24, one of its three doorways.
+    const opening = { at: [2.7, 0, 1.05], dir: [-1, 0, 0], lumens: 1032.84, radius: 0.7756 };
+    const light = { lux: 56.2, openings: [opening, { ...opening, dir: [0, 0, 3] }], fill_lux: 5 };
+    expect(roomLight(layout({ light }))).toEqual({ lux: 56.2, openings: [opening], fill_lux: 5 });
+    expect(roomLight(layout({ light: { lux: 1, openings: "wide", fill_lux: 0 } }))).toEqual({ lux: 1 });
+    // By hand: d^2 = 7.29 + 1.1025 = 8.3925, cos = 2.7 / 2.89698 = 0.93200, 1032.84 / (pi (8.3925 + 0.60155)) x 0.932 = 34.07 lux.
+    expect(openingLuxAtCentre(opening as never)).toBeCloseTo(34.07, 1);
+    expect(openingLuxAtCentre({ ...opening, dir: [1, 0, 0] } as never)).toBe(0);
+    expect(lightWords(roomLight(layout({ light: { ...light, fill_lux: 0 } })), [])).toContain("mostly from the next room");
   });
 
   it("reads a thing's light and gives none for a malformed one", () => {

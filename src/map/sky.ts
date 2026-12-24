@@ -160,6 +160,7 @@ uniform vec3 moonDir;
 uniform vec3 moonRadiance;
 uniform float discCos;
 uniform float exposure;
+uniform mat3 adaptation;
 varying vec3 vWorld;
 
 float channel(int c, float theta, float gamma) {
@@ -188,16 +189,19 @@ void main() {
     radiance = uniformSky;
   }
   if (dir.z >= 0.0 && dot(dir, moonDir) > discCos) radiance += moonRadiance;
-  gl_FragColor = vec4(radiance * exposure, 1.0);
+  // As the eye adapted to the room's light sees it. A sun disc in a dimly metered room is past what the picture's half
+  // floats hold, which would draw it black, so it stops short of that.
+  gl_FragColor = vec4(min(max(adaptation * radiance, vec3(0.0)) * exposure, vec3(60000.0)), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
 /**
  * The sky dome, a sphere of `radius` round the room drawn behind everything, in cd/m^2 times the room's `exposure`
- * (pre-exposure, `buildRoomScene`), tone mapped with the rest.
+ * (pre-exposure, `buildRoomScene`) and seen through the room's `adaptation` (`chromaticAdaptation.ts`), tone mapped with
+ * the rest.
  */
-export function skyDome(look: SkyLook, radius: number, exposure = 1): THREE.Mesh {
+export function skyDome(look: SkyLook, radius: number, exposure = 1, adaptation = new THREE.Matrix3()): THREE.Mesh {
   const config = look.channels.length ? look.channels.flatMap((c) => c.config) : new Array<number>(27).fill(0);
   const scale = look.channels.length ? look.channels.map((c, i) => c.radiance * look.scale[i]) : [0, 0, 0];
   const v = (c: readonly number[] | undefined) => new THREE.Vector3(...(c ?? [0, 0, 0]));
@@ -219,6 +223,7 @@ export function skyDome(look: SkyLook, radius: number, exposure = 1): THREE.Mesh
       moonRadiance: { value: v(look.moon?.radiance) },
       discCos: { value: 1 - DISC_SOLID_ANGLE / (2 * Math.PI) },
       exposure: { value: exposure },
+      adaptation: { value: adaptation },
     },
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 64, 32), material);
