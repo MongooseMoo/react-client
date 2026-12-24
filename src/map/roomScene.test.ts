@@ -399,6 +399,18 @@ describe("buildRoomScene", () => {
     disposeRoomScene(scene);
   });
 
+  it("draws a tiny bright lamp in a dim room within what the picture's half floats hold", () => {
+    const layout = livingRoomLayout();
+    const lamp = layout.things.find((t) => t.light) ?? layout.things[0];
+    lamp.light = { lumens: 20400, cct: 1000, shape: "point", radius: 0, on: true };
+    layout.light = { lux: 1 };
+    const scene = build(layout);
+    const glowing = meshes(scene.things.get(lamp.id)).map((m) => m.material as THREE.MeshStandardMaterial).filter((m) => m.userData.emitter);
+    expect(glowing.length).toBeGreaterThan(0);
+    for (const m of glowing) expect(m.emissiveIntensity * Math.max(m.emissive.r, m.emissive.g, m.emissive.b)).toBeLessThan(65504);
+    disposeRoomScene(scene);
+  });
+
   it("ends a floor that is not natural ground at the edge of an open place", () => {
     const layout = livingRoomLayout();
     layout.finishes = { floor: { name: "wood", colour: "#ab8561" }, wall: { name: "open" }, ceiling: { name: "open" } };

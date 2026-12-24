@@ -795,9 +795,9 @@ const centre = (b: Bounds) => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] as const;
 /**
  * The most a glow is drawn at, in pre-exposed units (1 is the room's white). The picture and its bounce light are kept
  * in half floats, which hold up to 65,504 and turn anything above into infinity, and infinity comes out of the tone
- * mapping black: a small bright bulb in a dim room was a black dot. This is far past where the screen is plain white.
+ * mapping black: a small bright bulb in a dim room was a black dot. The reddest light puts 4.7 times this in its red.
  */
-const GLOW_MOST = 4096;
+const GLOW_MOST = 12000;
 
 /** How a surface emits: luminance in cd/m^2 in a linear colour of luminance 1; `emitter` for a sent light's glow. */
 interface Glow {
