@@ -80,6 +80,8 @@ All light is in physical units. Lengths are metres in the room's frame; directio
 | `light.sky.sun` | `dir` toward the sun, `lux` its direct normal illuminance, `cct` its colour temperature in kelvin. |
 | `light.sky.moon` | The same for the Moon, or absent. |
 | `light.sky.diffuse_lux`, `light.sky.cct` | The sky's own illuminance on a level surface (no sun or Moon disc), and its colour temperature. |
+| `light.openings` | Light coming in from neighbouring rooms, a list of `{at, dir, lumens, radius}`: each opening as a disk of `radius` metres at `at` (room frame), glowing along the unit vector `dir` into the room. Sent only when there is some. |
+| `light.fill_lux` | The builder's own light from no source, lux, even everywhere. Sent only when there is some. |
 
 ```json
 "light": {"lumens": 800.0, "cct": 2700, "shape": "spot", "radius": 0.04, "cone_deg": 60.0, "dir": [0.0, 0.0, -1.0], "on": true}

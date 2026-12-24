@@ -20,4 +20,4 @@ Warm light must not turn brown wood pink in the 3D views.
 - The wood test alone passes on the old source at the light stage: the pink came from the post step after it.
 
 ## Next step
-Nothing after the commit. Not verified: no rendered picture was looked at.
+Done. Pub and stables were drawn with it on 2026-12-24: wood is brown under warm lamps.
