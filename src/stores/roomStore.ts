@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { GMCPMessageRoomInfo, RoomLayout, RoomLayoutUpdate, RoomPlayer, RoomWeatherUpdate } from "../gmcp/Room";
+import type { GMCPMessageRoomInfo, LayoutBeyond, RoomBeyondUpdate, RoomLayout, RoomLayoutUpdate, RoomPlayer, RoomWeatherUpdate } from "../gmcp/Room";
 import { lightLooksChanged } from "../map/lightUnits";
 
 /**
@@ -29,6 +29,8 @@ interface RoomState {
   roomPlayers: RoomPlayer[];
   /** The current spatial room's Room.Layout; null outside spatial rooms. */
   roomLayout: RoomLayout | null;
+  /** What is seen through that room's doorways (Room.Beyond); empty when nothing is. */
+  roomBeyond: LayoutBeyond[];
   /** A new Room.Info means a new room — replace info, clear the player list, and keep the layout only if it is this room's. */
   setRoomInfo: (info: GMCPMessageRoomInfo) => void;
   setRoomLayout: (layout: RoomLayout) => void;
@@ -36,6 +38,8 @@ interface RoomState {
   updateRoomLayout: (update: RoomLayoutUpdate) => void;
   /** The weather over the matching room. Its light is taken only when it looks different: new light is baked afresh. */
   setRoomWeather: (update: RoomWeatherUpdate) => void;
+  /** What is seen through the matching room's doorways. The same rooms in a light that looks the same change nothing. */
+  setRoomBeyond: (update: RoomBeyondUpdate) => void;
   setRoomPlayers: (players: RoomPlayer[]) => void;
   addPlayer: (player: RoomPlayer) => void;
   removePlayer: (name: string) => void;
@@ -46,14 +50,16 @@ export const useRoomStore = create<RoomState>((set) => ({
   roomInfo: null,
   roomPlayers: [],
   roomLayout: null,
+  roomBeyond: [],
   setRoomInfo: (info) =>
     set((state) =>
       state.roomLayout?.num === info.num
         ? { roomInfo: info, roomPlayers: [] }
-        : { roomInfo: info, roomPlayers: [], roomLayout: null }
+        : { roomInfo: info, roomPlayers: [], roomLayout: null, roomBeyond: [] }
     ),
   setRoomLayout: (layout) => set((state) =>
-    (state.roomInfo && state.roomInfo.num !== layout.num) || sameRoomData(state.roomLayout, layout) ? state : { roomLayout: layout }),
+    (state.roomInfo && state.roomInfo.num !== layout.num) || sameRoomData(state.roomLayout, layout) ? state :
+      state.roomLayout?.num === layout.num && state.roomLayout.room_lifetime === layout.room_lifetime ? { roomLayout: layout } : { roomLayout: layout, roomBeyond: [] }),
   updateRoomLayout: (update) => set((state) => {
     const layout = state.roomLayout;
     if (!layout || layout.num !== update.num || layout.room_lifetime !== update.room_lifetime) return state;
@@ -74,6 +80,15 @@ export const useRoomStore = create<RoomState>((set) => ({
     if (!lit && sameRoomData(layout.weather, weather)) return state;
     return { roomLayout: { ...layout, weather, ...(lit ? { light } : {}) } };
   }),
+  setRoomBeyond: ({ num, room_lifetime, beyond }) => set((state) => {
+    if (state.roomLayout?.num !== num || state.roomLayout.room_lifetime !== room_lifetime) return state;
+    const same = beyond.length === state.roomBeyond.length && beyond.every((entry, i) => {
+      const was = state.roomBeyond[i];
+      return !lightLooksChanged(was.layout, entry.layout) &&
+        sameRoomData({ ...was, layout: { ...was.layout, light: 0 } }, { ...entry, layout: { ...entry.layout, light: 0 } });
+    });
+    return same ? state : { roomBeyond: beyond };
+  }),
   setRoomPlayers: (players) => set({ roomPlayers: sortByFullname(players) }),
   addPlayer: (player) =>
     set((state) =>
@@ -85,5 +100,5 @@ export const useRoomStore = create<RoomState>((set) => ({
     set((state) => ({
       roomPlayers: state.roomPlayers.filter((p) => p.name !== name),
     })),
-  reset: () => set({ roomInfo: null, roomPlayers: [], roomLayout: null }),
+  reset: () => set({ roomInfo: null, roomPlayers: [], roomLayout: null, roomBeyond: [] }),
 }));

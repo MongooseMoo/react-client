@@ -123,7 +123,7 @@ export function solidBoxes(room: RoomScene): THREE.Box3[] {
 
 /**
  * Sets the room as a capture sees it and returns what puts it back: walls whole and the ceiling on (the view cuts and
- * hides them), people and the view's markers, outlines, doorway overlays and floor grid hidden (`hide` adds more), each
+ * hides them), people, the rooms beyond the doorways (their light is sent as the openings'), the view's markers, outlines, doorway overlays and floor grid hidden (`hide` adds more), each
  * sent light's glow dark and the sun and Moon discs off (both are already their lights; Frostbite p.73 notes captured
  * emissives double-count).
  */
@@ -133,7 +133,7 @@ export function stageForCapture(room: RoomScene, hide: THREE.Object3D[] = []): (
   const ceilingShown = room.ceiling.visible;
   for (const w of walls) { w.scale.z = 1; w.visible = true; }
   room.ceiling.visible = true;
-  const hidden: THREE.Object3D[] = [...room.exits, ...room.markers.values(), ...hide];
+  const hidden: THREE.Object3D[] = [...room.exits, ...room.markers.values(), ...(room.next ? [room.next] : []), ...hide];
   room.root.traverse((o) => { if (o.userData.part === "grid") hidden.push(o); });
   for (const group of room.things.values()) if (group.userData.form === "person") hidden.push(group);
   const was = hidden.map((o) => o.visible);

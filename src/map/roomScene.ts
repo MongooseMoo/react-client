@@ -369,7 +369,7 @@ const KNOB_COLOUR = 0xc9a648;
 const SCREEN_COLOUR = 0x101014;
 
 /** Wall thickness, outside the room's box. */
-const WALL_THICKNESS = 0.08;
+export const WALL_THICKNESS = 0.08;
 /** How high a wall facing the dollhouse camera stays, so it does not hide the room. */
 export const CUT_WALL_HEIGHT = 0.3;
 export const DEFAULT_EYE_HEIGHT = 1.6;
@@ -383,6 +383,8 @@ export interface RoomSceneInput {
   youId: string;
   /** Figure geometries kept across rebuilds; without one, every figure is built afresh and freed with the scene. */
   figures?: FigureCache;
+  /** Drawn at this exposure instead of the room's own: a room seen from another (`nextRoom.ts`). */
+  exposure?: number;
 }
 
 const hexString = (colour: number) => `#${colour.toString(16).padStart(6, "0")}`;
@@ -412,6 +414,8 @@ export interface RoomScene {
    * rings sit outside the things' groups, so no ray cast at the things meets one and no figure's drawn box includes one.
    */
   markers: Map<string, THREE.Mesh>;
+  /** What is seen through the doorways (`showNextRooms`), inside `root`; shown from your eyes only. */
+  next?: THREE.Group;
 }
 
 /** The box round a figure geometry's vertices above `chin`, worked out once per geometry. */
@@ -1008,11 +1012,11 @@ const SCREEN_GLOW: [number, number, number] = (() => {
   return [c.r / y, c.g / y, c.b / y];
 })();
 
-export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInput): RoomScene {
+export function buildRoomScene({ layout, placed, youId, figures, exposure: from }: RoomSceneInput): RoomScene {
   // Pre-exposure (Frostbite, Lagarde and de Rousiers 2014, section 5.1): every light and glow is stored multiplied by
   // the room's exposure, so what the scene writes into its half-float target (`roomPost`) sits near display range
   // instead of in cd/m^2, which a bare bulb (about 150,000 cd/m^2) overflows. The renderer's own exposure stays 1.
-  const exposure = roomExposure(roomLight(layout));
+  const exposure = from ?? roomExposure(roomLight(layout));
   const [w, d] = layout.size;
   const root = new THREE.Group();
   const exits: THREE.Object3D[] = [];
@@ -1081,6 +1085,7 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
       segment.userData.outward = new THREE.Vector3(dy / length, -dx / length, 0);
       const side = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "south" : "north") : (dy > 0 ? "east" : "west");
       segment.userData.wall = side;
+      segment.userData.edge = index;
       walls[side].add(segment);
     });
   }
@@ -1185,7 +1190,7 @@ export function buildRoomScene({ layout, placed, youId, figures }: RoomSceneInpu
   }
   markSurfaceGrain(root);
   root.updateMatrixWorld(true);
-  const room = { root, walls, ceiling, exits, things, labelPoints, heads, markers: new Map<string, THREE.Mesh>(), lights, exposure };
+  const room: RoomScene = { root, walls, ceiling, exits, things, labelPoints, heads, markers: new Map<string, THREE.Mesh>(), lights, exposure };
   updateRoomOccupants(room, placed, youId, figures);
   return room;
 }
@@ -1409,6 +1414,7 @@ export function cutWalls(scene: RoomScene, layout: RoomLayout, camera: THREE.Vec
     scene.walls[wall].scale.z = mode === "dollhouse" && !outline && outside[wall] ? cut : 1;
   }
   scene.ceiling.visible = mode === "eyes";
+  if (scene.next) scene.next.visible = mode === "eyes";
 }
 
 export interface CameraPose {
@@ -1866,7 +1872,8 @@ export function disposeRoomScene(scene: RoomScene): void {
   disposeMeshes(scene.root);
 }
 
-function disposeMeshes(root: THREE.Object3D): void {
+/** Frees every geometry and material under `root`. */
+export function disposeMeshes(root: THREE.Object3D): void {
   const materials = new Set<THREE.Material>();
   root.traverse((object) => {
     if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments || object instanceof THREE.Points) {

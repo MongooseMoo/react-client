@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { webAudioToMongooseVector } from "../audio/mongooseCoordinates";
-import { type LayoutVector, type RoomLayout, roomLight } from "../gmcp/Room";
+import { type LayoutBeyond, type LayoutVector, type RoomLayout, roomLight } from "../gmcp/Room";
 import {
   type Box,
   displayName,
@@ -57,6 +57,7 @@ import {
   zoomedFov,
   zoomedFovBy,
 } from "../map/roomScene";
+import { showNextRooms } from "../map/nextRoom";
 import { onMeshFileArrived } from "../map/meshFiles";
 import { roomRenderer } from "../map/roomRenderer";
 import { lightLooksChanged, needsNightVision, placedLights } from "../map/lightUnits";
@@ -77,6 +78,8 @@ import { useSpatialStore } from "../stores/spatialStore";
 interface RoomLayout3DProps {
   layout: RoomLayout;
   placed: PlacedThing[];
+  /** What is seen through the doorways, drawn in Your eyes. */
+  beyond: LayoutBeyond[];
   youId: string;
   label: string;
   mode: CameraMode;
@@ -195,7 +198,7 @@ function applyPose(stage: Stage, pose: CameraPose) {
   stage.camera.lookAt(stage.controls.target);
 }
 
-const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, label, mode, selectedId, onSelect, onExit, onFitting, onInspect }) => {
+const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, beyond, youId, label, mode, selectedId, onSelect, onExit, onFitting, onInspect }) => {
   const frameRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<Stage | null>(null);
   const modeRef = useRef(mode);
@@ -502,6 +505,17 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, youId, labe
     stage.renderer.shadowMap.needsUpdate = true;
     stage.requestDraw();
   }, [layout, placed, youId, mode]);
+
+  // The rooms beyond the doorways: built again when they change, or when the room they are seen from was.
+  const drawnBeyond = useRef<{ room: RoomScene; beyond: LayoutBeyond[] } | null>(null);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage?.room || mode !== "eyes") return;
+    if (drawnBeyond.current?.room === stage.room && drawnBeyond.current.beyond === beyond) return;
+    showNextRooms(stage.room, layout, beyond);
+    drawnBeyond.current = { room: stage.room, beyond };
+    stage.requestDraw();
+  }, [beyond, layout, placed, youId, mode]);
 
   // The selection changed (in a list, in this picture, by interact mode): outline it. Nothing else moves.
   useEffect(() => {

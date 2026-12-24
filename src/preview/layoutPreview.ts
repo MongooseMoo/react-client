@@ -1,7 +1,8 @@
 import * as THREE from "three";
-import { drawableLayout, formPartsProblem, wornProblems } from "../gmcp/Room";
+import { drawableLayout, type LayoutBeyond, formPartsProblem, wornProblems } from "../gmcp/Room";
 import { meshFilesSettled } from "../map/meshFiles";
 import { placeThings } from "../map/roomLayout";
+import { showNextRooms } from "../map/nextRoom";
 import { roomPost } from "../map/roomPost";
 import { roomRenderer } from "../map/roomRenderer";
 import { buildRoomScene, disposeRoomScene, type RoomScene } from "../map/roomScene";
@@ -80,6 +81,8 @@ window.preview = {
     const bounce = await light.bake();
     weather = fallingWeather(layout, room.exposure);
     if (weather) scene.add(weather.root);
+    // Room.Beyond's list, when the input carries one as `beyond`: seen in the views from inside the room.
+    showNextRooms(room, layout, (layout as { beyond?: LayoutBeyond[] }).beyond ?? []);
     renderer.shadowMap.needsUpdate = true;
     return {
       bounce,

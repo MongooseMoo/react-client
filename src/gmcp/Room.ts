@@ -470,6 +470,22 @@ export interface RoomWeatherUpdate {
   light: unknown;
 }
 
+/** One doorway you can see through: the next room, drawn with its floor's middle at `at` in this room's metres. */
+export interface LayoutBeyond {
+  /** The doorway's name, as in `RoomLayout.exits`. */
+  exit: string;
+  at: LayoutVector;
+  /** The next room as its own Room.Layout; its things are only those in sight from where you stand. */
+  layout: RoomLayout;
+}
+
+/** `Room.Beyond`: what you see through the open doorways of the room you are in. */
+export interface RoomBeyondUpdate {
+  num: number;
+  room_lifetime: string;
+  beyond: LayoutBeyond[];
+}
+
 export interface RoomLayoutUpdate {
   num: number;
   room_lifetime: string;
@@ -675,6 +691,7 @@ const roomLayout = gmcpJsonMessage<"Layout", RoomLayout>("Layout");
 const roomLayoutUpdate = gmcpJsonMessage<"LayoutUpdate", unknown>("LayoutUpdate");
 
 const roomWeatherUpdate = gmcpJsonMessage<"Weather", unknown>("Weather");
+const roomBeyondUpdate = gmcpJsonMessage<"Beyond", unknown>("Beyond");
 
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -1043,6 +1060,11 @@ function layoutUpdate(value: unknown): value is RoomLayoutUpdate {
 const weatherUpdate = (value: unknown): value is RoomWeatherUpdate =>
   record(value) && finite(value.num) && typeof value.room_lifetime === "string" && record(value.weather) && record(value.light);
 
+const beyondUpdate = (value: unknown): value is RoomBeyondUpdate =>
+  record(value) && finite(value.num) && typeof value.room_lifetime === "string" && Array.isArray(value.beyond) &&
+  value.beyond.every((entry) => record(entry) && typeof entry.exit === "string" && vector(entry.at) && record(entry.layout) &&
+    finite(entry.layout.num) && vector(entry.layout.size) && Array.isArray(entry.layout.things) && Array.isArray(entry.layout.exits));
+
 const GMCPRoomBase = GMCPPackage.with({
   packageName: "Room",
   messages: [
@@ -1054,6 +1076,7 @@ const GMCPRoomBase = GMCPPackage.with({
     inbound(roomLayout),
     inbound(roomLayoutUpdate),
     inbound(roomWeatherUpdate),
+    inbound(roomBeyondUpdate),
   ] as const,
 });
 
@@ -1076,6 +1099,10 @@ export class GMCPRoom extends GMCPRoomBase {
     });
     this.on("weather", (data) => {
       if (weatherUpdate(data)) useRoomStore.getState().setRoomWeather(data);
+    });
+    this.on("beyond", (data) => {
+      if (!beyondUpdate(data)) return;
+      useRoomStore.getState().setRoomBeyond({ ...data, beyond: data.beyond.map((entry) => ({ ...entry, layout: drawableLayout(entry.layout) })) });
     });
   }
 

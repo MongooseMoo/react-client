@@ -5,6 +5,7 @@ import { type RoomLayout, roomFinish, roomLight } from "../gmcp/Room";
 import { lightWords, placedLights } from "../map/lightUnits";
 import { describeWhere, layoutSummary, metres, placeThings } from "../map/roomLayout";
 import { useItemsStore } from "../stores/itemsStore";
+import { useRoomStore } from "../stores/roomStore";
 import { useSpatialStore } from "../stores/spatialStore";
 import { stripMudAnsiTags } from "../stripMudAnsiTags";
 import { type LocalStorageSchema, loadStoredValue, saveStoredValue } from "../persistence";
@@ -77,6 +78,7 @@ const RoomLayoutView: React.FC<RoomLayoutViewProps> = ({ layout, roomName, onCho
   };
 
   const placed = useMemo(() => placeThings(layout), [layout]);
+  const beyond = useRoomStore((state) => state.roomBeyond);
   // The room's light in words, from what the MOO sends; nothing when it sends none.
   const light = useMemo(() => lightWords(roomLight(layout), placedLights(placed)), [layout, placed]);
   const summary = layoutSummary(name, layout);
@@ -128,6 +130,7 @@ const RoomLayoutView: React.FC<RoomLayoutViewProps> = ({ layout, roomName, onCho
           <RoomLayout3D
             layout={layout}
             placed={placed}
+            beyond={beyond}
             youId={youId}
             label={summary}
             mode={view}

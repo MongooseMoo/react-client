@@ -14,12 +14,18 @@ Plan: "Go!" (Q, 2026-12-24), to the four steps under Goal.
 
 - [x] Remove the ground drawn on to the horizon: `npx vitest run src/map/roomScene.test.ts`. Done when the floor's extent is the room's size. Evidence: test "ends the ground where the room ends" passes.
 - [x] Read and draw `light.sky.clouds`, `bodies`, `stars`, `weather` and `Room.Weather`: `npx vitest run src/map/weather.test.ts`. Done when its tests pass and `npx tsc --noEmit -p .` is clean. Evidence: 971 tests in src/map, src/gmcp and src/stores pass, tsc clean.
-- [ ] Look at real skies: `node scripts/preview-layout.mjs`. Done when pictures of an overcast yard, a partly cloudy path, a rainy yard and a starry night have been looked at and any fault fixed.
-- [ ] Draw the next room through its doorway from what is sent: `npx vitest run src/map/nextRoom.test.ts`. Done when the test passes and a picture shows it.
-- [ ] Say all of it in the contract: `git diff origin/master -- docs/room-layout.md`. Done when every new field is described and `terrain` is gone.
+- [x] Look at real skies: `node scripts/preview-layout.mjs`. Done when pictures of an overcast yard, a partly cloudy path, a rainy yard and a starry night have been looked at and any fault fixed. | Evidence: eight pictures looked at; a brown night sky and square snowflakes fixed and drawn again.
+- [x] Draw the next room through its doorway from what is sent: `npx vitest run src/map/nextRoom.test.ts`. Done when the test passes and a picture shows it. | Evidence: 6 tests pass, tsc clean; pictures of four live places looked at, and the next room's walls showing at the corners fixed and two drawn again.
+- [x] Say all of it in the contract: `git diff origin/master -- docs/room-layout.md`. Done when every new field is described and `terrain` is gone. | Evidence: clouds, bodies, stars, `weather`, Room.Weather and Room.Beyond described; no `terrain` left in the file.
 - [ ] Open the pull request: `gh pr create`. Done when CI is green on it.
 
 ## State
+
+Next room (being built, `src/map/nextRoom.ts`): `Room.Beyond` {num, room_lifetime, beyond: [{exit, at, layout}]} goes to
+the store beside the layout. From Your eyes only, each next room is built by `buildRoomScene`, stood at `at`, exposed as
+the room you are in, and lit evenly at its own sent lux, without its lamps: a three.js light would light both rooms. Its wall
+on the shared side is left out where your room has walls. Test inputs from the live world: host
+`files/beyond-{salle,shed,passage,square}.json`.
 
 `src/map/sky.ts`: clouds (noise over the dome that covers the sent share, sharing out the sent light between cloud and
 gap), discs with phase for bodies 0.1 degree wide or more, points for the rest and for stars, all in physical units.
