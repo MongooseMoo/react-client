@@ -17,11 +17,16 @@ Plan: "Go!" (Q, 2026-12-24), to the four steps under Goal.
 - [x] Look at real skies: `node scripts/preview-layout.mjs`. Done when pictures of an overcast yard, a partly cloudy path, a rainy yard and a starry night have been looked at and any fault fixed. | Evidence: eight pictures looked at; a brown night sky and square snowflakes fixed and drawn again.
 - [x] Draw the next room through its doorway from what is sent: `npx vitest run src/map/nextRoom.test.ts`. Done when the test passes and a picture shows it. | Evidence: 6 tests pass, tsc clean; pictures of four live places looked at, and the next room's walls showing at the corners fixed and two drawn again.
 - [x] Say all of it in the contract: `git diff origin/master -- docs/room-layout.md`. Done when every new field is described and `terrain` is gone. | Evidence: clouds, bodies, stars, `weather`, Room.Weather and Room.Beyond described; no `terrain` left in the file.
-- [ ] Open the pull request: `gh pr create`. Done when CI is green on it.
+- [x] Open the pull request: `gh pr create`. Done when CI is green on it. | Evidence: pull request 353; "Tests and production build" passed.
 
 ## State
 
-Next room (being built, `src/map/nextRoom.ts`): `Room.Beyond` {num, room_lifetime, beyond: [{exit, at, layout}]} goes to
+Built, tested (3,869 tests) and pushed; pull request 353 open, CI green, merged only on Q's word. The planting step
+goes on meanwhile in the game (hub note `agent-notes/visually-incredible.md`, step 3). After the merge: move ops'
+`scene_render` pin to the merge and `--install`, then a changelog entry for the sky, weather and doorway view.
+
+Next room (`src/map/nextRoom.ts`): it stands one wall's thickness back where the rooms touch, since walls are drawn
+outside a room's size; `Room.Beyond` {num, room_lifetime, beyond: [{exit, at, layout}]} goes to
 the store beside the layout. From Your eyes only, each next room is built by `buildRoomScene`, stood at `at`, exposed as
 the room you are in, and lit evenly at its own sent lux, without its lamps: a three.js light would light both rooms. Its wall
 on the shared side is left out where your room has walls. Test inputs from the live world: host
