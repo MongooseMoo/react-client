@@ -38,7 +38,7 @@
 import * as THREE from "three";
 import type { LayoutRoomLight } from "../gmcp/Room";
 import { kelvinColour, luminance } from "./lightColour";
-import { illuminanceAtCentre, meteredLuminance, type PlacedLight } from "./lightUnits";
+import { illuminanceAtCentre, meteredLuminance, openingLuxAtCentre, type PlacedLight } from "./lightUnits";
 import { LINEAR_SRGB_TO_XYZ } from "./nightVision";
 
 type Rgb = [number, number, number];
@@ -85,6 +85,9 @@ export function adaptingWhite(light: LayoutRoomLight | undefined, sources: Place
   };
   if (light) {
     for (const { light: source, at } of sources) add(illuminanceAtCentre(source, at), source.cct);
+    // Light through a doorway and the builder's fill are sent without a colour, so they count as white (D65).
+    const white = (light.openings ?? []).reduce((lux, o) => lux + openingLuxAtCentre(o), light.fill_lux ?? 0);
+    for (let i = 0; i < 3; i++) sum[i] += white;
     const sky = light.sky;
     if (sky) {
       add(sky.diffuse_lux, sky.cct);

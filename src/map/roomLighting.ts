@@ -126,6 +126,21 @@ export function roomLights(layout: RoomLayout, placed: PlacedThing[], exposure =
     if (three instanceof THREE.SpotLight) objects.push(three.target);
     candidates.push({ light: three, lux: illuminanceAtCentre(source.light, source.at) || source.light.lumens * 1e-6 });
   }
+  for (const opening of light?.openings ?? []) {
+    // A doorway glows as a flat face does: strongest straight in, nothing along the wall. Three's softest half-sphere
+    // spotlight falls off as 3c^2 - 2c^3 in the cosine c, whose flux over the half sphere is pi times its axis, so
+    // phi / pi on the axis gives the room exactly the sent lumens. It casts no shadow: a 180 degree shadow map cannot be drawn.
+    const three = new THREE.SpotLight(0xffffff, (opening.lumens / Math.PI) * exposure, 0, Math.PI / 2, 1, 2);
+    three.position.set(...opening.at);
+    three.target.position.set(opening.at[0] + opening.dir[0], opening.at[1] + opening.dir[1], opening.at[2] + opening.dir[2]);
+    three.name = "light through an opening";
+    objects.push(three, three.target);
+  }
+  if (light?.fill_lux) {
+    const fill = new THREE.AmbientLight(0xffffff, light.fill_lux * exposure);
+    fill.name = "the builder's fill";
+    objects.push(fill);
+  }
   let sky: THREE.Mesh | undefined;
   const daylight = light?.sky;
   if (daylight) {

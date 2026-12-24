@@ -235,18 +235,34 @@ export interface LayoutSky {
   cct: number;
 }
 
+/** Light coming in through one opening from a neighbouring room: the opening as a disk of `radius` at `at`, glowing along `dir`. */
+export interface LayoutOpeningLight {
+  /** The opening's middle, room frame, metres. */
+  at: LayoutVector;
+  /** The way it faces, a unit vector into the room. */
+  dir: LayoutVector;
+  lumens: number;
+  radius: number;
+}
+
 /** The room's top-level `light`. */
 export interface LayoutRoomLight {
   /** Illuminance at the room's centre at floor height, lux. */
   lux: number;
   /** Present only when daylight reaches the room. */
   sky?: LayoutSky;
+  /** Present only when a neighbouring room's light comes in. */
+  openings?: LayoutOpeningLight[];
+  /** The builder's own light from no source, lux, even everywhere. Present only when there is some. */
+  fill_lux?: number;
 }
 
 const nonNegative = (value: unknown): value is number => finite(value) && value >= 0;
 const kelvin = (value: unknown): value is number => finite(value) && value > 0;
 const skyBody = (value: unknown): value is LayoutSkyBody =>
   record(value) && unit(value.dir) && nonNegative(value.lux) && kelvin(value.cct);
+const openingLight = (value: unknown): value is LayoutOpeningLight =>
+  record(value) && vector(value.at) && unit(value.dir) && nonNegative(value.lumens) && nonNegative(value.radius);
 
 /** One named colour: its palette name and its sRGB `#rrggbb`. */
 export interface LayoutColour {
@@ -366,15 +382,21 @@ export function finishSurface(layout: RoomLayout, slot: FinishSlot): MaterialSur
   return roomFinish(layout, slot) ? materialSurface(layout.finishes?.[slot]) : undefined;
 }
 
-/** The room's `light` when it is well formed, else undefined. A malformed `sky` is dropped; the rest is kept. */
+/** The room's `light` when it is well formed, else undefined. A malformed `sky` or opening is dropped; the rest is kept. */
 export function roomLight(layout: RoomLayout): LayoutRoomLight | undefined {
   const l = layout.light;
   if (!record(l) || !nonNegative(l.lux)) return undefined;
+  const openings = Array.isArray(l.openings) ? l.openings.filter(openingLight) : [];
+  const rest = {
+    lux: l.lux,
+    ...(openings.length ? { openings } : {}),
+    ...(nonNegative(l.fill_lux) && l.fill_lux > 0 ? { fill_lux: l.fill_lux } : {}),
+  };
   const s = l.sky;
   if (!(record(s) && nonNegative(s.diffuse_lux) && kelvin(s.cct) &&
-    (s.sun === undefined || skyBody(s.sun)) && (s.moon === undefined || skyBody(s.moon)))) return { lux: l.lux };
+    (s.sun === undefined || skyBody(s.sun)) && (s.moon === undefined || skyBody(s.moon)))) return rest;
   return {
-    lux: l.lux,
+    ...rest,
     sky: {
       diffuse_lux: s.diffuse_lux, cct: s.cct,
       ...(s.sun !== undefined ? { sun: s.sun as LayoutSkyBody } : {}),
