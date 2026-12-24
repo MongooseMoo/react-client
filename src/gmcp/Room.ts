@@ -286,6 +286,10 @@ export interface LayoutFinish {
   name: string;
   colour?: string;
   response?: FinishResponse;
+  /** The colour name it is painted or dyed, when it is; `colour` is then the paint's. */
+  paint?: string;
+  /** Natural ground, which runs on past the edge of an open place. */
+  terrain?: true;
 }
 
 /**
@@ -299,7 +303,14 @@ export function roomFinish(layout: RoomLayout, slot: FinishSlot): LayoutFinish |
     name: f.name,
     ...(typeof f.colour === "string" && /^#[0-9a-fA-F]{6}$/.test(f.colour) ? { colour: f.colour } : {}),
     ...(RESPONSES.includes(f.response as FinishResponse) ? { response: f.response as FinishResponse } : {}),
+    ...(typeof f.paint === "string" && f.paint.trim() ? { paint: f.paint } : {}),
+    ...(f.terrain ? { terrain: true } : {}),
   };
+}
+
+/** Whether a side has nothing there: the finish `open` (open air, a missing wall or roof). */
+export function sideOpen(layout: RoomLayout, slot: FinishSlot): boolean {
+  return roomFinish(layout, slot)?.name === "open";
 }
 
 /** How a material's surface is built at the millimetre scale: `surface.kind` on the wire. */

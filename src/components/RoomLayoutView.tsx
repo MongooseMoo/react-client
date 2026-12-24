@@ -166,7 +166,7 @@ const RoomLayoutView: React.FC<RoomLayoutViewProps> = ({ layout, roomName, onCho
         {(["floor", "wall", "ceiling"] as const).map((slot) => {
           const finish = roomFinish(layout, slot);
           return finish ? <div key={slot}>
-            <dt>{slot === "wall" ? "Walls" : slot === "floor" ? "Floor" : "Ceiling"}</dt><dd>{finish.name}</dd>
+            <dt>{slot === "wall" ? "Walls" : slot === "floor" ? "Floor" : "Ceiling"}</dt><dd>{finish.paint ? `${finish.paint} ` : ""}{finish.name.replaceAll("_", " ")}</dd>
           </div> : null;
         })}
       </dl>}

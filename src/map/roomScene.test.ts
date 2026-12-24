@@ -385,6 +385,28 @@ describe("buildRoomScene", () => {
     disposeRoomScene(scene);
   });
 
+  it("leaves open walls and an open ceiling out, keeps the exits, and runs natural ground on to the horizon", () => {
+    const layout = livingRoomLayout();
+    layout.finishes = { floor: { name: "grass", colour: "#5c663c", response: "matte", terrain: 1 }, wall: { name: "open" }, ceiling: { name: "open" } };
+    const scene = build(layout);
+    const solid = Object.values(scene.walls).flatMap(meshes).filter((m) => !m.userData.exit);
+    expect(solid).toHaveLength(0);
+    expect(scene.exits.length).toBeGreaterThan(0);
+    expect((scene.ceiling.material as THREE.Material).visible).toBe(false);
+    const ground = scene.root.children.find((child) => child.userData.part === "ground") as THREE.Mesh;
+    const floor = scene.root.children.find((child) => child.userData.part === "floor") as THREE.Mesh;
+    expect(ground.material).toBe(floor.material);
+    disposeRoomScene(scene);
+  });
+
+  it("ends a floor that is not natural ground at the edge of an open place", () => {
+    const layout = livingRoomLayout();
+    layout.finishes = { floor: { name: "wood", colour: "#ab8561" }, wall: { name: "open" }, ceiling: { name: "open" } };
+    const scene = build(layout);
+    expect(scene.root.children.some((child) => child.userData.part === "ground")).toBe(false);
+    disposeRoomScene(scene);
+  });
+
   it("tints a clear material inside by its sent attenuation, through as much of it as the part's own size", () => {
     const coffee = { colour: "#272728", response: "glass", reflectance: 0.0204, f0: 0.0204, attenuation_colour: "#3B2414", attenuation_m: 0.004 } as const;
     expect(measuredLook(coffee).surface).toEqual(expect.objectContaining({ transmission: 1, attenuationColour: 0x3b2414, attenuationDistance: 0.004 }));
