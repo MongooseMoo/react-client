@@ -46,7 +46,9 @@ void main() {
 const fragmentShader = /* glsl */ `
 uniform vec3 colour;
 uniform float opacity;
+uniform bool round;
 void main() {
+  if (round && length(gl_PointCoord - 0.5) > 0.5) discard;
   gl_FragColor = vec4(colour, opacity);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -89,6 +91,7 @@ function falling(kind: "rain" | "snow", rate: number, wind: [number, number], si
       colour: { value: new THREE.Color().setScalar(luminance) },
       // A streak is mostly the background seen through a drop; a flake is solid.
       opacity: { value: rain ? 0.25 : 0.85 },
+      round: { value: !rain },
     },
   });
   const object = rain ? new THREE.LineSegments(geometry, material) : new THREE.Points(geometry, material);

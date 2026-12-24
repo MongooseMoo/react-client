@@ -153,14 +153,17 @@ export interface CloudLook {
 }
 
 /**
- * The clouds of a sky whose level-surface light is `target`. Cloud is whiter and brighter than the blue between, twice
- * the whole sky's mean at most, and the gaps give up as much as the cloud takes, so the sky still gives the sent light.
+ * The clouds of a sky whose level-surface light is `target`. Cloud is brighter than the sky between, twice the whole
+ * sky's mean at most, and white under a blue sky (a warm sky's clouds keep its colour); the gaps give up as much as the
+ * cloud takes, so the sky still gives the sent light.
  */
 export function cloudLook(clouds: { cover: number; kind?: string }, target: readonly number[]): CloudLook {
   const { cover, kind } = clouds;
   const mean = 0.2126 * target[0] + 0.7152 * target[1] + 0.0722 * target[2];
   const whole = cover > 0.99;
-  const cloud = target.map((t) => (whole ? t : Math.min(2 * mean, (t * (1 - 0.35 * (1 - cover))) / Math.max(cover, 0.01))));
+  const blue = target[2] > target[0];
+  const share = (1 - 0.35 * (1 - cover)) / Math.max(cover, 0.01);
+  const cloud = target.map((t) => (whole ? t : blue ? Math.min(2 * mean, t * share) : t * Math.min(2, share)));
   const gap = target.map((t, i) => (whole || t <= 0 ? 0 : (t - cover * cloud[i]) / (1 - cover) / t));
   const c = Math.min(0.999, Math.max(0.001, cover));
   return {

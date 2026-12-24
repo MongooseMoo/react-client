@@ -39,8 +39,7 @@ describe("the sky's contents", () => {
   });
 
   it("keeps the sky's whole light when cloud covers part of it", () => {
-    const target = [900, 1000, 1400];
-    for (const cover of [0.1, 0.4, 0.8, 1]) {
+    for (const target of [[900, 1000, 1400], [1400, 1000, 700]]) for (const cover of [0.1, 0.4, 0.8, 1]) {
       const look = cloudLook({ cover }, target);
       target.forEach((t, i) => {
         expect(look.gap[i]).toBeGreaterThanOrEqual(0);
