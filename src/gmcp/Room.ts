@@ -462,6 +462,22 @@ export interface LayoutBody {
   form_parts?: LayoutFormPart[];
 }
 
+/** How a body moves in an action, fitted to that body by the game. */
+export interface ActionMotion {
+  /** Seconds one round takes; 0 for a pose held. */
+  period: number;
+  parts: Array<{
+    /** A hand, `torso` or `head`; a part not known here is left at rest. */
+    part: string;
+    /**
+     * Shares of the period, rising from 0, and where the part is then. A hand: where its middle goes, metres in the
+     * body's own frame as `form_parts` has it, with the trunk at rest, on the floor. Torso and head: radians bent
+     * forward, turned and tilted to the wearer's left.
+     */
+    keys: Array<[number, LayoutVector]>;
+  }>;
+}
+
 /** What a person this player can see is doing, sent once as it begins (Room.Action). */
 export interface RoomAction {
   num: number;
@@ -477,6 +493,8 @@ export interface RoomAction {
   seconds: number;
   /** What it is done to, when this player can see that too. */
   target?: string;
+  /** Without one the game has not said how the body moves, and nothing is drawn moving. */
+  motion?: ActionMotion;
 }
 
 /** `Room.Weather`: the weather over the room changed; its new `weather` and `light`, as Room.Layout carries them. */
@@ -1081,11 +1099,18 @@ function layoutUpdate(value: unknown): value is RoomLayoutUpdate {
     Array.isArray(value.bodies) && value.bodies.every(body);
 }
 
+const actionMotion = (value: unknown): value is ActionMotion =>
+  record(value) && finite(value.period) && value.period >= 0 && Array.isArray(value.parts) && value.parts.length > 0 &&
+  value.parts.every((row) => record(row) && typeof row.part === "string" && Array.isArray(row.keys) && row.keys.length > 0 &&
+    row.keys.every((key, i, keys) => Array.isArray(key) && key.length === 2 && finite(key[0]) && key[0] >= 0 && key[0] < 1 &&
+      (i === 0 || key[0] > keys[i - 1][0]) && vector(key[1])));
+
 function roomActionData(value: unknown): value is RoomAction {
   return record(value) && finite(value.num) && typeof value.room_lifetime === "string" &&
     typeof value.id === "string" && typeof value.lifetime === "string" &&
     typeof value.action === "string" && typeof value.name === "string" &&
-    finite(value.seconds) && value.seconds >= 0 && (value.target === undefined || typeof value.target === "string");
+    finite(value.seconds) && value.seconds >= 0 && (value.target === undefined || typeof value.target === "string") &&
+    (value.motion === undefined || actionMotion(value.motion));
 }
 
 const weatherUpdate = (value: unknown): value is RoomWeatherUpdate =>
