@@ -3,7 +3,7 @@ import { colourHex, hexToNumber } from "../avatar/colour";
 import { type FigureParams, type Footprint, figureParams, UNCOLOURED_GARMENT, wornParts } from "../avatar/figure";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutStand, type LayoutThing, type LayoutVector, finishSurface, materialLook, type MaterialLook, materialSurface, type MaterialSurface, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, roomWeather, sideOpen, thingColours, thingLight } from "../gmcp/Room";
-import { type BodyFrame, figureFrames, frameMatrix, sentFrames } from "./bodyFrames";
+import { type BodyFrame, type BodyFrames, figureFrames, frameMatrix, sentFrames } from "./bodyFrames";
 import { FigureCache, figureMesh, headOutline, limbOfFrame, standParts } from "./figureMesh";
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
 import { followMeshFile, meshPartGeometry } from "./meshFiles";
@@ -591,6 +591,7 @@ class Builder {
     }
     const worn = this.wear(mesh, params, visible);
     mesh.userData.frames = figureFrames(params);
+    mesh.userData.reclining = params.posture === "reclining";
     mesh.updateMatrixWorld(true);
     const chin = params.top - params.headHeight * 1.05;
     const outline = headOutline(mesh.geometry, chin);
@@ -632,14 +633,18 @@ class Builder {
       for (const [name, meshes] of byFrame) aboveFloor(meshes, frames[name], LIMB_FRAMES.has(name));
     });
     for (const held of heldThings(worn)) {
-      // The main hand is the right.
-      const hand = frames[held.hand === "main" ? "right_hand" : "left_hand"];
-      const meshes = held.form_parts.map((part) => this.wornPart(figure, part, new THREE.Matrix4(), UNCOLOURED_GARMENT, `held ${held.name}`));
-      holdThing(meshes, held, hand, params.posture === "reclining");
-      for (const mesh of meshes) mesh.userData.limb = held.hand === "main" ? "right_hand" : "left_hand";
-      added.push(...meshes);
+      added.push(...this.hold(figure, frames, held, params.posture === "reclining"));
     }
     return added;
+  }
+
+  /** One thing in a figure's hand, as meshes added to the figure in its own frame. The main hand is the right. */
+  hold(figure: THREE.Object3D, frames: BodyFrames, held: LayoutHeld, reclining: boolean): THREE.Mesh[] {
+    const limb = held.hand === "main" ? "right_hand" : "left_hand";
+    const meshes = held.form_parts.map((part) => this.wornPart(figure, part, new THREE.Matrix4(), UNCOLOURED_GARMENT, `held ${held.name}`));
+    const toward = holdThing(meshes, held, frames[limb], reclining);
+    for (const mesh of meshes) Object.assign(mesh.userData, { limb, heldId: held.id, toward });
+    return meshes;
   }
 
   /** One worn or held part on a figure: its unit box placed as `placePart` places a thing's, then by `at`. */
@@ -743,9 +748,9 @@ function aboveFloor(meshes: THREE.Mesh[], frame: BodyFrame, limb: boolean): void
  * Places a held thing's part meshes (each already placed in the thing's own frame) in `hand`. The grip lies across the
  * palm, the thing's long end (the longer side from `grip.center` along `grip.axis`) pointing forward and HELD_DROP below
  * level, its thinnest side across (an edge leads), raised toward level until it is HELD_CLEARANCE above the floor.
- * Reclining, it lies flat on the floor beside the hand, its long end toward the feet.
+ * Reclining, it lies flat on the floor beside the hand, its long end toward the feet. Returns the way the long end points.
  */
-function holdThing(meshes: THREE.Mesh[], held: LayoutHeld, hand: BodyFrame, reclining: boolean): void {
+function holdThing(meshes: THREE.Mesh[], held: LayoutHeld, hand: BodyFrame, reclining: boolean): THREE.Vector3 {
   const own = meshes.map((mesh) => mesh.matrix.clone());
   const grip = new THREE.Vector3(...held.grip.center);
   const axis = new THREE.Vector3(...held.grip.axis).normalize();
@@ -790,12 +795,13 @@ function holdThing(meshes: THREE.Mesh[], held: LayoutHeld, hand: BodyFrame, recl
     place(at, q);
     at.z -= extremeZ(meshes) - 0.001;
     place(at, q);
-    return;
+    return new THREE.Vector3(0, 1, 0);
   }
   // Forward is the figure's +y in its own frame, down its -z, across its x.
   for (let drop = HELD_DROP; ; drop = Math.max(0, drop - Math.PI / 180)) {
-    place(middle, turned(new THREE.Vector3(0, Math.cos(drop), -Math.sin(drop)), new THREE.Vector3(1, 0, 0)));
-    if (drop === 0 || extremeZ(meshes) >= HELD_CLEARANCE) return;
+    const toward = new THREE.Vector3(0, Math.cos(drop), -Math.sin(drop));
+    place(middle, turned(toward, new THREE.Vector3(1, 0, 0)));
+    if (drop === 0 || extremeZ(meshes) >= HELD_CLEARANCE) return toward;
   }
 }
 
@@ -1286,6 +1292,19 @@ export function updateRoomOccupants(room: RoomScene, placed: PlacedThing[], youI
   }
   if (!room.markers.size) ring?.dispose();
   figures?.sweep(retained);
+}
+
+/** Puts what a person works with in their hand (Room.Action `tool`), lit as the room is. Whoever asked frees it (`disposeMeshes`). */
+export function holdTool(room: RoomScene, figure: THREE.Object3D, tool: LayoutHeld, environment?: THREE.Texture): THREE.Mesh[] {
+  const meshes = new Builder(undefined, room.exposure, room.lights.adaptation)
+    .hold(figure, figure.userData.frames as BodyFrames, tool, figure.userData.reclining === true);
+  for (const mesh of meshes) {
+    mesh.receiveShadow = true;
+    mesh.castShadow = (mesh.material as THREE.Material).userData.castsShadow !== false;
+    if (environment && mesh.material instanceof THREE.MeshStandardMaterial) mesh.material.envMap = environment;
+    markSurfaceGrain(mesh);
+  }
+  return meshes;
 }
 
 /** A figure shorter than this on screen, CSS pixels, gets its floor ring; from MARKER_FULL_PX down the ring is at full strength. */

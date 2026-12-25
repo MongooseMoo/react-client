@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { ActionMotion, LayoutVector, RoomAction } from "../gmcp/Room";
+import type { ActionMotion, LayoutHeld, LayoutVector, RoomAction } from "../gmcp/Room";
 import { type BodyFrames, frameEnd } from "./bodyFrames";
 import type { FigureLimb, LimbRange } from "./figureMesh";
 
@@ -89,12 +89,40 @@ export function limbMatrices(frames: BodyFrames, motion: ActionMotion, t: number
   };
 }
 
-/** A figure taken off its shared geometry while it moves. */
+/** Draws a tool in a figure's hand and returns its meshes, children of the figure marked as `Builder.hold` marks them. */
+export type HoldTool = (figure: THREE.Object3D, tool: LayoutHeld) => THREE.Mesh[];
+
+/**
+ * How far a tool in `hand` turns from where the hand carries it, about the middle of the hand, to point as sent.
+ * `toward` is the way it points at rest.
+ */
+function toolTurn(frames: BodyFrames, at: Record<FigureLimb, THREE.Matrix4>, hand: "right_hand" | "left_hand", toward: THREE.Vector3, sent: LayoutVector, ease: number): THREE.Matrix4 {
+  const palm = frames[hand].origin.clone().add(frameEnd(frames[hand])).multiplyScalar(0.5).applyMatrix4(at[hand]);
+  const now = toward.clone().transformDirection(at[hand]);
+  const want = new THREE.Vector3(-sent[0], -sent[1], sent[2]).transformDirection(at.trunk);
+  const turn = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(now, want), ease);
+  return new THREE.Matrix4().makeTranslation(palm.x, palm.y, palm.z)
+    .multiply(new THREE.Matrix4().makeRotationFromQuaternion(turn))
+    .multiply(new THREE.Matrix4().makeTranslation(-palm.x, -palm.y, -palm.z));
+}
+
+/** A figure taken off its shared geometry while it moves, with what it works with in its hand. */
 export class MovingFigure {
   private readonly rest: THREE.BufferGeometry;
   private readonly worn: Array<{ mesh: THREE.Object3D; limb: FigureLimb; matrix: THREE.Matrix4 }>;
 
-  private constructor(private readonly mesh: THREE.Mesh, private readonly frames: BodyFrames, private readonly limbs: LimbRange[]) {
+  /** Drawn only for this action, and freed after it. */
+  private readonly brought: THREE.Mesh[] = [];
+  /** Out of sight while the tool is in the hand: the tool where it lay, and anything else in that hand. */
+  private readonly hidden: THREE.Object3D[];
+
+  private constructor(private readonly mesh: THREE.Mesh, private readonly frames: BodyFrames, private readonly limbs: LimbRange[],
+    private readonly tool?: LayoutHeld, hold?: HoldTool, lying?: THREE.Object3D) {
+    const hand = tool?.hand === "off" ? "left_hand" : "right_hand";
+    if (tool && hold && !mesh.children.some((child) => child.userData.heldId === tool.id)) this.brought = hold(mesh, tool);
+    const others = mesh.children.filter((child) => child.userData.heldId && child.userData.heldId !== tool?.id && child.userData.limb === hand);
+    this.hidden = tool ? [...others, ...(lying ? [lying] : [])].filter((object) => object.visible) : [];
+    for (const object of this.hidden) object.visible = false;
     this.rest = mesh.geometry;
     mesh.geometry = this.rest.clone();
     this.worn = mesh.children.filter((child) => child.userData.limb)
@@ -102,10 +130,10 @@ export class MovingFigure {
   }
 
   /** The figure in a person's group, ready to move; undefined for a body without the human skeleton. */
-  static of(group: THREE.Object3D): MovingFigure | undefined {
+  static of(group: THREE.Object3D, tool?: LayoutHeld, hold?: HoldTool, lying?: THREE.Object3D): MovingFigure | undefined {
     const mesh = group.children.find((child): child is THREE.Mesh => child instanceof THREE.Mesh && Boolean(child.userData.frames));
     const limbs = mesh?.geometry.userData.limbs as LimbRange[] | undefined;
-    return mesh && limbs?.length ? new MovingFigure(mesh, mesh.userData.frames as BodyFrames, limbs) : undefined;
+    return mesh && limbs?.length ? new MovingFigure(mesh, mesh.userData.frames as BodyFrames, limbs, tool, hold, lying) : undefined;
   }
 
   pose(motion: ActionMotion, t: number, ease: number): void {
@@ -128,8 +156,12 @@ export class MovingFigure {
     // A raised arm reaches outside the resting figure's bounds, which decide whether it is drawn at all.
     this.mesh.geometry.computeBoundingSphere();
     this.mesh.geometry.boundingBox = null;
+    const points = this.tool && motion.parts.find((part) => part.part === "tool");
     for (const { mesh, limb, matrix } of this.worn) {
       mesh.matrix.multiplyMatrices(at[limb], matrix);
+      if (points && mesh.userData.heldId === this.tool?.id && (limb === "right_hand" || limb === "left_hand")) {
+        mesh.matrix.premultiply(toolTurn(this.frames, at, limb, mesh.userData.toward, partAt(points.keys, motion.period, t), ease));
+      }
       mesh.updateMatrixWorld(true);
     }
   }
@@ -142,23 +174,33 @@ export class MovingFigure {
       mesh.matrix.copy(matrix);
       mesh.updateMatrixWorld(true);
     }
+    for (const object of this.hidden) object.visible = true;
+    for (const mesh of this.brought) {
+      mesh.removeFromParent();
+      if (!mesh.userData.keptGeometry) mesh.geometry.dispose();
+      (mesh.material as THREE.Material).dispose();
+    }
   }
 }
 
-interface Acting { motion: ActionMotion; duration: number; start?: number; figure?: MovingFigure }
+interface Acting { motion: ActionMotion; tool?: LayoutHeld; duration: number; start?: number; figure?: MovingFigure }
 
 /** Everyone in the drawn room who is doing something. */
 export class FigureActions {
   private readonly acting = new Map<string, Acting>();
+
+  /** `hold` draws a tool in a hand; without it none is drawn. */
+  constructor(private readonly hold?: HoldTool) {}
 
   /** Begins an action, in place of the person's last one; one sent without a movement changes nothing. */
   begin(action: RoomAction, things: Map<string, THREE.Object3D>): void {
     if (!action.motion) return;
     this.end(action.id);
     const group = things.get(action.id);
-    const figure = group && MovingFigure.of(group);
+    const { tool } = action;
+    const figure = group && MovingFigure.of(group, tool, this.hold, tool && things.get(tool.id));
     if (!figure) return;
-    this.acting.set(action.id, { motion: action.motion, duration: Math.max(MOMENT_MS, action.seconds * 1000), figure });
+    this.acting.set(action.id, { motion: action.motion, tool, duration: Math.max(MOMENT_MS, action.seconds * 1000), figure });
   }
 
   end(id: string): void {
@@ -177,7 +219,7 @@ export class FigureActions {
   resume(things: Map<string, THREE.Object3D>, still: (id: string) => boolean): void {
     for (const [id, acting] of this.acting) {
       const group = still(id) ? things.get(id) : undefined;
-      acting.figure = group && MovingFigure.of(group);
+      acting.figure = group && MovingFigure.of(group, acting.tool, this.hold, acting.tool && things.get(acting.tool.id));
       if (!acting.figure) this.acting.delete(id);
     }
   }
