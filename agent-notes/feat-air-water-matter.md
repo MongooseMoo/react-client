@@ -56,6 +56,13 @@ Plan: "All five, in order" (Q, 2026-12-25)
 - Client half of steps 4 and 5 written (`matter.ts`, `damage.ts`, `heat.ts`, tests on `battered.fixture.json`, the MOO's
   own packets of #42951 and #16521). Next: pictures of the car and the hot rack, docs, commit.
 
+- State, 2026-12-25: all five drawn, tested, documented and committed; MOO help written. Next: draw two real rooms (#4015,
+  #42883) and compare with `look`, push, open the pull request, watch its checks, publish the changelog.
+
+- Real rooms, 2026-12-25: the garden's fog matches its `look`. Mill Road under full cloud drew black, with or without this
+  branch: `$gmcp_room:layout_light` left cloud-scattered moonlight and the night sky's glow out of `sky.diffuse_lux`.
+  Fixed in the MOO (`test_layout_light_adds_up`); the road is now grey under cloud, with the crumpled car on it.
+
 ## Surprises
 
 - `$surfaces:deposit_geometry` put a room's own dust in the wrong place: a room's frame is centred, but the patch began at
