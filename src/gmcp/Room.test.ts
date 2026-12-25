@@ -318,6 +318,10 @@ describe("Room.Layout", () => {
     room.receive("Action", { ...action });
     expect(current()).toEqual(action);
     expect(current()).not.toBe(first);
+    room.receive("Action", { ...action, tool: SWORD });
+    expect(current()).toEqual({ ...action, tool: SWORD });
+    room.receive("Action", { ...action, tool: { ...SWORD, grip: undefined } });
+    expect(current(), "the body moves without a tool that cannot be drawn").toEqual(action);
   });
 
   it("reads an action as the live game sent it (captured 2026-12-24)", () => {

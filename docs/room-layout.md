@@ -589,7 +589,7 @@ assignments do not promise automatic publication.
 ### `Room.Action`: what a person is doing
 
 Sent once, as it begins, to each viewer who can see the person:
-`{num, room_lifetime, id, lifetime, action, name, seconds, target?, motion?}`.
+`{num, room_lifetime, id, lifetime, action, name, seconds, target?, motion?, tool?}`.
 
 - `id` and `lifetime` are the person's in `Room.Layout`. An action for another room, or for anybody not in the layout, is dropped, as is a malformed one.
 - `action` is the kind: `social`, `ability`, `craft` or `work`. `name` says which one of that kind (`wave`, `hammer`, `felling`). It is empty for an ability: the viewer learns that somebody cast, not what.
@@ -602,6 +602,13 @@ Sent once, as it begins, to each viewer who can see the person:
   - `right_hand` and `left_hand`: where the middle of the hand goes, metres in the body's own frame as a person's
     `form_parts` has it (the wearer's left +x, back +y, up +z), from the floor, with the trunk at rest.
   - `torso` and `head`: radians bent forward, turned to the wearer's left and tilted to the wearer's left.
+  - `tool`: the way what is held points from the hand, a direction in the same frame, carried by the trunk as the hands are.
+- `tool` is what the person is working with, the same record as one of `appearance.held`, sent only to a viewer who can
+  see it. It is drawn in its hand while the motion lasts. The one already held there is used if it is the same thing;
+  anything else in that hand, and the same thing lying in the room, is hidden meanwhile. A `tool` that cannot be drawn
+  is left out and the body still moves.
+
+A viewer who can see the target is sent a movement that touches it, and one who cannot is sent the plain movement.
 
 The game owns every movement: a tool, a plant, a gesture or a craft step says its own. `src/map/figureAction.ts` only
 bends the joints of the body frames to get there, with what is worn or held on them, then puts the figure back. It never

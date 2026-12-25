@@ -477,12 +477,12 @@ export interface ActionMotion {
   /** Seconds one round takes; 0 for a pose held. */
   period: number;
   parts: Array<{
-    /** A hand, `torso` or `head`; a part not known here is left at rest. */
+    /** A hand, `torso`, `head` or `tool`; a part not known here is left at rest. */
     part: string;
     /**
      * Shares of the period, rising from 0, and where the part is then. A hand: where its middle goes, metres in the
      * body's own frame as `form_parts` has it, with the trunk at rest, on the floor. Torso and head: radians bent
-     * forward, turned and tilted to the wearer's left.
+     * forward, turned and tilted to the wearer's left. The tool: the direction it points from the hand, same frame.
      */
     keys: Array<[number, LayoutVector]>;
   }>;
@@ -505,6 +505,8 @@ export interface RoomAction {
   target?: string;
   /** Without one the game has not said how the body moves, and nothing is drawn moving. */
   motion?: ActionMotion;
+  /** What it is done with, drawn in the hand while it lasts. */
+  tool?: LayoutHeld;
 }
 
 /** `Room.Weather`: the weather over the room changed; its new `weather` and `light`, as Room.Layout carries them. */
@@ -1282,7 +1284,11 @@ export class GMCPRoom extends GMCPRoomBase {
       if (layoutUpdate(data)) useRoomStore.getState().updateRoomLayout(data);
     });
     this.on("action", (data) => {
-      if (roomActionData(data)) useRoomStore.getState().setRoomAction(data);
+      if (roomActionData(data)) {
+        const { tool, ...action } = data;
+        // A tool that cannot be drawn is left out; the body still moves.
+        useRoomStore.getState().setRoomAction(tool === undefined || heldProblem(tool) ? action : { ...action, tool });
+      }
     });
     this.on("weather", (data) => {
       if (weatherUpdate(data)) useRoomStore.getState().setRoomWeather(data);
