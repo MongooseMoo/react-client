@@ -13,6 +13,7 @@ import { emitterLuminance, ev100, FILL_LUX, meteredLuminance, placedLights, room
 import { moveThingLights, type RoomLights, roomLights } from "./roomLighting";
 import { applySurface, markSurfaceGrain, thingSurface } from "./roomSurface";
 import { poolMeshes } from "./pools";
+import { clearDeposited, type Deposited, paintDeposits } from "./deposits";
 
 export { FigureCache };
 import {
@@ -418,6 +419,8 @@ export interface RoomScene {
   /** Each pool on the floor by its thing's id (`updateRoomPools`), and what they were drawn from. */
   pools: Map<string, THREE.Mesh>;
   poolsAs: string;
+  /** What lies on the things and on the room itself (`updateRoomDeposits`). */
+  deposits: Map<string, Deposited>;
   /** What is seen through the doorways (`showNextRooms`), inside `root`; shown from your eyes only. */
   next?: THREE.Group;
 }
@@ -1197,9 +1200,10 @@ export function buildRoomScene({ layout, placed, youId, figures, exposure: from 
   }
   markSurfaceGrain(root);
   root.updateMatrixWorld(true);
-  const room: RoomScene = { root, walls, ceiling, exits, things, labelPoints, heads, markers: new Map<string, THREE.Mesh>(), lights, exposure, pools: new Map(), poolsAs: "" };
+  const room: RoomScene = { root, walls, ceiling, exits, things, labelPoints, heads, markers: new Map<string, THREE.Mesh>(), lights, exposure, pools: new Map(), poolsAs: "", deposits: new Map() };
   updateRoomPools(room, layout);
   updateRoomOccupants(room, placed, youId, figures);
+  updateRoomDeposits(room, layout);
   return room;
 }
 
@@ -1230,6 +1234,12 @@ export function updateRoomPools(room: RoomScene, layout: RoomLayout, environment
     mesh.updateMatrixWorld(true);
   }
   return true;
+}
+
+/** Paints the dust, frost, dew and spills sent onto what they lie on, where that is not drawn so already; returns whether it was not. */
+export function updateRoomDeposits(room: RoomScene, layout: RoomLayout): boolean {
+  const floor = room.root.children.filter((o) => o.userData.part === "floor");
+  return paintDeposits(room.deposits, layout, room.things, [...floor, room.ceiling, ...Object.values(room.walls)]);
 }
 
 /** Reconcile the people excluded from the lighting capture. Unchanged IDs keep their meshes, markers and geometry. */
@@ -1898,6 +1908,8 @@ export function eyesPose(
 
 /** Frees every geometry and material in the scene. */
 export function disposeRoomScene(scene: RoomScene): void {
+  for (const painted of scene.deposits.values()) clearDeposited(painted);
+  scene.deposits.clear();
   disposeMeshes(scene.root);
 }
 

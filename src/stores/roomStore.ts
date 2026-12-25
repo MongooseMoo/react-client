@@ -69,14 +69,14 @@ export const useRoomStore = create<RoomState>((set) => ({
     const layout = state.roomLayout;
     if (!layout || layout.num !== update.num || layout.room_lifetime !== update.room_lifetime) return state;
     const bodies = new Map(update.bodies.map((body) => [body.id, body]));
-    let changed = false;
+    let changed = update.deposits !== undefined;
     const things = layout.things.map((thing) => {
       const body = bodies.get(thing.id);
       if (!body || thing.lifetime !== body.lifetime) return thing;
       changed = true;
-        return { ...thing, pose: body.pose, shapes: body.shapes, front: body.front, relation: body.relation, form_parts: body.form_parts, pool: body.pool };
+        return { ...thing, pose: body.pose, shapes: body.shapes, front: body.front, relation: body.relation, form_parts: body.form_parts, pool: body.pool, deposits: body.deposits };
     });
-    return changed ? { roomLayout: { ...layout, things } } : state;
+    return changed ? { roomLayout: { ...layout, things, ...(update.deposits !== undefined ? { deposits: update.deposits } : {}) } } : state;
   }),
   setRoomAction: (action) => set((state) => {
     const layout = state.roomLayout;

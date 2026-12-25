@@ -23,6 +23,7 @@ import {
   jointPositions,
   jointSwingMs,
   updateRoomBodies,
+  updateRoomDeposits,
   updateRoomPools,
   updateRoomOccupants,
   type CameraMode,
@@ -172,9 +173,10 @@ function lightStage(stage: Stage, room: RoomScene, layout: RoomLayout) {
     () => [...(stage.selection ? [stage.selection] : []), ...(stage.weather ? [stage.weather.root] : [])]);
 }
 
-/** Draws the pools on the floor of `layout`, its rain and snow and its fog and smoke, when they are not drawn so already. */
+/** Draws the pools on the floor of `layout`, what lies on its things, its rain and snow and its fog and smoke, when they are not drawn so already. */
 function showWeather(stage: Stage, layout: RoomLayout, room: RoomScene, changed: boolean) {
   updateRoomPools(room, layout, stage.light?.environment);
+  updateRoomDeposits(room, layout);
   if (!changed && sameRoomData(stage.layout?.weather, layout.weather)) return;
   if (stage.weather) {
     stage.scene.remove(stage.weather.root);

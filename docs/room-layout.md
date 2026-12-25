@@ -235,6 +235,31 @@ running with the current and rings where rain lands. A pool that changes is draw
 light stay. `Room.LayoutUpdate` carries `pool` in the same shape. A pool with no `depth_m`, or a `circle` that cannot be
 read, is not drawn.
 
+### Deposits
+
+What lies on a surface: dust, frost, dew, a spill. A thing carries its own as `deposits`, and the room carries those of
+its floor and walls as top-level `deposits`, most hiding first:
+
+```json
+"deposits": [{"lo": [0.0, 0.0, 0.04], "hi": [1.0, 0.6, 0.04], "normal": [0, 0, 1], "phase": "solid",
+              "thickness_m": 0.000208, "hides": 1.0, "components": [{"species": "sand", "fraction": 1.0, ...}]}]
+```
+
+| Field | Meaning |
+|---|---|
+| `lo`, `hi` | The patch's corners, room metres, flat along `normal`. |
+| `normal` | The way the surface faces, a unit vector along an axis. |
+| `phase` | `liquid` or `solid`. |
+| `thickness_m` | Its mass over its density and area. |
+| `hides` | The share of the surface it covers from sight, 0 to 1. |
+| `components` | What it is by mass, each a material record with its measured look. |
+
+Patches too thin to see are not sent. The 3D views paint them (`src/map/deposits.ts`) on whatever of the thing faces
+`normal` within the corners, the first eight of each thing: the components' measured colour over `hides` of the surface,
+white for a clear solid in grains (frost, snow), and a smooth sheen that darkens matte surfaces for a liquid, by its
+thickness. `Room.LayoutUpdate` carries a thing's `deposits` with its body, and the room's own as top-level `deposits`,
+with no bodies when only they changed. A patch that cannot be read is left out. Rooms seen through a doorway show none.
+
 ### Surface detail
 
 Every material record (`things[i].material[j]`, `things[i].form_parts[k].material`) and every room finish

@@ -467,6 +467,7 @@ export interface LayoutBody {
   relation?: LayoutRelation;
   form_parts?: LayoutFormPart[];
   pool?: unknown;
+  deposits?: unknown;
 }
 
 /** What a person this player can see is doing, sent once as it begins (Room.Action). */
@@ -514,6 +515,8 @@ export interface RoomLayoutUpdate {
   num: number;
   room_lifetime: string;
   bodies: LayoutBody[];
+  /** What lies on the room's own surfaces now, when that is what changed. */
+  deposits?: unknown;
 }
 
 /** A world box `[[x0,x1],[y0,y1],[z0,z1]]` or a sphere `[[cx,cy,cz], r]`. */
@@ -574,6 +577,8 @@ export interface LayoutThing {
   appearance?: LayoutAppearance;
   /** Liquid standing on the floor, `LayoutPool`. Read through `thingPool`. */
   pool?: unknown;
+  /** What lies on its surfaces, `LayoutDeposit[]`. Read through `thingDeposits`. */
+  deposits?: unknown;
   /** A stand: drawn as a neutral figure wearing and holding these, in place of its own form. */
   stand?: LayoutStand;
 }
@@ -610,6 +615,37 @@ export function thingPool(thing: LayoutThing): LayoutPool | undefined {
     ...(record(p.colour) && typeof p.colour.name === "string" && hexColour(p.colour.hex) ? { colour: { name: p.colour.name, hex: p.colour.hex } } : {}),
   };
 }
+
+/** One film, dusting, frosting or spill lying on a surface (`deposits`). */
+export interface LayoutDeposit {
+  /** The patch's corners, room metres: flat along `normal`. */
+  lo: LayoutVector;
+  hi: LayoutVector;
+  /** The way the surface faces: a unit vector along an axis. */
+  normal: LayoutVector;
+  phase: "liquid" | "solid";
+  thickness_m: number;
+  /** The share of the surface it hides, 0 to 1. */
+  hides: number;
+  /** What it is, by mass, each with its measured look (`materialLook`). */
+  components: LayoutMaterial[];
+}
+
+function depositList(value: unknown): LayoutDeposit[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((d) => record(d) && vector(d.lo) && vector(d.hi) && vector(d.normal) && nonNegative(d.thickness_m) &&
+    fraction(d.hides) && (d.phase === "liquid" || d.phase === "solid")
+    ? [{
+      lo: d.lo, hi: d.hi, normal: d.normal, phase: d.phase, thickness_m: d.thickness_m, hides: d.hides,
+      components: Array.isArray(d.components) ? d.components.filter((m): m is LayoutMaterial => record(m) && typeof m.species === "string") : [],
+    }]
+    : []);
+}
+
+/** What lies on a thing; one that cannot be read is left out. */
+export const thingDeposits = (thing: LayoutThing): LayoutDeposit[] => depositList(thing.deposits);
+/** What lies on the room's own floor and walls. */
+export const roomDeposits = (layout: RoomLayout): LayoutDeposit[] => depositList(layout.deposits);
 
 /** A named palette colour: the word the MOO uses for it and its `#rrggbb` value. */
 export interface LayoutColour {
@@ -729,6 +765,8 @@ export interface RoomLayout {
   light?: unknown;
   /** What falls and blows in the room, `LayoutWeather`. Read through `roomWeather`. */
   weather?: unknown;
+  /** What lies on the room's own surfaces, `LayoutDeposit[]`. Read through `roomDeposits`. */
+  deposits?: unknown;
   /** `room:dimensions()`: width (east-west), depth (north-south), height. The room spans ±width/2, ±depth/2. */
   size: LayoutVector;
   floor_outline?: [number, number][];
