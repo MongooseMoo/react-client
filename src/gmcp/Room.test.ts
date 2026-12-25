@@ -303,9 +303,11 @@ describe("Room.Layout", () => {
   it("takes what somebody here is doing, each time anew, and drops it malformed or for anyone else", () => {
     currentLayout();
     const person = useRoomStore.getState().roomLayout?.things.find((thing) => thing.id === "#5678");
-    const action = { num: 1234, room_lifetime: "room-1", id: "#5678", lifetime: person?.lifetime, action: "work", name: "crop_harvest", seconds: 6.5, target: "#9" };
+    const action = { num: 1234, room_lifetime: "room-1", id: "#5678", lifetime: person?.lifetime, action: "work", name: "crop_harvest", seconds: 6.5, target: "#9",
+      motion: { period: 1.25, parts: [{ part: "torso", keys: [[0, [0.6, 0, 0]]] }] } };
     const current = () => useRoomStore.getState().roomAction;
-    for (const bad of [{ ...action, seconds: -1 }, { ...action, seconds: "6" }, { ...action, name: 3 }, { ...action, target: 9 },
+    for (const bad of [{ ...action, seconds: -1 }, { ...action, seconds: "6" }, { ...action, name: 3 }, { ...action, target: 9 }, { ...action, motion: {} },
+      { ...action, motion: { period: 1, parts: [{ part: "head", keys: [[0.5, [0, 0, 0]], [0.2, [0, 0, 0]]] }] } },
       { ...action, room_lifetime: "gone" }, { ...action, lifetime: "gone" }, { ...action, id: "#77" }, { ...action, num: 1 }, null]) {
       room.receive("Action", bad);
       expect(current()).toBeNull();

@@ -502,17 +502,25 @@ assignments do not promise automatic publication.
 ### `Room.Action`: what a person is doing
 
 Sent once, as it begins, to each viewer who can see the person:
-`{num, room_lifetime, id, lifetime, action, name, seconds, target?}`.
+`{num, room_lifetime, id, lifetime, action, name, seconds, target?, motion?}`.
 
 - `id` and `lifetime` are the person's in `Room.Layout`. An action for another room, or for anybody not in the layout, is dropped, as is a malformed one.
 - `action` is the kind: `social`, `ability`, `craft` or `work`. `name` says which one of that kind (`wave`, `hammer`, `felling`). It is empty for an ability: the viewer learns that somebody cast, not what.
 - `seconds` is how long it goes on, 0 for a moment.
 - `target` is there only when this viewer can see that too.
 
-`src/map/figureAction.ts` turns the figure's arms, head and upper body about the joints of its body frames, with what is
-worn or held on them, then puts it back. A name not known there gets its kind's plain motion. A body without the
-human skeleton does not move. Walking off or changing posture ends the motion; turning on the spot does not. Reduced
-motion shows none of it.
+- `motion` is how the body moves, fitted by the game to this body: `{period, parts}`. `period` is the seconds one round
+  takes, 0 for a pose held. Each part is `{part, keys}`, and each key `[share of the period, [a, b, c]]`, the shares
+  rising from 0 and below 1. The part passes smoothly from key to key, and from the last to the first.
+  - `right_hand` and `left_hand`: where the middle of the hand goes, metres in the body's own frame as a person's
+    `form_parts` has it (the wearer's left +x, back +y, up +z), from the floor, with the trunk at rest.
+  - `torso` and `head`: radians bent forward, turned to the wearer's left and tilted to the wearer's left.
+
+The game owns every movement: a tool, a plant, a gesture or a craft step says its own. `src/map/figureAction.ts` only
+bends the joints of the body frames to get there, with what is worn or held on them, then puts the figure back. It never
+works a movement out from `action` or `name`: without `motion` nothing moves, and what the person was doing goes on. A
+body without the human skeleton does not move. Walking off or changing posture ends the motion; turning on the spot does
+not. Reduced motion shows none of it.
 
 People and things also glide between the places the layout gives them (`src/map/roomGlide.ts`).
 
