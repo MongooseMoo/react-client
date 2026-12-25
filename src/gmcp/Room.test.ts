@@ -300,6 +300,32 @@ describe("Room.Layout", () => {
     return layout;
   }
 
+  it("takes what somebody here is doing, each time anew, and drops it malformed or for anyone else", () => {
+    currentLayout();
+    const person = useRoomStore.getState().roomLayout?.things.find((thing) => thing.id === "#5678");
+    const action = { num: 1234, room_lifetime: "room-1", id: "#5678", lifetime: person?.lifetime, action: "work", name: "crop_harvest", seconds: 6.5, target: "#9" };
+    const current = () => useRoomStore.getState().roomAction;
+    for (const bad of [{ ...action, seconds: -1 }, { ...action, seconds: "6" }, { ...action, name: 3 }, { ...action, target: 9 },
+      { ...action, room_lifetime: "gone" }, { ...action, lifetime: "gone" }, { ...action, id: "#77" }, { ...action, num: 1 }, null]) {
+      room.receive("Action", bad);
+      expect(current()).toBeNull();
+    }
+    room.receive("Action", action);
+    const first = current();
+    expect(first).toEqual(action);
+    room.receive("Action", { ...action });
+    expect(current()).toEqual(action);
+    expect(current()).not.toBe(first);
+  });
+
+  it("reads an action as the live game sent it (captured 2026-12-24)", () => {
+    const live = JSON.parse('{"action":"work","id":"#11791","lifetime":"99263738-564e-4322-a94d-fcc986008078","name":"crop_harvest","num":15229,"room_lifetime":"59a8a11d-3005-404e-8013-37d94077fd68","seconds":2.5}');
+    const layout = sampleLayout();
+    useRoomStore.getState().setRoomLayout({ ...layout, num: live.num, room_lifetime: live.room_lifetime, things: [{ ...layout.things[0], id: live.id, lifetime: live.lifetime }] });
+    room.receive("Action", live);
+    expect(useRoomStore.getState().roomAction).toEqual(live);
+  });
+
   it("applies body data only to an existing matching incarnation", () => {
     currentLayout();
     const changed = body();

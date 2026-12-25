@@ -1711,7 +1711,7 @@ describe("light's colour as the eye adapted to the room sees it", () => {
   };
   const lightsOf = (scene: ReturnType<typeof buildRoomScene>) => scene.root.children.filter((c): c is THREE.Light => c instanceof THREE.Light);
   const rgb = (c: THREE.Color) => [c.r, c.g, c.b];
-  const expectColour = (got: THREE.Color, want: readonly number[]) => rgb(got).forEach((v, i) => expect(v).toBeCloseTo(want[i], 6));
+  const expectColour = (got: THREE.Color, want: readonly number[]) => rgb(got).forEach((v, i) => { expect(v).toBeCloseTo(want[i], 6); });
 
   it("keeps brown wood brown under warm lamps, not pink", () => {
     for (const cct of [1900, 2700]) {

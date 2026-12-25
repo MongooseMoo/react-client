@@ -6,6 +6,7 @@ import { type BufferGeometry, type Mesh, type MeshStandardMaterial, Texture } fr
 import { useRoomStore } from "../stores/roomStore";
 import { lightRoom } from "../map/roomBounce";
 import * as roomScene from "../map/roomScene";
+import { FigureActions } from "../map/figureAction";
 import RoomLayout3D from "./RoomLayout3D";
 
 const draw = vi.hoisted(() => vi.fn());
@@ -166,4 +167,31 @@ it("combines wheel events into one room draw and cancels the last request on unm
   finishBake();
   await Promise.resolve();
   expect(pending.size).toBe(0);
+});
+
+it("shows what somebody is doing, and nothing of it under reduced motion", () => {
+  vi.stubGlobal("requestAnimationFrame", () => 1);
+  vi.stubGlobal("cancelAnimationFrame", vi.fn());
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as WebGL2RenderingContext);
+  let reduced = true;
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduced && query.includes("reduce"), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  const begin = vi.spyOn(FigureActions.prototype, "begin");
+  const layout = crowdLayout(2);
+  useRoomStore.getState().reset();
+  useRoomStore.getState().setRoomLayout(layout);
+  const view = render(<RoomLayout3D layout={layout} placed={placeThings(layout)} youId="" label="Room" mode="dollhouse"
+    selectedId={null} onSelect={vi.fn()} onExit={vi.fn()} onFitting={vi.fn()} onInspect={vi.fn()} />);
+  const person = layout.things[0];
+  const act = () => useRoomStore.getState().setRoomAction({ num: layout.num, room_lifetime: layout.room_lifetime as string, id: person.id,
+    lifetime: person.lifetime as string, action: "social", name: "wave", seconds: 0 });
+  act();
+  expect(useRoomStore.getState().roomAction?.name).toBe("wave");
+  expect(begin).not.toHaveBeenCalled();
+  reduced = false;
+  act();
+  expect(begin).toHaveBeenCalledOnce();
+  view.unmount();
+  act();
+  expect(begin).toHaveBeenCalledOnce();
+  useRoomStore.getState().reset();
 });

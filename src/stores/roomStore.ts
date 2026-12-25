@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { GMCPMessageRoomInfo, LayoutBeyond, RoomBeyondUpdate, RoomLayout, RoomLayoutUpdate, RoomPlayer, RoomWeatherUpdate } from "../gmcp/Room";
+import type { GMCPMessageRoomInfo, LayoutBeyond, RoomAction, RoomBeyondUpdate, RoomLayout, RoomLayoutUpdate, RoomPlayer, RoomWeatherUpdate } from "../gmcp/Room";
 import { lightLooksChanged } from "../map/lightUnits";
 
 /**
@@ -29,6 +29,8 @@ interface RoomState {
   roomPlayers: RoomPlayer[];
   /** The current spatial room's Room.Layout; null outside spatial rooms. */
   roomLayout: RoomLayout | null;
+  /** The latest thing somebody in this room began to do; a fresh object each time, so doing it again is seen again. */
+  roomAction: RoomAction | null;
   /** What is seen through that room's doorways (Room.Beyond); empty when nothing is. */
   roomBeyond: LayoutBeyond[];
   /** A new Room.Info means a new room — replace info, clear the player list, and keep the layout only if it is this room's. */
@@ -36,6 +38,8 @@ interface RoomState {
   setRoomLayout: (layout: RoomLayout) => void;
   /** Body updates change only existing identities in the matching room incarnation. */
   updateRoomLayout: (update: RoomLayoutUpdate) => void;
+  /** Kept only for a person in the matching room and lifetime. */
+  setRoomAction: (action: RoomAction) => void;
   /** The weather over the matching room. Its light is taken only when it looks different: new light is baked afresh. */
   setRoomWeather: (update: RoomWeatherUpdate) => void;
   /** What is seen through the matching room's doorways. The same rooms in a light that looks the same change nothing. */
@@ -50,6 +54,7 @@ export const useRoomStore = create<RoomState>((set) => ({
   roomInfo: null,
   roomPlayers: [],
   roomLayout: null,
+  roomAction: null,
   roomBeyond: [],
   setRoomInfo: (info) =>
     set((state) =>
@@ -72,6 +77,12 @@ export const useRoomStore = create<RoomState>((set) => ({
         return { ...thing, pose: body.pose, shapes: body.shapes, front: body.front, relation: body.relation, form_parts: body.form_parts };
     });
     return changed ? { roomLayout: { ...layout, things } } : state;
+  }),
+  setRoomAction: (action) => set((state) => {
+    const layout = state.roomLayout;
+    if (!layout || layout.num !== action.num || layout.room_lifetime !== action.room_lifetime ||
+      !layout.things.some((thing) => thing.id === action.id && thing.lifetime === action.lifetime)) return state;
+    return { roomAction: action };
   }),
   setRoomWeather: ({ num, room_lifetime, weather, light }) => set((state) => {
     const layout = state.roomLayout;
@@ -100,5 +111,5 @@ export const useRoomStore = create<RoomState>((set) => ({
     set((state) => ({
       roomPlayers: state.roomPlayers.filter((p) => p.name !== name),
     })),
-  reset: () => set({ roomInfo: null, roomPlayers: [], roomLayout: null, roomBeyond: [] }),
+  reset: () => set({ roomInfo: null, roomPlayers: [], roomLayout: null, roomAction: null, roomBeyond: [] }),
 }));

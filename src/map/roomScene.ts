@@ -4,7 +4,7 @@ import { type FigureParams, type Footprint, figureParams, UNCOLOURED_GARMENT, wo
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutStand, type LayoutThing, type LayoutVector, finishSurface, materialLook, type MaterialLook, materialSurface, type MaterialSurface, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, sideOpen, thingColours, thingLight } from "../gmcp/Room";
 import { type BodyFrame, figureFrames, frameMatrix, sentFrames } from "./bodyFrames";
-import { FigureCache, figureMesh, headOutline, standParts } from "./figureMesh";
+import { FigureCache, figureMesh, headOutline, limbOfFrame, standParts } from "./figureMesh";
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
 import { followMeshFile, meshPartGeometry } from "./meshFiles";
 import { adaptedColour } from "./chromaticAdaptation";
@@ -582,6 +582,7 @@ class Builder {
       mesh.position.fromArray(pose.centre_m).add(offset);
     }
     const worn = this.wear(mesh, params, visible);
+    mesh.userData.frames = figureFrames(params);
     mesh.updateMatrixWorld(true);
     const chin = params.top - params.headHeight * 1.05;
     const outline = headOutline(mesh.geometry, chin);
@@ -616,6 +617,7 @@ class Builder {
         const frame = frames[part.frame];
         const at = frameMatrix({ ...frame, size: frame.size.clone().multiply(new THREE.Vector3(grown, grown, 1)) });
         const mesh = this.wornPart(figure, part, at, garment.colour, `worn ${garment.name}`);
+        mesh.userData.limb = limbOfFrame(part.frame);
         byFrame.set(part.frame, [...(byFrame.get(part.frame) ?? []), mesh]);
         added.push(mesh);
       }
@@ -626,6 +628,7 @@ class Builder {
       const hand = frames[held.hand === "main" ? "right_hand" : "left_hand"];
       const meshes = held.form_parts.map((part) => this.wornPart(figure, part, new THREE.Matrix4(), UNCOLOURED_GARMENT, `held ${held.name}`));
       holdThing(meshes, held, hand, params.posture === "reclining");
+      for (const mesh of meshes) mesh.userData.limb = held.hand === "main" ? "right_hand" : "left_hand";
       added.push(...meshes);
     }
     return added;
@@ -794,7 +797,7 @@ function heldThings(worn: unknown): LayoutHeld[] {
   return Array.isArray(held) ? (held as LayoutHeld[]) : [];
 }
 
-function bodyQuaternion(pose: LayoutPose): THREE.Quaternion {
+export function bodyQuaternion(pose: LayoutPose): THREE.Quaternion {
   const [w, x, y, z] = pose.body_quaternion;
   return new THREE.Quaternion(x, y, z, w).normalize();
 }
