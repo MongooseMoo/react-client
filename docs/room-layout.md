@@ -89,7 +89,7 @@ All light is in physical units. Lengths are metres in the room's frame; directio
 | `light.sky` | Present only when daylight reaches the room. |
 | `light.sky.sun` | `dir` toward the sun, `lux` its direct normal illuminance, `cct` its colour temperature in kelvin. |
 | `light.sky.moon` | The same for the Moon, or absent. |
-| `light.sky.diffuse_lux`, `light.sky.cct` | The sky's own illuminance on a level surface (no sun or Moon disc), and its colour temperature. |
+| `light.sky.diffuse_lux`, `light.sky.cct` | All the sky's light on a level surface that comes in no beam (its own, the night sky's glow, moonlight the cloud scatters), and its colour temperature. |
 | `light.sky.clouds` | Optional. `cover`, the share of the sky that is cloud (0 to 1), and `kind` where the weather tells it: `St`, `Ns` or `Sc,Cu`. |
 | `light.sky.bodies` | Optional. The planets, moons and near stars to be seen: `name`, `dir`, `diameter_deg`, `magnitude` (visual; brighter is lower), and either `cct` (it shines by itself) or `lit_dir`, the unit vector from it toward the star that lights it. |
 | `light.sky.stars` | Optional. The fixed stars to be seen, brightest first, each `[east, north, up, visual magnitude, kelvin]`. |
