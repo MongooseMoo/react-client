@@ -290,7 +290,7 @@ where the picture would turn red heat white. It lights nothing by itself: a thin
 as its `light`.
 
 `Room.LayoutUpdate` carries `damage` and `glow` with a thing's body, as it does `deposits`. `src/map/matter.ts` lays all
-three over a thing's own materials and takes them off again, so a hit does not rebuild the room.
+three over a thing's own materials and takes them off again, so a hit does not rebuild the room. Rooms seen through a doorway show none of them.
 
 ### Surface detail
 
