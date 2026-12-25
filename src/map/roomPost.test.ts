@@ -58,14 +58,15 @@ describe("the contact shadow's reach", () => {
 });
 
 describe("the post steps every 3D room picture is drawn through", () => {
-  it("draws the scene into a multisampled half-float target, then contact shadow, night vision, tone mapping", () => {
+  it("draws the scene into a multisampled half-float target, then contact shadow, the air, night vision, tone mapping", () => {
     const { p } = post();
-    const [scene, ao, night, output] = p.composer.passes;
-    expect(p.composer.passes).toHaveLength(4);
+    const [scene, ao, air, night, output] = p.composer.passes;
+    expect(p.composer.passes).toHaveLength(5);
     expect(scene).toBeInstanceOf(RenderPass);
     expect(ao).toBeInstanceOf(ContactShadowPass);
     expect(ao).toBe(p.contactShadow);
     expect((ao as GTAOPass).output).toBe(GTAOPass.OUTPUT.Default);
+    expect(air).toBe(p.air);
     expect(night).toBeInstanceOf(ShaderPass);
     expect(night).toBe(p.night);
     // Tone mapping and the sRGB transfer happen once, here, from the renderer's settings.
@@ -74,6 +75,10 @@ describe("the post steps every 3D room picture is drawn through", () => {
       expect(target.samples).toBe(4);
       expect(target.texture.type).toBe(THREE.HalfFloatType);
     }
+    // Each buffer keeps the depth drawn into it, for the air to read.
+    expect(p.composer.renderTarget1.depthTexture).not.toBeNull();
+    expect(p.composer.renderTarget2.depthTexture).not.toBeNull();
+    expect(p.composer.renderTarget1.depthTexture).not.toBe(p.composer.renderTarget2.depthTexture);
     p.dispose();
   });
 

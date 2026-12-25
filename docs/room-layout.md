@@ -89,7 +89,7 @@ All light is in physical units. Lengths are metres in the room's frame; directio
 | `light.sky` | Present only when daylight reaches the room. |
 | `light.sky.sun` | `dir` toward the sun, `lux` its direct normal illuminance, `cct` its colour temperature in kelvin. |
 | `light.sky.moon` | The same for the Moon, or absent. |
-| `light.sky.diffuse_lux`, `light.sky.cct` | The sky's own illuminance on a level surface (no sun or Moon disc), and its colour temperature. |
+| `light.sky.diffuse_lux`, `light.sky.cct` | All the sky's light on a level surface that comes in no beam (its own, the night sky's glow, moonlight the cloud scatters), and its colour temperature. |
 | `light.sky.clouds` | Optional. `cover`, the share of the sky that is cloud (0 to 1), and `kind` where the weather tells it: `St`, `Ns` or `Sc,Cu`. |
 | `light.sky.bodies` | Optional. The planets, moons and near stars to be seen: `name`, `dir`, `diameter_deg`, `magnitude` (visual; brighter is lower), and either `cct` (it shines by itself) or `lit_dir`, the unit vector from it toward the star that lights it. |
 | `light.sky.stars` | Optional. The fixed stars to be seen, brightest first, each `[east, north, up, visual magnitude, kelvin]`. |
@@ -200,10 +200,97 @@ with no sun sent), moonlight, or the thing by name.
 |---|---|
 | `weather.rain_mm_h`, `weather.snow_mm_h` | How much falls in the room, millimetres of water an hour. Left out when none does. |
 | `weather.wind` | The air's velocity `[east, north]` 2 m above the ground, metres a second. Left out in a calm. |
+| `weather.fog_per_m`, `weather.smoke_per_m` | The share of light fog and smoke take from a sight line, per metre. Left out when the air is clear. |
 
 `weather` is empty in a dry, still room, and a malformed part is left out. The 3D views draw rain as streaks and snow as
 flakes falling through the room on the wind, as many as fall at that rate and are over a millimetre across (Marshall and
 Palmer 1948; Gunn and Marshall 1958), at most 6,000 (`src/map/weather.ts`). Nothing falls that is not sent.
+
+Of the light from something `r` metres away through the room's air, exp(-(`fog_per_m` + `smoke_per_m`) r) comes through.
+Fog adds the room's own light back in its place, so it whitens; smoke adds none, so it darkens (`src/map/air.ts`). From
+your eyes the air fills the room, and goes on past its sides where there are no walls. The dollhouse, which has no
+ceiling, draws it only to 2 m up.
+
+### Pools
+
+Liquid standing on the floor is a thing with a `pool` and no `shapes`:
+
+```json
+"pool": {"circle": [-14.29, 1.29, 5.71], "depth_m": 0.00417, "frozen": 0.0, "current": [0.3, 0.0, 0.0],
+         "colour": {"name": "pale yellow", "hex": "#ffffaa"}, "components": [{"species": "H2O", "fraction": 0.9996, ...}]}
+```
+
+| Field | Meaning |
+|---|---|
+| `circle` | The round spill, `[x, y, radius]`, metres. Left out when it covers the whole floor. |
+| `depth_m` | How deep it stands. |
+| `frozen` | The share of it that is ice, 0 to 1. |
+| `current` | How it runs, metres a second. Left out when it stands still. |
+| `colour` | Its own colour. Left out when it is clear. |
+| `components` | What it is by mass, most first, each a material record with its measured look. |
+
+The 3D views draw it flat at its depth, cut off at the walls (`src/map/pools.ts`): its first component's reflectance and
+clearness, less of the floor through a deeper liquid with a colour of its own, whiter as it freezes and thickens, ripples
+running with the current and rings where rain lands. A pool that changes is drawn anew alone; the room and its baked
+light stay. `Room.LayoutUpdate` carries `pool` in the same shape. A pool with no `depth_m`, or a `circle` that cannot be
+read, is not drawn.
+
+### Deposits
+
+What lies on a surface: dust, frost, dew, a spill. A thing carries its own as `deposits`, and the room carries those of
+its floor and walls as top-level `deposits`, most hiding first:
+
+```json
+"deposits": [{"lo": [0.0, 0.0, 0.04], "hi": [1.0, 0.6, 0.04], "normal": [0, 0, 1], "phase": "solid",
+              "thickness_m": 0.000208, "hides": 1.0, "components": [{"species": "sand", "fraction": 1.0, ...}]}]
+```
+
+| Field | Meaning |
+|---|---|
+| `lo`, `hi` | The patch's corners, room metres, flat along `normal`. |
+| `normal` | The way the surface faces, a unit vector along an axis. |
+| `phase` | `liquid` or `solid`. |
+| `thickness_m` | Its mass over its density and area. |
+| `hides` | The share of the surface it covers from sight, 0 to 1. |
+| `components` | What it is by mass, each a material record with its measured look. |
+
+Patches too thin to see are not sent. The 3D views paint them (`src/map/deposits.ts`) on whatever of the thing faces
+`normal` within the corners, the first eight of each thing: the components' measured colour over `hides` of the surface,
+white for a clear solid in grains (frost, snow), and a smooth sheen that darkens matte surfaces for a liquid, by its
+thickness. `Room.LayoutUpdate` carries a thing's `deposits` with its body, and the room's own as top-level `deposits`,
+with no bodies when only they changed. A patch that cannot be read is left out. Rooms seen through a doorway show none.
+
+### Damage
+
+A thing that has been hit, burnt or crushed carries `damage`, from `$gpo:damage_shown` in the MOO. A whole thing has
+none, and a living body never does.
+
+```json
+"damage": {"state": "hurt", "fraction": 0.3675, "burnt": 0.0, "parts": {"body": 0.3675, "cabin": 0.3675}}
+```
+
+| Field | Meaning |
+|---|---|
+| `state` | The MOO's word for how battered it is; `""` when only a part is hurt. |
+| `fraction` | The share of what it can take that it has taken, 0 to 1. |
+| `burnt` | The same, of what it took as heat and light. |
+| `parts` | Each hurt part's own share, by its `role` in `form_parts`; parts not named are unhurt. |
+
+How a part gives way is its material's own: a material record carries `ductility`, how far it stretches before it
+breaks, when that has been measured. The 3D views (`src/map/damage.ts`) dent what stretches, crack what breaks below
+0.05 (the MOO's own line for brittle), and tear what is woven; a material without a measured ductility dents. `burnt`
+blackens the whole thing. Marks are sized to the part and stay on it as it moves.
+
+### Glow
+
+A thing hot enough to shine carries `glow`, from `$material_engine:glow_of`: `{"kelvin": 1018.8, "luminance": 9.8}`, its
+temperature and how bright its surface is in cd/m2. The colour is a black body's at that temperature (`src/map/heat.ts`;
+the client's table starts at 1000 K, so duller heat is drawn in that red). It is drawn at the room's exposure, held below
+where the picture would turn red heat white. It lights nothing by itself: a thing whose heat lights the room sends that
+as its `light`.
+
+`Room.LayoutUpdate` carries `damage` and `glow` with a thing's body, as it does `deposits`. `src/map/matter.ts` lays all
+three over a thing's own materials and takes them off again, so a hit does not rebuild the room. Rooms seen through a doorway show none of them.
 
 ### Surface detail
 

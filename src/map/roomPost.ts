@@ -5,12 +5,13 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import type { LayoutVector } from "../gmcp/Room";
+import { AirPass } from "./air";
 import { blurSigmaPx, NightVisionShader } from "./nightVision";
 
 /**
  * How every 3D room picture is drawn after its scene (Dollhouse, Your eyes and the layout preview): the scene in linear
  * light into a 4-sample half-float target (edges keep their anti-aliasing), contact shadow (`ContactShadowPass`), the
- * night-vision step when the room is below photopic, then `OutputPass`, which applies the renderer's tone mapping
+ * fog and smoke in between (`AirPass`, after the shadow so that fog hides it too), the night-vision step when the room is below photopic, then `OutputPass`, which applies the renderer's tone mapping
  * (AgX) and the sRGB transfer once, at the end. The scene is stored pre-exposed (its lights and glows already carry the
  * room's exposure, `buildRoomScene`), so the renderer's exposure stays 1 and no value overflows the half-float target. Drawn straight to the screen, three would apply
  * the same AgX and sRGB inside each material's shader; into a target it skips both, so the picture is the same apart
@@ -106,6 +107,7 @@ export function hideNonOccluders(scene: THREE.Object3D): THREE.Object3D[] {
 export interface RoomPost {
   composer: EffectComposer;
   contactShadow: ContactShadowPass;
+  air: AirPass;
   night: ShaderPass;
   /**
    * Sets the contact shadow's reach for a room of `size` (metres), whether it is drawn through night vision, and the
@@ -122,12 +124,18 @@ export interface RoomPost {
 /** The post steps for `renderer`, drawing `scene` from `camera` (see the comment at the top of this file). */
 export function roomPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): RoomPost {
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-  const target = new THREE.WebGLRenderTarget(Math.max(1, size.x), Math.max(1, size.y), { type: THREE.HalfFloatType, samples: 4 });
+  const target = new THREE.WebGLRenderTarget(Math.max(1, size.x), Math.max(1, size.y), {
+    type: THREE.HalfFloatType, samples: 4,
+    // Read by `AirPass`; the composer's second buffer gets its own copy.
+    depthTexture: new THREE.DepthTexture(Math.max(1, size.x), Math.max(1, size.y), THREE.FloatType),
+  });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
   const contactShadow = new ContactShadowPass(scene, camera, size.x, size.y, renderer.getPixelRatio());
   contactShadow.output = GTAOPass.OUTPUT.Default;
   composer.addPass(contactShadow);
+  const air = new AirPass(camera);
+  composer.addPass(air);
   const night = new ShaderPass(NightVisionShader);
   night.enabled = false;
   composer.addPass(night);
@@ -135,6 +143,7 @@ export function roomPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, came
   return {
     composer,
     contactShadow,
+    air,
     night,
     setRoom(roomSize, nightVision, exposure) {
       contactShadow.updateGtaoMaterial(contactShadowSettings(roomSize));

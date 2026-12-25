@@ -263,6 +263,10 @@ export interface LayoutWeather {
   snow_mm_h?: number;
   /** The air's velocity at head height, metres a second, `[east, north]`. */
   wind?: [number, number];
+  /** The share of light fog takes from a sight line, per metre: exp(-fog_per_m r) of it comes through r metres. */
+  fog_per_m?: number;
+  /** The same for smoke. */
+  smoke_per_m?: number;
 }
 
 /** Light coming in through one opening from a neighbouring room: the opening as a disk of `radius` at `at`, glowing along `dir`. */
@@ -449,6 +453,8 @@ export function roomWeather(layout: RoomLayout): LayoutWeather {
     ...(nonNegative(w.rain_mm_h) && w.rain_mm_h > 0 ? { rain_mm_h: w.rain_mm_h } : {}),
     ...(nonNegative(w.snow_mm_h) && w.snow_mm_h > 0 ? { snow_mm_h: w.snow_mm_h } : {}),
     ...(Array.isArray(w.wind) && w.wind.length === 2 && w.wind.every(finite) ? { wind: w.wind as [number, number] } : {}),
+    ...(nonNegative(w.fog_per_m) && w.fog_per_m > 0 ? { fog_per_m: w.fog_per_m } : {}),
+    ...(nonNegative(w.smoke_per_m) && w.smoke_per_m > 0 ? { smoke_per_m: w.smoke_per_m } : {}),
   };
 }
 
@@ -460,6 +466,10 @@ export interface LayoutBody {
   front?: LayoutFront;
   relation?: LayoutRelation;
   form_parts?: LayoutFormPart[];
+  pool?: unknown;
+  deposits?: unknown;
+  damage?: unknown;
+  glow?: unknown;
 }
 
 /** How a body moves in an action, fitted to that body by the game. */
@@ -525,6 +535,8 @@ export interface RoomLayoutUpdate {
   num: number;
   room_lifetime: string;
   bodies: LayoutBody[];
+  /** What lies on the room's own surfaces now, when that is what changed. */
+  deposits?: unknown;
 }
 
 /** A world box `[[x0,x1],[y0,y1],[z0,z1]]` or a sphere `[[cx,cy,cz], r]`. */
@@ -583,8 +595,117 @@ export interface LayoutThing {
    * no appearance record. Nothing here is checked by the decoder, so every field may be missing or wrong.
    */
   appearance?: LayoutAppearance;
+  /** Liquid standing on the floor, `LayoutPool`. Read through `thingPool`. */
+  pool?: unknown;
+  /** What lies on its surfaces, `LayoutDeposit[]`. Read through `thingDeposits`. */
+  deposits?: unknown;
+  /** How battered it is, `LayoutDamage`; absent when it is whole. Read through `thingDamage`. */
+  damage?: unknown;
+  /** The light it gives off because it is hot, `LayoutHeat`. Read through `thingHeat`. */
+  glow?: unknown;
   /** A stand: drawn as a neutral figure wearing and holding these, in place of its own form. */
   stand?: LayoutStand;
+}
+
+/** What a liquid lying on the floor looks like (`things[].pool`). Read through `thingPool`. */
+export interface LayoutPool {
+  /** The round spill, `[x, y, radius]` in room metres. Absent when it covers the whole floor. */
+  circle?: [number, number, number];
+  depth_m: number;
+  /** The share of it that is ice, 0 to 1. */
+  frozen: number;
+  /** How it runs, metres a second. Absent when it stands still. */
+  current?: LayoutVector;
+  /** What it is, by mass, most first, each with its measured look (`materialLook`). */
+  components: LayoutMaterial[];
+  /** Its own colour, when it is not clear. */
+  colour?: LayoutColour;
+}
+
+/** A thing's `pool`; undefined when it has none, or one without a depth. A malformed part of it is left out. */
+export function thingPool(thing: LayoutThing): LayoutPool | undefined {
+  const p = thing.pool;
+  if (!record(p) || !finite(p.depth_m) || p.depth_m <= 0) return undefined;
+  const c = p.circle;
+  const round = vector(c) && c[2] > 0;
+  // A circle that cannot be read is not a flooded floor.
+  if (c !== undefined && !round) return undefined;
+  return {
+    depth_m: p.depth_m,
+    frozen: fraction(p.frozen) ? p.frozen : 0,
+    components: Array.isArray(p.components) ? p.components.filter((m): m is LayoutMaterial => record(m) && typeof m.species === "string") : [],
+    ...(round ? { circle: c } : {}),
+    ...(vector(p.current) ? { current: p.current } : {}),
+    ...(record(p.colour) && typeof p.colour.name === "string" && hexColour(p.colour.hex) ? { colour: { name: p.colour.name, hex: p.colour.hex } } : {}),
+  };
+}
+
+/** One film, dusting, frosting or spill lying on a surface (`deposits`). */
+export interface LayoutDeposit {
+  /** The patch's corners, room metres: flat along `normal`. */
+  lo: LayoutVector;
+  hi: LayoutVector;
+  /** The way the surface faces: a unit vector along an axis. */
+  normal: LayoutVector;
+  phase: "liquid" | "solid";
+  thickness_m: number;
+  /** The share of the surface it hides, 0 to 1. */
+  hides: number;
+  /** What it is, by mass, each with its measured look (`materialLook`). */
+  components: LayoutMaterial[];
+}
+
+function depositList(value: unknown): LayoutDeposit[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((d) => record(d) && vector(d.lo) && vector(d.hi) && vector(d.normal) && nonNegative(d.thickness_m) &&
+    fraction(d.hides) && (d.phase === "liquid" || d.phase === "solid")
+    ? [{
+      lo: d.lo, hi: d.hi, normal: d.normal, phase: d.phase, thickness_m: d.thickness_m, hides: d.hides,
+      components: Array.isArray(d.components) ? d.components.filter((m): m is LayoutMaterial => record(m) && typeof m.species === "string") : [],
+    }]
+    : []);
+}
+
+/** What lies on a thing; one that cannot be read is left out. */
+export const thingDeposits = (thing: LayoutThing): LayoutDeposit[] => depositList(thing.deposits);
+/** What lies on the room's own floor and walls. */
+export const roomDeposits = (layout: RoomLayout): LayoutDeposit[] => depositList(layout.deposits);
+
+/** How battered a thing is (`things[].damage`). */
+export interface LayoutDamage {
+  /** The MOO's word for it, "" when only a part is hurt. */
+  state: string;
+  /** The share of what it can take that it has taken, 0 to 1. */
+  fraction: number;
+  /** The same, of what it took as heat and light. */
+  burnt: number;
+  /** Each hurt part's own share, by its role in `form_parts`. */
+  parts: Record<string, number>;
+}
+
+/** A thing's damage; undefined when it is whole or it cannot be read. A malformed part of it is left out. */
+export function thingDamage(thing: LayoutThing): LayoutDamage | undefined {
+  const d = thing.damage;
+  if (!record(d) || !fraction(d.fraction)) return undefined;
+  return {
+    state: typeof d.state === "string" ? d.state : "",
+    fraction: d.fraction,
+    burnt: fraction(d.burnt) ? d.burnt : 0,
+    parts: record(d.parts) ? Object.fromEntries(Object.entries(d.parts).filter((e): e is [string, number] => fraction(e[1]))) : {},
+  };
+}
+
+/** What a hot thing's surface shines with (`things[].glow`). */
+export interface LayoutHeat {
+  kelvin: number;
+  /** cd/m^2. */
+  luminance: number;
+}
+
+/** A thing's glow; undefined when it is too cool to have one. */
+export function thingHeat(thing: LayoutThing): LayoutHeat | undefined {
+  const g = thing.glow;
+  return record(g) && kelvin(g.kelvin) && nonNegative(g.luminance) && g.luminance > 0 ? { kelvin: g.kelvin, luminance: g.luminance } : undefined;
 }
 
 /** A named palette colour: the word the MOO uses for it and its `#rrggbb` value. */
@@ -691,6 +812,8 @@ export interface LayoutMaterial {
   f0?: unknown;
   attenuation_colour?: unknown;
   attenuation_m?: unknown;
+  /** How far it stretches before it breaks, as a share of its length; absent when nobody measured it. */
+  ductility?: unknown;
   /** How its surface is built at the millimetre scale. Read through `materialSurface`. */
   surface?: unknown;
 }
@@ -705,6 +828,8 @@ export interface RoomLayout {
   light?: unknown;
   /** What falls and blows in the room, `LayoutWeather`. Read through `roomWeather`. */
   weather?: unknown;
+  /** What lies on the room's own surfaces, `LayoutDeposit[]`. Read through `roomDeposits`. */
+  deposits?: unknown;
   /** `room:dimensions()`: width (east-west), depth (north-south), height. The room spans ±width/2, ±depth/2. */
   size: LayoutVector;
   floor_outline?: [number, number][];

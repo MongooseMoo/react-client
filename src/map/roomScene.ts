@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { colourHex, hexToNumber } from "../avatar/colour";
 import { type FigureParams, type Footprint, figureParams, UNCOLOURED_GARMENT, wornParts } from "../avatar/figure";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutStand, type LayoutThing, type LayoutVector, finishSurface, materialLook, type MaterialLook, materialSurface, type MaterialSurface, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, sideOpen, thingColours, thingLight } from "../gmcp/Room";
+import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutStand, type LayoutThing, type LayoutVector, finishSurface, materialLook, type MaterialLook, materialSurface, type MaterialSurface, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, roomWeather, sideOpen, thingColours, thingLight } from "../gmcp/Room";
 import { type BodyFrame, figureFrames, frameMatrix, sentFrames } from "./bodyFrames";
 import { FigureCache, figureMesh, headOutline, limbOfFrame, standParts } from "./figureMesh";
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
@@ -12,6 +12,9 @@ import { kelvinColour, luminance } from "./lightColour";
 import { emitterLuminance, ev100, FILL_LUX, meteredLuminance, placedLights, roomExposure } from "./lightUnits";
 import { moveThingLights, type RoomLights, roomLights } from "./roomLighting";
 import { applySurface, markSurfaceGrain, thingSurface } from "./roomSurface";
+import { poolMeshes } from "./pools";
+import { clearLayered, type Layered, layMatter } from "./matter";
+import { glowStrength } from "./heat";
 
 export { FigureCache };
 import {
@@ -414,6 +417,11 @@ export interface RoomScene {
    * rings sit outside the things' groups, so no ray cast at the things meets one and no figure's drawn box includes one.
    */
   markers: Map<string, THREE.Mesh>;
+  /** Each pool on the floor by its thing's id (`updateRoomPools`), and what they were drawn from. */
+  pools: Map<string, THREE.Mesh>;
+  poolsAs: string;
+  /** What lies on the things and the room itself, and the things' damage and heat (`updateRoomMatter`). */
+  matter: Map<string, Layered>;
   /** What is seen through the doorways (`showNextRooms`), inside `root`; shown from your eyes only. */
   next?: THREE.Group;
 }
@@ -477,7 +485,7 @@ class Builder {
         transparent: opacity !== undefined,
         opacity: opacity ?? 1,
         emissive: emitted ? new THREE.Color().setRGB(...emitted, THREE.LinearSRGBColorSpace) : 0x000000,
-        emissiveIntensity: glow && emitted ? Math.min(GLOW_MOST, GLOW_CHANNEL_MOST / Math.max(...emitted), glow.luminance * this.exposure) : 1,
+        emissiveIntensity: glow && emitted ? glowStrength(emitted, glow.luminance, this.exposure) : 1,
         depthWrite: opacity === undefined,
       };
       material = surface.clearcoat || surface.sheen || surface.transmission || options.detail?.anisotropy
@@ -803,18 +811,6 @@ export function bodyQuaternion(pose: LayoutPose): THREE.Quaternion {
 }
 
 const centre = (b: Bounds) => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] as const;
-
-/**
- * The most a glow is drawn at, in pre-exposed units (1 is the room's white). The picture and its bounce light are kept
- * in half floats, which hold up to 65,504 and turn anything above into infinity, and infinity comes out of the tone
- * mapping black: a small bright bulb in a dim room was a black dot. The reddest light puts 4.7 times this in its red.
- */
-const GLOW_MOST = 12000;
-/**
- * The most any one channel of a glow is drawn at. Adaptation can raise a channel far above the light's luminance (a
- * blue glow to an eye adapted to candle light: 17 times), past what `GLOW_MOST` alone keeps inside a half float.
- */
-const GLOW_CHANNEL_MOST = 60000;
 
 /** How a surface emits: luminance in cd/m^2 in a linear colour of luminance 1; `emitter` for a sent light's glow. */
 interface Glow {
@@ -1155,6 +1151,7 @@ export function buildRoomScene({ layout, placed, youId, figures, exposure: from 
           const mesh = new THREE.Mesh(geometry, material);
           followMeshFile(mesh, part);
           mesh.userData.part = fitting?.name ?? role ?? "form";
+          mesh.userData.role = role;
           mesh.matrixAutoUpdate = false;
           placePart(mesh, part);
           if (part.joint && (role || fitting?.lifetime)) {
@@ -1193,8 +1190,10 @@ export function buildRoomScene({ layout, placed, youId, figures, exposure: from 
   }
   markSurfaceGrain(root);
   root.updateMatrixWorld(true);
-  const room: RoomScene = { root, walls, ceiling, exits, things, labelPoints, heads, markers: new Map<string, THREE.Mesh>(), lights, exposure };
+  const room: RoomScene = { root, walls, ceiling, exits, things, labelPoints, heads, markers: new Map<string, THREE.Mesh>(), lights, exposure, pools: new Map(), poolsAs: "", matter: new Map() };
+  updateRoomPools(room, layout);
   updateRoomOccupants(room, placed, youId, figures);
+  updateRoomMatter(room, layout);
   return room;
 }
 
@@ -1204,6 +1203,33 @@ function setThingShadows(group: THREE.Group, emits: boolean): void {
     object.receiveShadow = true;
     object.castShadow = !emits && (object.material as THREE.Material).userData.castsShadow !== false;
   });
+}
+
+/**
+ * Draws the pools on the floor as sent, when they are not drawn so already; returns whether it drew any anew. Apart from
+ * the rest of the room, so that rain filling a puddle does not build the room and bake its light again.
+ */
+export function updateRoomPools(room: RoomScene, layout: RoomLayout, environment?: THREE.Texture): boolean {
+  const as = JSON.stringify([layout.things.filter((t) => t.pool !== undefined).map((t) => [t.id, t.pool]), roomWeather(layout).rain_mm_h]);
+  if (as === room.poolsAs) return false;
+  room.poolsAs = as;
+  for (const mesh of room.pools.values()) {
+    disposeMeshes(mesh);
+    mesh.removeFromParent();
+  }
+  room.pools = poolMeshes(layout);
+  for (const mesh of room.pools.values()) {
+    if (environment) (mesh.material as THREE.MeshPhysicalMaterial).envMap = environment;
+    room.root.add(mesh);
+    mesh.updateMatrixWorld(true);
+  }
+  return true;
+}
+
+/** Draws the dust, frost, dew and spills sent on what they lie on, and each thing's damage and heat, where that is not drawn so already; returns whether it was not. */
+export function updateRoomMatter(room: RoomScene, layout: RoomLayout): boolean {
+  const floor = room.root.children.filter((o) => o.userData.part === "floor");
+  return layMatter(room.matter, layout, room.things, [...floor, room.ceiling, ...Object.values(room.walls)], { exposure: room.exposure, adaptation: room.lights.adaptation });
 }
 
 /** Reconcile the people excluded from the lighting capture. Unchanged IDs keep their meshes, markers and geometry. */
@@ -1872,6 +1898,8 @@ export function eyesPose(
 
 /** Frees every geometry and material in the scene. */
 export function disposeRoomScene(scene: RoomScene): void {
+  for (const layered of scene.matter.values()) clearLayered(layered);
+  scene.matter.clear();
   disposeMeshes(scene.root);
 }
 

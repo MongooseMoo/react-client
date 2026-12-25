@@ -1,0 +1,332 @@
+{
+ "hatchback": {
+  "colours": [],
+  "damage": {
+   "burnt": 0.0,
+   "fraction": 0.367500828028379,
+   "parts": {
+    "body": 0.367500828028379,
+    "cabin": 0.367500828028379,
+    "lamp-left": 0.367500828028379,
+    "lamp-right": 0.367500828028379,
+    "roof": 0.367500828028379,
+    "wheel-fl": 0.367500828028379,
+    "wheel-fr": 0.367500828028379,
+    "wheel-rl": 0.367500828028379,
+    "wheel-rr": 0.367500828028379
+   },
+   "state": "hurt"
+  },
+  "form_parts": [
+   {
+    "basis": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "center": [
+     -0.01,
+     0.0,
+     -0.08
+    ],
+    "colour": {
+     "hex": "#c0c0c0",
+     "name": "silver"
+    },
+    "label": "body",
+    "material": {
+     "colour": "#C4C5C2",
+     "ductility": 0.49,
+     "family": "plastic",
+     "reflectance": 0.5537,
+     "response": "satin",
+     "species": "plastic",
+     "surface": {
+      "colour_spread": 0.05,
+      "feature_m": 0.0,
+      "kind": "smooth",
+      "relief_m": 1e-06,
+      "roughness": 0.128,
+      "roughness_spread": 0.1
+     }
+    },
+    "role": "body",
+    "round": 0.06,
+    "shape": "box",
+    "size": [
+     4.0,
+     1.7,
+     0.5
+    ]
+   },
+   {
+    "basis": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "center": [
+     -0.31,
+     0.0,
+     0.41
+    ],
+    "colour": {
+     "hex": "#008080",
+     "name": "teal"
+    },
+    "label": "cabin",
+    "material": {
+     "colour": "#3A3B3B",
+     "ductility": 0.0,
+     "f0": 0.0432,
+     "family": "glass",
+     "reflectance": 0.0432,
+     "response": "glass",
+     "species": "glass",
+     "surface": {
+      "colour_spread": 0.0,
+      "feature_m": 0.0,
+      "kind": "smooth",
+      "relief_m": 1e-09,
+      "roughness": 0.098,
+      "roughness_spread": 0.05
+     }
+    },
+    "role": "cabin",
+    "round": 0.0576,
+    "shape": "box",
+    "size": [
+     2.3,
+     1.6,
+     0.48
+    ]
+   }
+  ],
+  "glow": {},
+  "id": "#42951",
+  "material": [
+   {
+    "colour": "#B2AEA7",
+    "ductility": 0.26,
+    "f0": 0.6425,
+    "fraction": 1.0,
+    "reflectance": 0.4262,
+    "response": "metal",
+    "species": "steel",
+    "surface": {
+     "anisotropy": 3.4,
+     "colour_spread": 0.05,
+     "feature_m": 2e-05,
+     "kind": "brushed",
+     "relief_m": 1e-06,
+     "roughness": 0.271,
+     "roughness_spread": 0.15
+    }
+   }
+  ],
+  "name": "white electric hatchback",
+  "size": [
+   4.02,
+   1.82,
+   1.46
+  ]
+ },
+ "rack": {
+  "colours": [],
+  "damage": {
+   "burnt": 1.0,
+   "fraction": 1.0,
+   "parts": {
+    "top": 1.0
+   },
+   "state": "destroyed"
+  },
+  "form_parts": [
+   {
+    "basis": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "center": [
+     0.0,
+     0.0,
+     -0.87
+    ],
+    "label": "base",
+    "material": {
+     "colour": "#C2BAB0",
+     "ductility": 0.18,
+     "f0": 0.6425,
+     "family": "metal",
+     "reflectance": 0.4984,
+     "response": "metal",
+     "species": "durasteel",
+     "surface": {
+      "anisotropy": 3.4,
+      "colour_spread": 0.05,
+      "feature_m": 2e-05,
+      "kind": "brushed",
+      "relief_m": 1e-06,
+      "roughness": 0.271,
+      "roughness_spread": 0.15
+     }
+    },
+    "role": "base",
+    "round": 0.0072,
+    "shape": "box",
+    "size": [
+     2.0,
+     0.6,
+     0.06
+    ],
+    "wall": [
+     0.01,
+     0.003,
+     0.0003
+    ]
+   },
+   {
+    "basis": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "center": [
+     0.0,
+     0.0,
+     0.875
+    ],
+    "label": "top",
+    "material": {
+     "colour": "#C2BAB0",
+     "ductility": 0.18,
+     "f0": 0.6425,
+     "family": "metal",
+     "reflectance": 0.4984,
+     "response": "metal",
+     "species": "durasteel",
+     "surface": {
+      "anisotropy": 3.4,
+      "colour_spread": 0.05,
+      "feature_m": 2e-05,
+      "kind": "brushed",
+      "relief_m": 1e-06,
+      "roughness": 0.271,
+      "roughness_spread": 0.15
+     }
+    },
+    "role": "top",
+    "round": 0.006,
+    "shape": "box",
+    "size": [
+     2.0,
+     0.6,
+     0.05
+    ],
+    "wall": [
+     0.01,
+     0.003,
+     0.00025
+    ]
+   }
+  ],
+  "glow": {
+   "kelvin": 1018.81447096904,
+   "luminance": 9.80642792763604
+  },
+  "id": "#16521",
+  "material": [
+   {
+    "colour": "#C2BAB0",
+    "ductility": 0.18,
+    "f0": 0.6425,
+    "fraction": 0.385514489075936,
+    "reflectance": 0.4984,
+    "response": "metal",
+    "species": "durasteel",
+    "surface": {
+     "anisotropy": 3.4,
+     "colour_spread": 0.05,
+     "feature_m": 2e-05,
+     "kind": "brushed",
+     "relief_m": 1e-06,
+     "roughness": 0.271,
+     "roughness_spread": 0.15
+    }
+   },
+   {
+    "colour": "#B2AEA7",
+    "ductility": 0.26,
+    "f0": 0.6425,
+    "fraction": 0.614485510924064,
+    "reflectance": 0.4262,
+    "response": "metal",
+    "species": "steel",
+    "surface": {
+     "anisotropy": 3.4,
+     "colour_spread": 0.05,
+     "feature_m": 2e-05,
+     "kind": "brushed",
+     "relief_m": 1e-06,
+     "roughness": 0.271,
+     "roughness_spread": 0.15
+    }
+   }
+  ],
+  "name": "antimatter pod rack",
+  "size": [
+   2.0,
+   0.6,
+   1.8
+  ]
+ }
+}

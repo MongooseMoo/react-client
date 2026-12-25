@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { type LayoutBeyond, type RoomLayout, roomLight, sideOpen } from "../gmcp/Room";
 import { FILL_LUX } from "./lightUnits";
 import { exitWall, outlineDoor, placeThings } from "./roomLayout";
+import { clearLayered } from "./matter";
 import { buildRoomScene, disposeMeshes, type RoomScene, WALL_THICKNESS } from "./roomScene";
 
 /**
@@ -79,6 +80,8 @@ export function buildNextRooms(near: RoomLayout, beyond: readonly LayoutBeyond[]
     if (!sideOpen(near, "wall")) openSharedWall(scene, near, entry);
     // Its doorways, floor grid, rings round small figures and lights are for the room you are in.
     for (const object of [...scene.exits, ...scene.markers.values()]) object.visible = false;
+    // The even light below draws plain materials: what lies on things shows only in the room you are in.
+    for (const layered of scene.matter.values()) clearLayered(layered);
     const dome = scene.lights.sky;
     for (const object of scene.lights.objects) object.removeFromParent();
     const lux = roomLight(layout)?.lux ?? FILL_LUX;
