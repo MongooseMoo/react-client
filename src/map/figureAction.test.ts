@@ -54,7 +54,7 @@ describe("a person's limbs", () => {
   it("puts the middle of each hand where the game says, all through a movement, with no joint parted", () => {
     for (const motion of [WAVE, { ...SWING, parts: SWING.parts.filter((part) => part.part !== "torso") }]) {
       for (const t of [0, 0.1, 0.25, 0.6, 0.98, 1.3]) {
-        const at = limbMatrices(frames, motion, t);
+        const at = limbMatrices(frames, [{ motion, t, ease: 1 }]);
         for (const { part, keys } of motion.parts) {
           const side = part === "right_hand" ? "right" : "left";
           const [x, y, z] = partAt(keys, motion.period, t);
@@ -69,7 +69,7 @@ describe("a person's limbs", () => {
   });
 
   it("reaches toward a place beyond the arm without stretching", () => {
-    const at = limbMatrices(frames, still({ part: "right_hand", keys: [[0, [-0.2, -9, 1.4]]] }), 0);
+    const at = limbMatrices(frames, [{ motion: still({ part: "right_hand", keys: [[0, [-0.2, -9, 1.4]]] }), t: 0, ease: 1 }]);
     const hand = palm("right").applyMatrix4(at.right_hand);
     const shoulder = frameEnd(frames.right_upper_arm);
     const arm = shoulder.distanceTo(frames.right_upper_arm.origin) + frames.right_upper_arm.origin.distanceTo(palm("right"));
@@ -80,10 +80,10 @@ describe("a person's limbs", () => {
   it("bows forward and turns the head to the wearer's left", () => {
     const crown = frameEnd(frames.head);
     const front = frames.torso.y.clone().negate();
-    const bowed = crown.clone().applyMatrix4(limbMatrices(frames, still({ part: "torso", keys: [[0, [0.8, 0, 0]]] }), 0).head);
+    const bowed = crown.clone().applyMatrix4(limbMatrices(frames, [{ motion: still({ part: "torso", keys: [[0, [0.8, 0, 0]]] }), t: 0, ease: 1 }]).head);
     expect(bowed.sub(crown).dot(front)).toBeGreaterThan(0.2);
     const nose = frames.head.origin.clone().addScaledVector(front, 0.1);
-    const looked = (key: [number, number, number]) => limbMatrices(frames, still({ part: "head", keys: [[0, key]] }), 0).head;
+    const looked = (key: [number, number, number]) => limbMatrices(frames, [{ motion: still({ part: "head", keys: [[0, key]] }), t: 0, ease: 1 }]).head;
     expect(nose.clone().applyMatrix4(looked([0, 0.5, 0])).sub(nose).dot(frames.torso.x)).toBeGreaterThan(0.03);
     expect(crown.clone().applyMatrix4(looked([0, 0, 0.5])).sub(crown).dot(frames.torso.x)).toBeGreaterThan(0.05);
   });
@@ -121,10 +121,10 @@ describe("an action", () => {
     actions.step(0);
     actions.pause();
     expect(mesh.geometry).toBe(geometry);
-    actions.resume(things, () => true);
+    actions.resume(things, () => "put");
     expect(actions.step(7900)).toBe(true);
     actions.pause();
-    actions.resume(things, () => false);
+    actions.resume(things, () => "gone");
     expect(actions.size).toBe(0);
     expect(mesh.geometry).toBe(geometry);
   });
@@ -141,7 +141,7 @@ describe("an action", () => {
   });
 
   it("leaves a part it does not know at rest", () => {
-    const at = limbMatrices(frames, still({ part: "tail", keys: [[0, [1, 1, 1]]] }), 0);
+    const at = limbMatrices(frames, [{ motion: still({ part: "tail", keys: [[0, [1, 1, 1]]] }), t: 0, ease: 1 }]);
     expect(at.right_hand.equals(new THREE.Matrix4())).toBe(true);
   });
 });

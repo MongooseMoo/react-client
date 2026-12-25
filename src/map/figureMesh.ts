@@ -485,6 +485,14 @@ export function block(at: THREE.Vector3, size: THREE.Vector3, colour: string, ro
   return placed(new THREE.BoxGeometry(size.x, size.y, size.z), colour, at, rotation);
 }
 
+/** A foot: a block filling its frame, along the frame's own axes. */
+function footBlock(f: BodyFrame, colour: string): Part {
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  geometry.translate(0, 0, 0.5);
+  geometry.applyMatrix4(frameMatrix(f));
+  return { geometry, colour };
+}
+
 /** A thin band (an outline) around something upright at height z. */
 function band(x: number, y: number, z: number, radius: number, depth: number, colour: string): Part {
   // A thin line lying almost on the surface (callers give a radius a few per cent out),
@@ -727,7 +735,7 @@ export function figureParts(p: FigureParams): Part[] {
     } else {
       out.push(...jointedLimb(frameEnd(thigh).addScaledVector(thigh.z, -legR * 0.5), thigh.origin, shin.origin, [legR, shinR], c.legs, ["thigh", "shin"]));
     }
-    out.push(named(block(new THREE.Vector3(x, foot.origin.y, ankleZ / 2), foot.size.clone(), c.feet), "foot"));
+    out.push(named(footBlock(foot, c.feet), "foot"));
     if (outlined.has("ankles")) out.push(named(band(x, shin.origin.y, ankleZ + 0.02 * s, shinR * BAND_OUT, 1, c.ink), "band"));
     // Just below the hips' lower edge, where the legs come out, so it shows.
     if (outlined.has("hips")) out.push(named(band(x, sitting ? 0.06 * s : 0, f.waist.origin.z - BAND_HEIGHT, legR * BAND_OUT, 1, c.ink), "band"));
@@ -1727,34 +1735,34 @@ export function standParts(p: FigureParams): Part[] {
   ];
 }
 
-/** What of a figure moves as one when it acts (`figureAction.ts`): `still` is the hips and legs. */
-export type FigureLimb = "still" | "trunk" | "head" | "right_upper_arm" | "right_forearm" | "right_hand" | "left_upper_arm" | "left_forearm" | "left_hand";
+/** What of a figure moves as one when it acts (`figureAction.ts`): `still` is the hips, which move only with the whole figure. */
+export type FigureLimb = "still" | "right_thigh" | "right_shin" | "right_foot" | "left_thigh" | "left_shin" | "left_foot" | "trunk" | "head" | "right_upper_arm" | "right_forearm" | "right_hand" | "left_upper_arm" | "left_forearm" | "left_hand";
 /** Consecutive vertices of a figure's geometry that belong to one limb (`geometry.userData.limbs`). */
 export interface LimbRange { limb: FigureLimb; start: number; count: number }
 
 const LIMB_OF_PART: Readonly<Record<string, FigureLimb>> = {
-  foot: "still", shin: "still", thigh: "still", hips: "still", tail: "still",
+  hips: "still", tail: "still",
   torso: "trunk", shoulders: "trunk", neck: "trunk", wing: "trunk", strap: "trunk",
 };
 
 /** The limb a body frame belongs to. */
 export function limbOfFrame(name: FrameName): FigureLimb {
-  if (/_(upper_arm|forearm|hand)$/.test(name)) return name as FigureLimb;
+  if (/_(upper_arm|forearm|hand|thigh|shin|foot)$/.test(name)) return name as FigureLimb;
   return name === "head" ? "head" : name === "torso" || name === "neck" ? "trunk" : "still";
 }
 
-/** The limb a part belongs to, before a reclining figure is laid down: an arm, a seam or an unnamed part by the frame its middle is nearest. */
+/** The limb a part belongs to, before a reclining figure is laid down: an arm, a leg, a seam or an unnamed part by the frame its middle is nearest. */
 function limbOfPart(part: Part, frames: BodyFrames): FigureLimb {
   const known = part.name ? LIMB_OF_PART[part.name] : undefined;
   if (known) return known;
-  const arm = part.name === "upper arm" || part.name === "forearm" || part.name === "hand";
-  if (part.name && !arm && part.name !== "band") return "head";
+  const sided = /^(upper arm|forearm|hand|thigh|shin|foot)$/.test(part.name ?? "");
+  if (part.name && !sided && part.name !== "band") return "head";
   part.geometry.computeBoundingBox();
   const middle = (part.geometry.boundingBox as THREE.Box3).getCenter(new THREE.Vector3());
   let nearest: FigureLimb = "still";
   let least = Number.POSITIVE_INFINITY;
   for (const name of FRAME_NAMES) {
-    if (arm && !name.endsWith((part.name as string).replace(" ", "_"))) continue;
+    if (sided && !name.endsWith((part.name as string).replace(" ", "_"))) continue;
     const f = frames[name];
     const distance = new THREE.Line3(f.origin, frameEnd(f)).closestPointToPoint(middle, true, new THREE.Vector3()).distanceTo(middle);
     if (distance < least) {
@@ -1799,7 +1807,7 @@ export function figureGeometry(p: FigureParams): THREE.BufferGeometry {
   for (const g of geometries) g.dispose();
   if (!merged) throw new Error("figure parts could not be merged");
   // Lying on the back: head toward -y, face up, back just above the floor, centred on the spot.
-  if (p.posture === "reclining") merged.applyMatrix4(reclineMatrix(p));
+  if (p.posture === "reclining" || p.lay) merged.applyMatrix4(reclineMatrix(p));
   merged.computeBoundingBox();
   merged.computeBoundingSphere();
   merged.userData.limbs = limbs;

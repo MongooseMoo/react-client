@@ -38,7 +38,7 @@ it("puts the tool in the hand, pointing as the game says, and puts everything ba
   for (const ms of [1400, 1400 * 1.7, 1400 * 2.3]) {
     actions.step(ms);
     const t = ms / 1000;
-    const at = limbMatrices(frames, CHOP, t);
+    const at = limbMatrices(frames, [{ motion: CHOP, t, ease: 1 }]);
     const hand = frames.right_hand;
     const palm = hand.origin.clone().add(frameEnd(hand)).multiplyScalar(0.5).applyMatrix4(at.right_hand);
     const sent = partAt(CHOP.parts[4].keys, CHOP.period, t);
@@ -70,7 +70,7 @@ it("uses the one already in the hand, and hides anything else held there", () =>
   actions.pause();
   expect(toolMeshes(figure).every((mesh) => mesh.visible)).toBe(true);
   expect(figure.children).toHaveLength(before);
-  actions.resume(built.things, () => true);
+  actions.resume(built.things, () => "put");
   expect(figure.children).toHaveLength(before + axe.form_parts.length);
   actions.end("#1");
   expect(figure.children).toHaveLength(before);

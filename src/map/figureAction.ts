@@ -7,6 +7,8 @@ import type { FigureLimb, LimbRange } from "./figureMesh";
  * Moves a drawn figure as its person acts (Room.Action). The game says where each part goes and when, fitted to the
  * body; this bends the joints of the body frames the game sent to get there, and what is worn or held on a limb goes
  * with it. The figure returns to rest at the end. An action sent without a movement moves nothing.
+ *
+ * A movement marked `moving` is a gait: it goes on under whatever else the person does, while they travel.
  */
 
 /** How long a momentary action is shown, milliseconds, and how long the figure takes to and from its rest. */
@@ -18,8 +20,11 @@ const about = (at: THREE.Vector3, axis: THREE.Vector3, angle: number) => new THR
   .multiply(new THREE.Matrix4().makeRotationAxis(axis, angle))
   .multiply(new THREE.Matrix4().makeTranslation(-at.x, -at.y, -at.z));
 
-/** Where a movement has a part `t` seconds in: smoothly from each key to the next, and from the last to the first. */
-export function partAt(keys: ActionMotion["parts"][number]["keys"], period: number, t: number): LayoutVector {
+/**
+ * Where a movement has a part `t` seconds in, from each key to the next and from the last to the first. It comes to
+ * rest at each key, or with `flow` passes through it at the speed the keys either side of it give.
+ */
+export function partAt(keys: ActionMotion["parts"][number]["keys"], period: number, t: number, flow = false): LayoutVector {
   if (keys.length === 1 || period <= 0) return keys[0][1];
   const at = (t % period) / period;
   let next = keys.findIndex(([share]) => share > at);
@@ -27,8 +32,16 @@ export function partAt(keys: ActionMotion["parts"][number]["keys"], period: numb
   const [fromShare, from] = next ? keys[next - 1] : keys[keys.length - 1];
   const [toShare, to] = keys[next % keys.length];
   const span = (toShare - fromShare + 1) % 1 || 1;
-  const s = THREE.MathUtils.smoothstep(((at - fromShare + 1) % 1) / span, 0, 1);
-  return [0, 1, 2].map((i) => from[i] + (to[i] - from[i]) * s) as LayoutVector;
+  const u = ((at - fromShare + 1) % 1) / span;
+  const s = THREE.MathUtils.smoothstep(u, 0, 1);
+  const still = [0, 1, 2].map((i) => from[i] + (to[i] - from[i]) * s) as LayoutVector;
+  if (!flow || keys.length < 3) return still;
+  // A cubic Hermite curve: the resting one above, and each key's speed over the span.
+  const [beforeShare, before] = keys[(next - 2 + 2 * keys.length) % keys.length];
+  const [afterShare, after] = keys[(next + 1) % keys.length];
+  const leave = span / (((toShare - beforeShare + 1) % 1) || 1);
+  const arrive = span / (((afterShare - fromShare + 1) % 1) || 1);
+  return still.map((value, i) => value + u * (1 - u) ** 2 * (to[i] - before[i]) * leave - u * u * (1 - u) * (after[i] - from[i]) * arrive) as LayoutVector;
 }
 
 const turnTo = (at: THREE.Vector3, from: THREE.Vector3, to: THREE.Vector3) => new THREE.Matrix4()
@@ -60,30 +73,108 @@ function reach(frames: BodyFrames, side: "right" | "left", goal: THREE.Vector3) 
   return { upper: placed(shoulder, elbow, shoulder, newElbow), fore: placed(elbow, palm, newElbow, hand) };
 }
 
+/** A leg bent so its ankle comes to `goal`, or as near as it reaches; the knee bends the way it does at rest, or forward, or out to the side on the front. */
+function step(frames: BodyFrames, side: "right" | "left", goal: THREE.Vector3) {
+  const hip = frameEnd(frames[`${side}_thigh`]);
+  const knee = frames[`${side}_thigh`].origin;
+  const ankle = frames[`${side}_shin`].origin;
+  const upper = hip.distanceTo(knee);
+  const lower = knee.distanceTo(ankle);
+  const toGoal = goal.clone().sub(hip);
+  // No straighter than at rest or a hair short of straight, so the knee has a side to bend to.
+  const far = THREE.MathUtils.clamp(toGoal.length(), Math.abs(upper - lower) + 1e-3, Math.max(hip.distanceTo(ankle), (upper + lower) * 0.9995));
+  if (toGoal.lengthSq() < 1e-9) toGoal.copy(ankle).sub(hip);
+  toGoal.normalize();
+  const line = ankle.clone().sub(hip).normalize();
+  const out = knee.clone().sub(hip);
+  const pole = out.addScaledVector(line, -out.dot(line));
+  if (frames.torso.y.z > 0.5) pole.addScaledVector(frames.torso.x, (side === "left" ? 0.05 : -0.05) * upper);
+  else pole.addScaledVector(frames.torso.y, -0.05 * upper);
+  pole.addScaledVector(toGoal, -pole.dot(toGoal));
+  if (pole.lengthSq() < 1e-9) pole.copy(frames.torso.z).addScaledVector(toGoal, -frames.torso.z.dot(toGoal));
+  pole.normalize();
+  const along = (upper * upper + far * far - lower * lower) / (2 * far);
+  const newKnee = hip.clone().addScaledVector(toGoal, along).addScaledVector(pole, Math.sqrt(Math.max(0, upper * upper - along * along)));
+  const newAnkle = hip.clone().addScaledVector(toGoal, far);
+  const turn = (was: THREE.Vector3, now: THREE.Vector3) => new THREE.Quaternion().setFromUnitVectors(was.normalize(), now.normalize());
+  const placed = (q: THREE.Quaternion, joint: THREE.Vector3, now: THREE.Vector3) =>
+    new THREE.Matrix4().makeTranslation(now.x, now.y, now.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q))
+      .multiply(new THREE.Matrix4().makeTranslation(-joint.x, -joint.y, -joint.z));
+  const shin = turn(ankle.clone().sub(knee), newAnkle.clone().sub(newKnee));
+  // Planted, the sole keeps to the floor; lifted, it goes with the shin.
+  const lifted = THREE.MathUtils.smoothstep(newAnkle.z - ankle.z, 0, 0.12 * (upper + lower));
+  return {
+    thigh: placed(turn(knee.clone().sub(hip), newKnee.clone().sub(hip)), hip, hip),
+    shin: placed(shin, knee, newKnee),
+    foot: placed(new THREE.Quaternion().slerp(shin, lifted), ankle, newAnkle),
+  };
+}
+
+/** A movement `t` seconds in; `ease` is how much of the way there it is from what is under it, 0 to 1. */
+export interface MotionLayer { motion: ActionMotion; t: number; ease: number }
+
+/** Where the parts are from rest with each movement laid over the ones before it. */
+function partsAt(frames: BodyFrames, layers: readonly MotionLayer[]): Map<string, LayoutVector> {
+  const parts = new Map<string, LayoutVector>();
+  const wire = ({ x, y, z }: THREE.Vector3): LayoutVector => [-x, -y, z];
+  const restOf = (part: string): LayoutVector => {
+    const side = part.startsWith("left") ? "left" : "right";
+    if (part.endsWith("_hand")) return wire(frames[`${side}_hand`].origin.clone().add(frameEnd(frames[`${side}_hand`])).multiplyScalar(0.5));
+    if (part.endsWith("_foot")) return wire(frames[`${side}_shin`].origin);
+    return [0, 0, 0];
+  };
+  for (const { motion, t, ease } of layers) {
+    for (const { part, keys } of motion.parts) {
+      const goal = partAt(keys, motion.period, t, Boolean(motion.flow));
+      const from = parts.get(part) ?? restOf(part);
+      parts.set(part, [0, 1, 2].map((i) => from[i] + (goal[i] - from[i]) * ease) as LayoutVector);
+    }
+  }
+  return parts;
+}
+
 /**
- * Where each limb goes from rest, in the figure's own frame, `t` seconds into a movement. `ease` is how much of the way
- * there it is, 0 at rest to 1. The body frame on the wire is the figure's turned half round (`bodyFrames.ts`).
+ * Where each limb goes from rest, in the figure's own frame, with the movements laid one over another in order. The
+ * body frame on the wire is the figure's turned half round (`bodyFrames.ts`).
  */
-export function limbMatrices(frames: BodyFrames, motion: ActionMotion, t: number, ease = 1): Record<FigureLimb, THREE.Matrix4> {
-  const sent = new Map(motion.parts.map((part) => [part.part, partAt(part.keys, motion.period, t)]));
+export function limbMatrices(frames: BodyFrames, layers: readonly MotionLayer[]): Record<FigureLimb, THREE.Matrix4> {
+  const sent = partsAt(frames, layers);
   const { x: left, y: back, z: up } = frames.torso;
   const bend = (at: THREE.Vector3, [forward, turn, tilt]: LayoutVector) =>
-    about(at, up, turn * ease).multiply(about(at, back, tilt * ease)).multiply(about(at, left, forward * ease));
+    about(at, up, turn).multiply(about(at, back, tilt)).multiply(about(at, left, forward));
   const rest: LayoutVector = [0, 0, 0];
-  const trunk = bend(frames.torso.origin, sent.get("torso") ?? rest);
+  // The whole figure: leaned about the hips, then shifted. The feet are sent where they go on the floor all the same,
+  // unless the figure is off its feet: leaned as a whole (`body`), it takes them along.
+  const [shiftLeft, shiftBack, shiftUp] = sent.get("hips") ?? rest;
+  const shift = new THREE.Vector3(-shiftLeft, -shiftBack, shiftUp);
+  const hips = frameEnd(frames.left_thigh).add(frameEnd(frames.right_thigh)).multiplyScalar(0.5);
+  const lean = bend(hips, sent.get("body") ?? rest);
+  const whole = new THREE.Matrix4().makeTranslation(shift.x, shift.y, shift.z).multiply(lean);
+  const unshift = shift.clone().applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(lean).invert());
+  const leg = (side: "right" | "left") => {
+    const place = sent.get(`${side}_foot`);
+    const carried = sent.has("body");
+    if (!place && (carried || shift.lengthSq() === 0)) return { thigh: whole, shin: whole, foot: whole };
+    const goal = place ? new THREE.Vector3(-place[0], -place[1], place[2]) : frames[`${side}_shin`].origin.clone();
+    const { thigh, shin, foot } = step(frames, side, carried ? goal : goal.sub(unshift));
+    return { thigh: whole.clone().multiply(thigh), shin: whole.clone().multiply(shin), foot: whole.clone().multiply(foot) };
+  };
+  const trunk = whole.clone().multiply(bend(frames.torso.origin, sent.get("torso") ?? rest));
   const head = trunk.clone().multiply(bend(frames.head.origin, sent.get("head") ?? rest));
   const arm = (side: "right" | "left") => {
     const place = sent.get(`${side}_hand`);
     if (!place) return { upper: trunk, fore: trunk };
-    const hand = frames[`${side}_hand`];
-    const palm = hand.origin.clone().add(frameEnd(hand)).multiplyScalar(0.5);
-    const { upper, fore } = reach(frames, side, palm.lerp(new THREE.Vector3(-place[0], -place[1], place[2]), ease));
+    const { upper, fore } = reach(frames, side, new THREE.Vector3(-place[0], -place[1], place[2]));
     return { upper: trunk.clone().multiply(upper), fore: trunk.clone().multiply(fore) };
   };
   const right = arm("right");
   const other = arm("left");
+  const rightLeg = leg("right");
+  const leftLeg = leg("left");
   return {
-    still: new THREE.Matrix4(), trunk, head,
+    still: whole, trunk, head,
+    right_thigh: rightLeg.thigh, right_shin: rightLeg.shin, right_foot: rightLeg.foot,
+    left_thigh: leftLeg.thigh, left_shin: leftLeg.shin, left_foot: leftLeg.foot,
     right_upper_arm: right.upper, right_forearm: right.fore, right_hand: right.fore,
     left_upper_arm: other.upper, left_forearm: other.fore, left_hand: other.fore,
   };
@@ -136,13 +227,13 @@ export class MovingFigure {
     return mesh && limbs?.length ? new MovingFigure(mesh, mesh.userData.frames as BodyFrames, limbs, tool, hold, lying) : undefined;
   }
 
-  pose(motion: ActionMotion, t: number, ease: number): void {
-    const at = limbMatrices(this.frames, motion, t, ease);
+  /** The figure with the movements laid one over another; the last is the one the tool is for. */
+  pose(layers: readonly MotionLayer[]): void {
+    const at = limbMatrices(this.frames, layers);
     const from = { position: this.rest.getAttribute("position"), normal: this.rest.getAttribute("normal") };
     const to = { position: this.mesh.geometry.getAttribute("position"), normal: this.mesh.geometry.getAttribute("normal") };
     const v = new THREE.Vector3();
     for (const { limb, start, count } of this.limbs) {
-      if (limb === "still") continue;
       const matrix = at[limb];
       for (let i = start; i < start + count; i++) {
         v.fromBufferAttribute(from.position, i).applyMatrix4(matrix);
@@ -156,6 +247,7 @@ export class MovingFigure {
     // A raised arm reaches outside the resting figure's bounds, which decide whether it is drawn at all.
     this.mesh.geometry.computeBoundingSphere();
     this.mesh.geometry.boundingBox = null;
+    const { motion, t, ease } = layers[layers.length - 1];
     const points = this.tool && motion.parts.find((part) => part.part === "tool");
     for (const { mesh, limb, matrix } of this.worn) {
       mesh.matrix.multiplyMatrices(at[limb], matrix);
@@ -183,63 +275,117 @@ export class MovingFigure {
   }
 }
 
-interface Acting { motion: ActionMotion; tool?: LayoutHeld; duration: number; start?: number; figure?: MovingFigure }
+/**
+ * One movement of a person's. `start` and `end`, milliseconds in the frames' own time, are known from the first frame
+ * drawn of it. `level` is how far it has come in, 0 to 1, beginning at `from`.
+ */
+interface Acting { motion: ActionMotion; tool?: LayoutHeld; duration: number; from: number; level: number; start?: number; end?: number; stopped?: boolean }
+
+/** What a person is doing: the gait they travel by, and what they do over it. */
+interface Person { gait?: Acting; act?: Acting; figure?: MovingFigure }
+
+/** How somebody was found after the scene changed: where they were, somewhere else in the room, or not as they were. */
+export type Found = "put" | "moved" | "gone";
 
 /** Everyone in the drawn room who is doing something. */
 export class FigureActions {
-  private readonly acting = new Map<string, Acting>();
+  private readonly people = new Map<string, Person>();
+  /** What is drawn in the room, by id, as last told. */
+  private things = new Map<string, THREE.Object3D>();
 
   /** `hold` draws a tool in a hand; without it none is drawn. */
   constructor(private readonly hold?: HoldTool) {}
 
-  /** Begins an action, in place of the person's last one; one sent without a movement changes nothing. */
+  /**
+   * Begins an action, in place of the person's last one. A gait takes the place of the last gait and goes on under the
+   * action. One sent without a movement changes nothing, but for a journey's end (`travel`), which ends the gait.
+   */
   begin(action: RoomAction, things: Map<string, THREE.Object3D>): void {
-    if (!action.motion) return;
-    this.end(action.id);
-    const group = things.get(action.id);
-    const { tool } = action;
-    const figure = group && MovingFigure.of(group, tool, this.hold, tool && things.get(tool.id));
-    if (!figure) return;
-    this.acting.set(action.id, { motion: action.motion, tool, duration: Math.max(MOMENT_MS, action.seconds * 1000), figure });
+    this.things = things;
+    const { motion, tool } = action;
+    const person = this.people.get(action.id) ?? {};
+    if (!motion) {
+      if (action.action === "travel" && person.gait) person.gait.stopped = true;
+      return;
+    }
+    // From one gait to the next the legs do not stop. A gait comes to rest once the journey is over, an action by its end.
+    const from = (motion.moving && person.gait?.level) || 0;
+    const duration = motion.moving ? action.seconds * 1000 + EASE_MS : Math.max(MOMENT_MS, action.seconds * 1000);
+    const acting: Acting = { motion, tool, duration, from, level: from };
+    if (motion.moving) {
+      person.gait = acting;
+    } else {
+      person.act = acting;
+      person.figure?.release();
+      person.figure = undefined;
+    }
+    person.figure ??= this.figure(action.id, person);
+    if (person.figure) this.people.set(action.id, person);
+    else this.people.delete(action.id);
+  }
+
+  private figure(id: string, { act }: Person): MovingFigure | undefined {
+    const group = this.things.get(id);
+    return group && MovingFigure.of(group, act?.tool, this.hold, act?.tool && this.things.get(act.tool.id));
   }
 
   end(id: string): void {
-    this.acting.get(id)?.figure?.release();
-    this.acting.delete(id);
+    this.people.get(id)?.figure?.release();
+    this.people.delete(id);
   }
 
-  /** Puts every figure at rest before the scene is changed; `resume` goes on with those `still` there and unmoved. */
+  /** Puts every figure at rest before the scene is changed; `resume` goes on with those it finds. */
   pause(): void {
-    for (const acting of this.acting.values()) {
-      acting.figure?.release();
-      acting.figure = undefined;
+    for (const person of this.people.values()) {
+      person.figure?.release();
+      person.figure = undefined;
     }
   }
 
-  resume(things: Map<string, THREE.Object3D>, still: (id: string) => boolean): void {
-    for (const [id, acting] of this.acting) {
-      const group = still(id) ? things.get(id) : undefined;
-      acting.figure = group && MovingFigure.of(group, acting.tool, this.hold, acting.tool && things.get(acting.tool.id));
-      if (!acting.figure) this.acting.delete(id);
+  /** Goes on after a pause. Whoever has moved has left the work they were at, but takes their gait and a moment's gesture along. */
+  resume(things: Map<string, THREE.Object3D>, found: (id: string) => Found): void {
+    this.things = things;
+    for (const [id, person] of this.people) {
+      const how = found(id);
+      if (how === "moved" && person.act && person.act.duration > MOMENT_MS) person.act = undefined;
+      if (how !== "gone" && (person.gait || person.act)) person.figure = this.figure(id, person);
+      if (!person.figure) this.people.delete(id);
     }
   }
 
   /** Draws everyone as they are at `time`; true asks for another frame. */
   step(time: number): boolean {
-    for (const [id, acting] of this.acting) {
-      acting.start ??= time;
-      const elapsed = time - acting.start;
-      if (elapsed >= acting.duration) {
-        this.end(id);
-        continue;
+    for (const [id, person] of this.people) {
+      const layers: MotionLayer[] = [];
+      for (const which of ["gait", "act"] as const) {
+        const acting = person[which];
+        if (!acting) continue;
+        acting.start ??= time;
+        acting.end ??= acting.start + acting.duration;
+        if (acting.stopped) {
+          acting.end = Math.min(acting.end, time + acting.level * EASE_MS);
+          acting.stopped = false;
+        }
+        acting.level = Math.min(1, acting.from + (time - acting.start) / EASE_MS, (acting.end - time) / EASE_MS);
+        if (time >= acting.end) {
+          person[which] = undefined;
+          if (which === "act" && person.gait) {
+            // The tool goes with the work it was for.
+            person.figure?.release();
+            person.figure = this.figure(id, person);
+          }
+          continue;
+        }
+        const { motion } = acting;
+        layers.push({ motion, t: (time - acting.start) / 1000 + (motion.start ?? 0) * motion.period, ease: THREE.MathUtils.smoothstep(acting.level, 0, 1) });
       }
-      const ease = THREE.MathUtils.smoothstep(Math.min(elapsed, acting.duration - elapsed), 0, EASE_MS);
-      acting.figure?.pose(acting.motion, elapsed / 1000, ease);
+      if (layers.length) person.figure?.pose(layers);
+      else this.end(id);
     }
-    return this.acting.size > 0;
+    return this.people.size > 0;
   }
 
   get size(): number {
-    return this.acting.size;
+    return this.people.size;
   }
 }

@@ -28,10 +28,13 @@ export interface BodyFrame {
 
 export type BodyFrames = Record<FrameName, BodyFrame>;
 
-/** A figure's frames as it is built (before a reclining figure is laid down) and, reclining, how high it lies. */
+/** A figure's frames as it is built (before a reclining figure is laid down) and, reclining, how it is laid down. */
 export interface FigureFrames {
   frames: BodyFrames;
+  /** On the back: how high it lies. */
   reclineLift?: number;
+  /** On the front, on all fours or seated behind the spot: the elements of the matrix that takes the trunk, built upright over the spot, to where the game has it. */
+  lay?: number[];
 }
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -40,10 +43,12 @@ const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export const frameEnd = (f: BodyFrame): THREE.Vector3 => f.origin.clone().addScaledVector(f.z, f.size.z);
 
 /**
- * Lying on the back: head toward -y, face up, centred on the spot, the hips `reclineLift` above the floor (the MOO
- * rests the lowest part on the floor; 0.13 of the height in 1.75 m without one).
+ * How a reclining figure is laid down from as it is built. On its front or on all fours by its own `lay`; else on the
+ * back: head toward -y, face up, centred on the spot, the hips `reclineLift` above the floor (the MOO rests the lowest
+ * part on the floor; 0.13 of the height in 1.75 m without one).
  */
-export function reclineMatrix(p: Pick<FigureParams, "height" | "reclineLift">): THREE.Matrix4 {
+export function reclineMatrix(p: Pick<FigureParams, "height" | "reclineLift" | "lay">): THREE.Matrix4 {
+  if (p.lay) return new THREE.Matrix4().fromArray(p.lay);
   const lift = p.reclineLift ?? 0.13 * (p.height / 1.75);
   return new THREE.Matrix4().makeTranslation(0, p.height / 2, lift).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
 }
@@ -56,7 +61,7 @@ const FRAME_PART_ROLE: Partial<Record<FrameName, string>> = { head: "head/skull"
  * part per frame (role the frame's name, or the head's skull and the torso's trunk), `center` and `size` in metres
  * from the centre of a box `boxHeight` tall standing on the floor, unit `basis` columns, in the body frame (front -y,
  * the wearer's left +x), in the figure's posture. Returns the frames as the figure is built (before a reclining figure
- * is laid down) and, reclining, the lift `reclineMatrix` lays it down with; undefined unless every frame is sent.
+ * is laid down) and, reclining, what `reclineMatrix` lays it down with; undefined unless every frame is sent.
  * `height` is the figure's standing height.
  */
 export function sentFrames(
@@ -77,7 +82,22 @@ export function sentFrames(
     const size = v(...part.size);
     frames[name] = { origin: turn(part.center, boxHeight / 2).addScaledVector(z, -size.z / 2), x, y, z, size };
   }
-  if (posture !== "reclining") return { frames };
+  if (posture !== "reclining") {
+    // Built with the trunk over the spot: seated on the floor to scoot, it is behind it.
+    const { y } = frames.waist.origin;
+    if (Math.abs(y) < 1e-3) return { frames };
+    const lay = new THREE.Matrix4().makeTranslation(0, y, 0);
+    moveFrames(frames, lay.clone().invert());
+    return { frames, lay: [...lay.elements] };
+  }
+  if (frames.torso.y.z > 0) {
+    // Its back is up: on its front or on all fours. Built with the trunk upright, the hips at their standing height.
+    const { torso, waist, left_thigh: thigh, left_shin: shin, left_foot: foot } = frames;
+    const upright = new THREE.Matrix4().makeBasis(v(-1, 0, 0), v(0, -1, 0), v(0, 0, 1)).setPosition(0, 0, thigh.size.z + shin.size.z + foot.size.z);
+    const lay = new THREE.Matrix4().makeBasis(torso.x, torso.y, torso.z).setPosition(waist.origin).multiply(upright.invert());
+    moveFrames(frames, lay.clone().invert());
+    return { frames, lay: [...lay.elements] };
+  }
   // Laid down, (x, y, z) went to (x, -z + height/2, y + lift); the hip joint (a thigh's upper end) is on the figure's
   // middle (y 0) as built, so it lies at the lift.
   const reclineLift = frameEnd(frames.left_thigh).z;
@@ -87,6 +107,14 @@ export function sentFrames(
     for (const a of [f.x, f.y, f.z]) up(a);
   }
   return { frames, reclineLift };
+}
+
+/** Moves `frames` themselves by a rigid matrix. */
+function moveFrames(frames: BodyFrames, m: THREE.Matrix4): void {
+  for (const f of Object.values(frames)) {
+    f.origin.applyMatrix4(m);
+    for (const a of [f.x, f.y, f.z]) a.transformDirection(m);
+  }
 }
 
 /** A copy of `frames`, so a caller may move it without moving the figure's own. */
@@ -103,12 +131,8 @@ function copyFrames(frames: BodyFrames): BodyFrames {
 export function figureFrames(p: FigureParams): BodyFrames | undefined {
   if (!p.frames) return undefined;
   const frames = copyFrames(p.frames);
-  if (p.posture !== "reclining") return frames;
-  const m = reclineMatrix(p);
-  for (const f of Object.values(frames)) {
-    f.origin.applyMatrix4(m);
-    for (const a of [f.x, f.y, f.z]) a.transformDirection(m);
-  }
+  if (p.posture !== "reclining" && !p.lay) return frames;
+  moveFrames(frames, reclineMatrix(p));
   return frames;
 }
 
