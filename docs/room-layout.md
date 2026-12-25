@@ -200,10 +200,40 @@ with no sun sent), moonlight, or the thing by name.
 |---|---|
 | `weather.rain_mm_h`, `weather.snow_mm_h` | How much falls in the room, millimetres of water an hour. Left out when none does. |
 | `weather.wind` | The air's velocity `[east, north]` 2 m above the ground, metres a second. Left out in a calm. |
+| `weather.fog_per_m`, `weather.smoke_per_m` | The share of light fog and smoke take from a sight line, per metre. Left out when the air is clear. |
 
 `weather` is empty in a dry, still room, and a malformed part is left out. The 3D views draw rain as streaks and snow as
 flakes falling through the room on the wind, as many as fall at that rate and are over a millimetre across (Marshall and
 Palmer 1948; Gunn and Marshall 1958), at most 6,000 (`src/map/weather.ts`). Nothing falls that is not sent.
+
+Of the light from something `r` metres away through the room's air, exp(-(`fog_per_m` + `smoke_per_m`) r) comes through.
+Fog adds the room's own light back in its place, so it whitens; smoke adds none, so it darkens (`src/map/air.ts`). From
+your eyes the air fills the room, and goes on past its sides where there are no walls. The dollhouse, which has no
+ceiling, draws it only to 2 m up.
+
+### Pools
+
+Liquid standing on the floor is a thing with a `pool` and no `shapes`:
+
+```json
+"pool": {"circle": [-14.29, 1.29, 5.71], "depth_m": 0.00417, "frozen": 0.0, "current": [0.3, 0.0, 0.0],
+         "colour": {"name": "pale yellow", "hex": "#ffffaa"}, "components": [{"species": "H2O", "fraction": 0.9996, ...}]}
+```
+
+| Field | Meaning |
+|---|---|
+| `circle` | The round spill, `[x, y, radius]`, metres. Left out when it covers the whole floor. |
+| `depth_m` | How deep it stands. |
+| `frozen` | The share of it that is ice, 0 to 1. |
+| `current` | How it runs, metres a second. Left out when it stands still. |
+| `colour` | Its own colour. Left out when it is clear. |
+| `components` | What it is by mass, most first, each a material record with its measured look. |
+
+The 3D views draw it flat at its depth, cut off at the walls (`src/map/pools.ts`): its first component's reflectance and
+clearness, less of the floor through a deeper liquid with a colour of its own, whiter as it freezes and thickens, ripples
+running with the current and rings where rain lands. A pool that changes is drawn anew alone; the room and its baked
+light stay. `Room.LayoutUpdate` carries `pool` in the same shape. A pool with no `depth_m`, or a `circle` that cannot be
+read, is not drawn.
 
 ### Surface detail
 

@@ -23,6 +23,7 @@ import {
   jointPositions,
   jointSwingMs,
   updateRoomBodies,
+  updateRoomPools,
   updateRoomOccupants,
   type CameraMode,
   type CameraPose,
@@ -63,6 +64,8 @@ import { FigureActions } from "../map/figureAction";
 import { drawnPoses, type Glide, glideBodies } from "../map/roomGlide";
 import { roomRenderer } from "../map/roomRenderer";
 import { lightLooksChanged, needsNightVision, placedLights } from "../map/lightUnits";
+import { roomAir } from "../map/air";
+import { stepPools } from "../map/pools";
 import { fallingWeather, type RoomWeather } from "../map/weather";
 import { sameRoomData, useRoomStore } from "../stores/roomStore";
 import { type RoomPost, roomPost } from "../map/roomPost";
@@ -169,13 +172,15 @@ function lightStage(stage: Stage, room: RoomScene, layout: RoomLayout) {
     () => [...(stage.selection ? [stage.selection] : []), ...(stage.weather ? [stage.weather.root] : [])]);
 }
 
-/** Has the rain and snow of `layout` fall through the room, when they are not falling so already. */
+/** Draws the pools on the floor of `layout`, its rain and snow and its fog and smoke, when they are not drawn so already. */
 function showWeather(stage: Stage, layout: RoomLayout, room: RoomScene, changed: boolean) {
+  updateRoomPools(room, layout, stage.light?.environment);
   if (!changed && sameRoomData(stage.layout?.weather, layout.weather)) return;
   if (stage.weather) {
     stage.scene.remove(stage.weather.root);
     stage.weather.dispose();
   }
+  stage.post.air.setAir(roomAir(layout, room.exposure));
   stage.weather = fallingWeather(layout, room.exposure);
   if (stage.weather) stage.scene.add(stage.weather.root);
 }
@@ -270,11 +275,12 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, beyond, you
         renderer.shadowMap.needsUpdate = true;
         if (stage.actions.step(time)) stage.requestDraw();
       }
-      if (stage.weather) {
-        const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        stage.weather.step(still ? 0 : time / 1000);
-        if (!still) stage.requestDraw();
-      }
+      const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const seconds = still ? 0 : time / 1000;
+      stage.weather?.step(seconds);
+      const poolsMove = stepPools(stage.room.pools.values(), seconds);
+      if (!still && (stage.weather || poolsMove)) stage.requestDraw();
+      stage.post.air.setEyes(modeRef.current === "eyes");
       camera.updateMatrixWorld();
       cutWalls(stage.room, stage.layout, camera.position, modeRef.current);
       updateTinyMarkers(stage.room, camera, width, height, modeRef.current);

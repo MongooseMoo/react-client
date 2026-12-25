@@ -74,7 +74,7 @@ export const useRoomStore = create<RoomState>((set) => ({
       const body = bodies.get(thing.id);
       if (!body || thing.lifetime !== body.lifetime) return thing;
       changed = true;
-        return { ...thing, pose: body.pose, shapes: body.shapes, front: body.front, relation: body.relation, form_parts: body.form_parts };
+        return { ...thing, pose: body.pose, shapes: body.shapes, front: body.front, relation: body.relation, form_parts: body.form_parts, pool: body.pool };
     });
     return changed ? { roomLayout: { ...layout, things } } : state;
   }),

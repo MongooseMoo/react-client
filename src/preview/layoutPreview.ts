@@ -6,6 +6,7 @@ import { showNextRooms } from "../map/nextRoom";
 import { roomPost } from "../map/roomPost";
 import { roomRenderer } from "../map/roomRenderer";
 import { buildRoomScene, disposeRoomScene, type RoomScene } from "../map/roomScene";
+import { roomAir } from "../map/air";
 import { fallingWeather, type RoomWeather } from "../map/weather";
 import { type BakeStats, lightRoom, type RoomLight } from "../map/roomBounce";
 import { describeParts, PREVIEW_VIEWS, previewLayout } from "./previewInput";
@@ -79,6 +80,9 @@ window.preview = {
     scene.add(room.root);
     light = lightRoom(renderer, scene, room, layout);
     const bounce = await light.bake();
+    post.air.setAir(roomAir(layout, room.exposure));
+    // The fixed views look in from outside.
+    post.air.setEyes(false);
     weather = fallingWeather(layout, room.exposure);
     if (weather) scene.add(weather.root);
     // Room.Beyond's list, when the input carries one as `beyond`: seen in the views from inside the room.

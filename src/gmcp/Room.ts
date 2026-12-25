@@ -263,6 +263,10 @@ export interface LayoutWeather {
   snow_mm_h?: number;
   /** The air's velocity at head height, metres a second, `[east, north]`. */
   wind?: [number, number];
+  /** The share of light fog takes from a sight line, per metre: exp(-fog_per_m r) of it comes through r metres. */
+  fog_per_m?: number;
+  /** The same for smoke. */
+  smoke_per_m?: number;
 }
 
 /** Light coming in through one opening from a neighbouring room: the opening as a disk of `radius` at `at`, glowing along `dir`. */
@@ -449,6 +453,8 @@ export function roomWeather(layout: RoomLayout): LayoutWeather {
     ...(nonNegative(w.rain_mm_h) && w.rain_mm_h > 0 ? { rain_mm_h: w.rain_mm_h } : {}),
     ...(nonNegative(w.snow_mm_h) && w.snow_mm_h > 0 ? { snow_mm_h: w.snow_mm_h } : {}),
     ...(Array.isArray(w.wind) && w.wind.length === 2 && w.wind.every(finite) ? { wind: w.wind as [number, number] } : {}),
+    ...(nonNegative(w.fog_per_m) && w.fog_per_m > 0 ? { fog_per_m: w.fog_per_m } : {}),
+    ...(nonNegative(w.smoke_per_m) && w.smoke_per_m > 0 ? { smoke_per_m: w.smoke_per_m } : {}),
   };
 }
 
@@ -460,6 +466,7 @@ export interface LayoutBody {
   front?: LayoutFront;
   relation?: LayoutRelation;
   form_parts?: LayoutFormPart[];
+  pool?: unknown;
 }
 
 /** What a person this player can see is doing, sent once as it begins (Room.Action). */
@@ -565,8 +572,43 @@ export interface LayoutThing {
    * no appearance record. Nothing here is checked by the decoder, so every field may be missing or wrong.
    */
   appearance?: LayoutAppearance;
+  /** Liquid standing on the floor, `LayoutPool`. Read through `thingPool`. */
+  pool?: unknown;
   /** A stand: drawn as a neutral figure wearing and holding these, in place of its own form. */
   stand?: LayoutStand;
+}
+
+/** What a liquid lying on the floor looks like (`things[].pool`). Read through `thingPool`. */
+export interface LayoutPool {
+  /** The round spill, `[x, y, radius]` in room metres. Absent when it covers the whole floor. */
+  circle?: [number, number, number];
+  depth_m: number;
+  /** The share of it that is ice, 0 to 1. */
+  frozen: number;
+  /** How it runs, metres a second. Absent when it stands still. */
+  current?: LayoutVector;
+  /** What it is, by mass, most first, each with its measured look (`materialLook`). */
+  components: LayoutMaterial[];
+  /** Its own colour, when it is not clear. */
+  colour?: LayoutColour;
+}
+
+/** A thing's `pool`; undefined when it has none, or one without a depth. A malformed part of it is left out. */
+export function thingPool(thing: LayoutThing): LayoutPool | undefined {
+  const p = thing.pool;
+  if (!record(p) || !finite(p.depth_m) || p.depth_m <= 0) return undefined;
+  const c = p.circle;
+  const round = vector(c) && c[2] > 0;
+  // A circle that cannot be read is not a flooded floor.
+  if (c !== undefined && !round) return undefined;
+  return {
+    depth_m: p.depth_m,
+    frozen: fraction(p.frozen) ? p.frozen : 0,
+    components: Array.isArray(p.components) ? p.components.filter((m): m is LayoutMaterial => record(m) && typeof m.species === "string") : [],
+    ...(round ? { circle: c } : {}),
+    ...(vector(p.current) ? { current: p.current } : {}),
+    ...(record(p.colour) && typeof p.colour.name === "string" && hexColour(p.colour.hex) ? { colour: { name: p.colour.name, hex: p.colour.hex } } : {}),
+  };
 }
 
 /** A named palette colour: the word the MOO uses for it and its `#rrggbb` value. */

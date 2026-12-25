@@ -19,7 +19,7 @@ vi.mock("../map/roomRenderer", () => ({
   }),
 }));
 vi.mock("../map/roomPost", () => ({
-  roomPost: () => ({ setRoom: vi.fn(), setSize: vi.fn(), render: draw, dispose: vi.fn() }),
+  roomPost: () => ({ setRoom: vi.fn(), setSize: vi.fn(), render: draw, dispose: vi.fn(), air: { setAir: vi.fn(), setEyes: vi.fn() } }),
 }));
 vi.mock("../map/roomBounce", () => ({
   lightRoom: vi.fn(() => ({

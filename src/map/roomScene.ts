@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { colourHex, hexToNumber } from "../avatar/colour";
 import { type FigureParams, type Footprint, figureParams, UNCOLOURED_GARMENT, wornParts } from "../avatar/figure";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutStand, type LayoutThing, type LayoutVector, finishSurface, materialLook, type MaterialLook, materialSurface, type MaterialSurface, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, sideOpen, thingColours, thingLight } from "../gmcp/Room";
+import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutStand, type LayoutThing, type LayoutVector, finishSurface, materialLook, type MaterialLook, materialSurface, type MaterialSurface, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, roomWeather, sideOpen, thingColours, thingLight } from "../gmcp/Room";
 import { type BodyFrame, figureFrames, frameMatrix, sentFrames } from "./bodyFrames";
 import { FigureCache, figureMesh, headOutline, limbOfFrame, standParts } from "./figureMesh";
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
@@ -12,6 +12,7 @@ import { kelvinColour, luminance } from "./lightColour";
 import { emitterLuminance, ev100, FILL_LUX, meteredLuminance, placedLights, roomExposure } from "./lightUnits";
 import { moveThingLights, type RoomLights, roomLights } from "./roomLighting";
 import { applySurface, markSurfaceGrain, thingSurface } from "./roomSurface";
+import { poolMeshes } from "./pools";
 
 export { FigureCache };
 import {
@@ -414,6 +415,9 @@ export interface RoomScene {
    * rings sit outside the things' groups, so no ray cast at the things meets one and no figure's drawn box includes one.
    */
   markers: Map<string, THREE.Mesh>;
+  /** Each pool on the floor by its thing's id (`updateRoomPools`), and what they were drawn from. */
+  pools: Map<string, THREE.Mesh>;
+  poolsAs: string;
   /** What is seen through the doorways (`showNextRooms`), inside `root`; shown from your eyes only. */
   next?: THREE.Group;
 }
@@ -1193,7 +1197,8 @@ export function buildRoomScene({ layout, placed, youId, figures, exposure: from 
   }
   markSurfaceGrain(root);
   root.updateMatrixWorld(true);
-  const room: RoomScene = { root, walls, ceiling, exits, things, labelPoints, heads, markers: new Map<string, THREE.Mesh>(), lights, exposure };
+  const room: RoomScene = { root, walls, ceiling, exits, things, labelPoints, heads, markers: new Map<string, THREE.Mesh>(), lights, exposure, pools: new Map(), poolsAs: "" };
+  updateRoomPools(room, layout);
   updateRoomOccupants(room, placed, youId, figures);
   return room;
 }
@@ -1204,6 +1209,27 @@ function setThingShadows(group: THREE.Group, emits: boolean): void {
     object.receiveShadow = true;
     object.castShadow = !emits && (object.material as THREE.Material).userData.castsShadow !== false;
   });
+}
+
+/**
+ * Draws the pools on the floor as sent, when they are not drawn so already; returns whether it drew any anew. Apart from
+ * the rest of the room, so that rain filling a puddle does not build the room and bake its light again.
+ */
+export function updateRoomPools(room: RoomScene, layout: RoomLayout, environment?: THREE.Texture): boolean {
+  const as = JSON.stringify([layout.things.filter((t) => t.pool !== undefined).map((t) => [t.id, t.pool]), roomWeather(layout).rain_mm_h]);
+  if (as === room.poolsAs) return false;
+  room.poolsAs = as;
+  for (const mesh of room.pools.values()) {
+    disposeMeshes(mesh);
+    mesh.removeFromParent();
+  }
+  room.pools = poolMeshes(layout);
+  for (const mesh of room.pools.values()) {
+    if (environment) (mesh.material as THREE.MeshPhysicalMaterial).envMap = environment;
+    room.root.add(mesh);
+    mesh.updateMatrixWorld(true);
+  }
+  return true;
 }
 
 /** Reconcile the people excluded from the lighting capture. Unchanged IDs keep their meshes, markers and geometry. */
