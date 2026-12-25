@@ -468,6 +468,8 @@ export interface LayoutBody {
   form_parts?: LayoutFormPart[];
   pool?: unknown;
   deposits?: unknown;
+  damage?: unknown;
+  glow?: unknown;
 }
 
 /** What a person this player can see is doing, sent once as it begins (Room.Action). */
@@ -579,6 +581,10 @@ export interface LayoutThing {
   pool?: unknown;
   /** What lies on its surfaces, `LayoutDeposit[]`. Read through `thingDeposits`. */
   deposits?: unknown;
+  /** How battered it is, `LayoutDamage`; absent when it is whole. Read through `thingDamage`. */
+  damage?: unknown;
+  /** The light it gives off because it is hot, `LayoutHeat`. Read through `thingHeat`. */
+  glow?: unknown;
   /** A stand: drawn as a neutral figure wearing and holding these, in place of its own form. */
   stand?: LayoutStand;
 }
@@ -646,6 +652,43 @@ function depositList(value: unknown): LayoutDeposit[] {
 export const thingDeposits = (thing: LayoutThing): LayoutDeposit[] => depositList(thing.deposits);
 /** What lies on the room's own floor and walls. */
 export const roomDeposits = (layout: RoomLayout): LayoutDeposit[] => depositList(layout.deposits);
+
+/** How battered a thing is (`things[].damage`). */
+export interface LayoutDamage {
+  /** The MOO's word for it, "" when only a part is hurt. */
+  state: string;
+  /** The share of what it can take that it has taken, 0 to 1. */
+  fraction: number;
+  /** The same, of what it took as heat and light. */
+  burnt: number;
+  /** Each hurt part's own share, by its role in `form_parts`. */
+  parts: Record<string, number>;
+}
+
+/** A thing's damage; undefined when it is whole or it cannot be read. A malformed part of it is left out. */
+export function thingDamage(thing: LayoutThing): LayoutDamage | undefined {
+  const d = thing.damage;
+  if (!record(d) || !fraction(d.fraction)) return undefined;
+  return {
+    state: typeof d.state === "string" ? d.state : "",
+    fraction: d.fraction,
+    burnt: fraction(d.burnt) ? d.burnt : 0,
+    parts: record(d.parts) ? Object.fromEntries(Object.entries(d.parts).filter((e): e is [string, number] => fraction(e[1]))) : {},
+  };
+}
+
+/** What a hot thing's surface shines with (`things[].glow`). */
+export interface LayoutHeat {
+  kelvin: number;
+  /** cd/m^2. */
+  luminance: number;
+}
+
+/** A thing's glow; undefined when it is too cool to have one. */
+export function thingHeat(thing: LayoutThing): LayoutHeat | undefined {
+  const g = thing.glow;
+  return record(g) && kelvin(g.kelvin) && nonNegative(g.luminance) && g.luminance > 0 ? { kelvin: g.kelvin, luminance: g.luminance } : undefined;
+}
 
 /** A named palette colour: the word the MOO uses for it and its `#rrggbb` value. */
 export interface LayoutColour {
@@ -751,6 +794,8 @@ export interface LayoutMaterial {
   f0?: unknown;
   attenuation_colour?: unknown;
   attenuation_m?: unknown;
+  /** How far it stretches before it breaks, as a share of its length; absent when nobody measured it. */
+  ductility?: unknown;
   /** How its surface is built at the millimetre scale. Read through `materialSurface`. */
   surface?: unknown;
 }

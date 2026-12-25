@@ -260,6 +260,38 @@ white for a clear solid in grains (frost, snow), and a smooth sheen that darkens
 thickness. `Room.LayoutUpdate` carries a thing's `deposits` with its body, and the room's own as top-level `deposits`,
 with no bodies when only they changed. A patch that cannot be read is left out. Rooms seen through a doorway show none.
 
+### Damage
+
+A thing that has been hit, burnt or crushed carries `damage`, from `$gpo:damage_shown` in the MOO. A whole thing has
+none, and a living body never does.
+
+```json
+"damage": {"state": "hurt", "fraction": 0.3675, "burnt": 0.0, "parts": {"body": 0.3675, "cabin": 0.3675}}
+```
+
+| Field | Meaning |
+|---|---|
+| `state` | The MOO's word for how battered it is; `""` when only a part is hurt. |
+| `fraction` | The share of what it can take that it has taken, 0 to 1. |
+| `burnt` | The same, of what it took as heat and light. |
+| `parts` | Each hurt part's own share, by its `role` in `form_parts`; parts not named are unhurt. |
+
+How a part gives way is its material's own: a material record carries `ductility`, how far it stretches before it
+breaks, when that has been measured. The 3D views (`src/map/damage.ts`) dent what stretches, crack what breaks below
+0.05 (the MOO's own line for brittle), and tear what is woven; a material without a measured ductility dents. `burnt`
+blackens the whole thing. Marks are sized to the part and stay on it as it moves.
+
+### Glow
+
+A thing hot enough to shine carries `glow`, from `$material_engine:glow_of`: `{"kelvin": 1018.8, "luminance": 9.8}`, its
+temperature and how bright its surface is in cd/m2. The colour is a black body's at that temperature (`src/map/heat.ts`;
+the client's table starts at 1000 K, so duller heat is drawn in that red). It is drawn at the room's exposure, held below
+where the picture would turn red heat white. It lights nothing by itself: a thing whose heat lights the room sends that
+as its `light`.
+
+`Room.LayoutUpdate` carries `damage` and `glow` with a thing's body, as it does `deposits`. `src/map/matter.ts` lays all
+three over a thing's own materials and takes them off again, so a hit does not rebuild the room.
+
 ### Surface detail
 
 Every material record (`things[i].material[j]`, `things[i].form_parts[k].material`) and every room finish

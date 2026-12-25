@@ -6,7 +6,8 @@
  */
 import * as THREE from "three";
 import { hexToNumber } from "../avatar/colour";
-import { type LayoutDeposit, materialLook, type RoomLayout, roomDeposits, thingDeposits } from "../gmcp/Room";
+import { type LayoutDeposit, materialLook } from "../gmcp/Room";
+import type { MatterLayer } from "./matter";
 
 /** The most patches painted on one thing; the MOO sends the ones that hide most first. */
 export const MOST_PATCHES = 8;
@@ -95,17 +96,10 @@ const fragmentBody = /* glsl */ `
 }
 `;
 
-/** `material` with `patches` lying on it: a copy, since one material may be shared by many things. */
-export function depositedMaterial(material: THREE.MeshStandardMaterial, patches: LayoutDeposit[]): THREE.MeshStandardMaterial {
+/** What lies on a thing as a layer over its material. */
+export function depositLayer(patches: LayoutDeposit[]): MatterLayer {
   const shown = patches.slice(0, MOST_PATCHES);
   const paints = shown.map(depositPaint);
-  // Material.copy writes userData out as JSON, which the surface uniforms' textures do not survive.
-  const { userData } = material;
-  material.userData = {};
-  const coated = material.clone();
-  material.userData = userData;
-  coated.userData = { ...userData, deposits: shown };
-  coated.defines = { ...material.defines, DEPOSITS: shown.length };
   const uniforms = {
     depositLo: { value: shown.map((p) => new THREE.Vector3(...p.lo)) },
     depositHi: { value: shown.map((p) => new THREE.Vector3(...p.hi)) },
@@ -113,92 +107,11 @@ export function depositedMaterial(material: THREE.MeshStandardMaterial, patches:
     depositColour: { value: paints.map((p) => new THREE.Vector3(p.colour.r, p.colour.g, p.colour.b)) },
     depositLook: { value: paints.map((p) => new THREE.Vector4(p.hides, p.wet, p.roughness, p.metalness)) },
   };
-  coated.onBeforeCompile = (shader, renderer) => {
-    material.onBeforeCompile(shader, renderer);
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>\n${vertexHead}`)
-      .replace("#include <begin_vertex>", `#include <begin_vertex>\n${vertexBody}`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${fragmentHead}`)
-      .replace("#include <metalnessmap_fragment>", `#include <metalnessmap_fragment>\n${fragmentBody}`);
+  return {
+    kind: "deposits",
+    defines: { DEPOSITS: shown.length },
+    uniforms,
+    vertex: { common: vertexHead, begin_vertex: vertexBody },
+    fragment: { common: fragmentHead, metalnessmap_fragment: fragmentBody },
   };
-  coated.customProgramCacheKey = () => `${material.customProgramCacheKey()}:deposits`;
-  return coated;
-}
-
-/** One thing's painted meshes, with the materials they had clean. */
-export interface Deposited {
-  over: THREE.Object3D[];
-  as: string;
-  clean: Map<THREE.Mesh, THREE.MeshStandardMaterial>;
-}
-
-/** Forgets what lies on a thing: back to its clean materials, or, once its meshes are gone (`gone`), rid of those too. */
-export function clearDeposited(painted: Deposited, gone = false): void {
-  const coats = new Set<THREE.MeshStandardMaterial>();
-  for (const [mesh, material] of painted.clean) {
-    const coat = mesh.material as THREE.MeshStandardMaterial;
-    coats.add(coat);
-    if (gone) material.dispose();
-    else {
-      material.envMap = coat.envMap;
-      mesh.material = material;
-    }
-  }
-  for (const coat of coats) coat.dispose();
-}
-
-function paint(over: THREE.Object3D[], patches: LayoutDeposit[], as: string): Deposited {
-  const clean = new Map<THREE.Mesh, THREE.MeshStandardMaterial>();
-  const coats = new Map<THREE.Material, THREE.MeshStandardMaterial>();
-  for (const root of over) {
-    root.traverse((object) => {
-      if (!(object instanceof THREE.Mesh) || !(object.material instanceof THREE.MeshStandardMaterial)) return;
-      const material = object.material;
-      let coat = coats.get(material);
-      if (!coat) {
-        coat = depositedMaterial(material, patches);
-        coats.set(material, coat);
-      }
-      clean.set(object, material);
-      object.material = coat;
-    });
-  }
-  return { over, as, clean };
-}
-
-const same = (a: THREE.Object3D[], b: THREE.Object3D[]) => a.length === b.length && a.every((o, i) => o === b[i]);
-
-/**
- * Paints what `layout` says lies on each thing in `things` and on the room's own `surfaces` (kept under ""), where
- * `painted` does not show it so already. Returns whether anything changed.
- */
-export function paintDeposits(painted: Map<string, Deposited>, layout: RoomLayout, things: Map<string, THREE.Object3D>, surfaces: THREE.Object3D[]): boolean {
-  const lying = new Map<string, { over: THREE.Object3D[]; patches: LayoutDeposit[] }>();
-  const own = roomDeposits(layout);
-  if (own.length) lying.set("", { over: surfaces, patches: own });
-  for (const thing of layout.things) {
-    if (thing.deposits === undefined) continue;
-    const group = things.get(thing.id);
-    const patches = thingDeposits(thing);
-    if (group && patches.length) lying.set(thing.id, { over: [group], patches });
-  }
-  let changed = false;
-  for (const [id, was] of painted) {
-    const now = lying.get(id);
-    if (now && same(now.over, was.over) && JSON.stringify(now.patches) === was.as) {
-      lying.delete(id);
-      continue;
-    }
-    const there = id === "" ? surfaces : [things.get(id)];
-    clearDeposited(was, !was.over.every((o) => there.includes(o)));
-    painted.delete(id);
-    changed = true;
-  }
-  for (const [id, { over, patches }] of lying) {
-    painted.set(id, paint(over, patches, JSON.stringify(patches)));
-    changed = true;
-  }
-  return changed;
 }
