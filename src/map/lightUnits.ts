@@ -14,7 +14,7 @@
  * intensity is candela, Ambient and Hemisphere intensity is irradiance in lux, and a pixel's value is luminance in
  * cd/m^2 before exposure and tone mapping.
  */
-import { isLayoutPose, type LayoutLightSource, type LayoutOpeningLight, type LayoutRoomLight, type LayoutVector, thingLight } from "../gmcp/Room";
+import { isLayoutPose, type LayoutLightSource, type LayoutOpeningLight, type LayoutRoomLight, type LayoutVector, type RoomLayout, roomLight, thingLight } from "../gmcp/Room";
 import type { PlacedThing } from "./roomLayout";
 
 /** A thing's light and where it is: its body's centre (the wire gives a light no position of its own). */
@@ -141,6 +141,35 @@ export function openingLuxAtCentre({ at, dir, lumens, radius }: LayoutOpeningLig
   const cos = d > 0 ? Math.max(0, -(at[0] * dir[0] + at[1] * dir[1] + at[2] * dir[2]) / d) : 1;
   const reach = d2 + radius * radius;
   return reach > 0 ? (lumens / (Math.PI * reach)) * cos : 0;
+}
+
+const apart = (a: number | undefined, b: number | undefined): boolean => {
+  const [x, y] = [a ?? 0, b ?? 0];
+  return Math.abs(x - y) > 0.1 * Math.max(Math.abs(x), Math.abs(y));
+};
+/** cos 2 degrees: four sun widths, about eight minutes of the Earth's turning. */
+const TURNED = Math.cos((2 * Math.PI) / 180);
+const turned = (a: readonly number[] | undefined, b: readonly number[] | undefined): boolean =>
+  a && b ? a[0] * b[0] + a[1] * b[1] + a[2] * b[2] < TURNED : Boolean(a) !== Boolean(b);
+
+/**
+ * Whether one room's light looks different in two layouts: a strength a tenth apart, cloud over a tenth more or less of
+ * the sky, or something in the sky two degrees from where it was. Sun, planets and stars creep all the time, and light
+ * is baked afresh for each change, so smaller differences wait until they have added up.
+ */
+export function lightLooksChanged(before: RoomLayout, after: RoomLayout): boolean {
+  const [a, b] = [roomLight(before), roomLight(after)];
+  if (!a || !b) return Boolean(a) !== Boolean(b);
+  if (apart(a.lux, b.lux) || apart(a.fill_lux, b.fill_lux)) return true;
+  const [from, to] = [a.openings ?? [], b.openings ?? []];
+  if (from.length !== to.length || from.some((o, i) => apart(o.lumens, to[i].lumens) || o.at.some((n, k) => n !== to[i].at[k]))) return true;
+  const [s, t] = [a.sky, b.sky];
+  if (!s || !t) return Boolean(s) !== Boolean(t);
+  return apart(s.diffuse_lux, t.diffuse_lux) || apart(s.cct, t.cct) ||
+    apart(s.sun?.lux, t.sun?.lux) || turned(s.sun?.dir, t.sun?.dir) || apart(s.moon?.lux, t.moon?.lux) || turned(s.moon?.dir, t.moon?.dir) ||
+    Math.abs((s.clouds?.cover ?? 0) - (t.clouds?.cover ?? 0)) > 0.1 || s.clouds?.kind !== t.clouds?.kind ||
+    s.bodies?.length !== t.bodies?.length || Boolean(s.bodies?.some((body, i) => turned(body.dir, t.bodies?.[i].dir))) ||
+    apart(s.stars?.length, t.stars?.length) || turned(s.stars?.[0]?.slice(0, 3), t.stars?.[0]?.slice(0, 3));
 }
 
 /** A value to two significant figures, as a plain number (150, 5, 0.2, 0.0008). */
