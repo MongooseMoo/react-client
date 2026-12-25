@@ -13,7 +13,7 @@ Plan: "All five, in order" (Q, 2026-12-25)
 - [x] 3. What lies on things: draw `things[].deposits`. `npx vitest run src/map/deposits.test.ts` Done when it passes on a packet the MOO sent, and a wet and a dusty surface are seen in a picture. Evidence: 4 tests pass on three sent packets; dust, wet and frost drawn on half of each of three boxes.
 - [x] 4. Damage: draw each part's sent damage. `npx vitest run src/map/damage.test.ts` Done when it passes on a packet the MOO sent, and the crumpled hatchback is seen in a picture. Evidence: 4 tests pass on two sent packets; the hatchback drawn beside a whole one, bodywork dented and glass cracked.
 - [x] 5. Heat: draw glow from sent temperature light. `npx vitest run src/map/heat.test.ts` Done when it passes on a packet the MOO sent, and a hot thing is seen glowing in a picture. Evidence: 4 tests pass on the sent rack; it is drawn red-hot beside a cool one.
-- [ ] 6. Pull request. `gh pr checks <n> --repo MongooseMoo/react-client --watch` Done when one pull request is open and every check is green.
+- [x] 6. Pull request. `gh pr checks <n> --repo MongooseMoo/react-client --watch` Done when one pull request is open and every check is green. Evidence: pull request 354 open, tests and production build pass, mergeable.
 
 ## Decisions and why
 
@@ -56,9 +56,8 @@ Plan: "All five, in order" (Q, 2026-12-25)
 - Client half of steps 4 and 5 written (`matter.ts`, `damage.ts`, `heat.ts`, tests on `battered.fixture.json`, the MOO's
   own packets of #42951 and #16521). Next: pictures of the car and the hot rack, docs, commit.
 
-- State, 2026-12-25: all five drawn, tested, documented and committed; MOO help written. Next: draw two real rooms (#4015,
-  #42883) and compare with `look`, push, open the pull request, watch its checks, publish the changelog.
-
+- State, 2026-12-25: pull request 354 is open and green; merging waits for Q. After the merge: move `REV` in the ops
+  `scene_render`, install and copy both files live, and publish the changelog for fog, water, dust, damage and heat.
 - Real rooms, 2026-12-25: the garden's fog matches its `look`. Mill Road under full cloud drew black, with or without this
   branch: `$gmcp_room:layout_light` left cloud-scattered moonlight and the night sky's glow out of `sky.diffuse_lux`.
   Fixed in the MOO (`test_layout_light_adds_up`); the road is now grey under cloud, with the crumpled car on it.
