@@ -387,17 +387,18 @@ describe("buildRoomScene", () => {
     disposeRoomScene(scene);
   });
 
-  it("leaves open walls and an open ceiling out, keeps the exits, and runs natural ground on to the horizon", () => {
+  it("leaves open walls and an open ceiling out, keeps the exits, and ends the ground where the room ends", () => {
     const layout = livingRoomLayout();
-    layout.finishes = { floor: { name: "grass", colour: "#5c663c", response: "matte", terrain: 1 }, wall: { name: "open" }, ceiling: { name: "open" } };
+    layout.finishes = { floor: { name: "grass", colour: "#5c663c", response: "matte" }, wall: { name: "open" }, ceiling: { name: "open" } };
     const scene = build(layout);
     const solid = Object.values(scene.walls).flatMap(meshes).filter((m) => !m.userData.exit);
     expect(solid).toHaveLength(0);
     expect(scene.exits.length).toBeGreaterThan(0);
     expect((scene.ceiling.material as THREE.Material).visible).toBe(false);
-    const ground = scene.root.children.find((child) => child.userData.part === "ground") as THREE.Mesh;
     const floor = scene.root.children.find((child) => child.userData.part === "floor") as THREE.Mesh;
-    expect(ground.material).toBe(floor.material);
+    const extent = new THREE.Box3().setFromObject(floor).getSize(new THREE.Vector3());
+    expect([extent.x, extent.y]).toEqual([layout.size[0], layout.size[1]]);
+    expect(scene.root.children.some((child) => child.userData.part === "ground")).toBe(false);
     disposeRoomScene(scene);
   });
 
@@ -1710,7 +1711,7 @@ describe("light's colour as the eye adapted to the room sees it", () => {
   };
   const lightsOf = (scene: ReturnType<typeof buildRoomScene>) => scene.root.children.filter((c): c is THREE.Light => c instanceof THREE.Light);
   const rgb = (c: THREE.Color) => [c.r, c.g, c.b];
-  const expectColour = (got: THREE.Color, want: readonly number[]) => rgb(got).forEach((v, i) => expect(v).toBeCloseTo(want[i], 6));
+  const expectColour = (got: THREE.Color, want: readonly number[]) => rgb(got).forEach((v, i) => { expect(v).toBeCloseTo(want[i], 6); });
 
   it("keeps brown wood brown under warm lamps, not pink", () => {
     for (const cct of [1900, 2700]) {

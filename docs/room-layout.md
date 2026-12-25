@@ -52,15 +52,25 @@ by it, and by the exit's own name when it is absent.
 | `things[].front` | Present only with native `fronted`: local `axis`, floor heading `yaw`, and native compass `direction`. Gaze is separate. |
 | `things[].relation` | Viewer-identifiable support: native `kind`, target ID and readable `text`. |
 | `things[].state` | Applicable public `opened`, `lit`, and electronics `mode`; unknown fields are omitted. Projection never settles electronics. |
-| `finishes` | `{"floor": {...}, "wall": {...}, "ceiling": {...}}`, each `{"name": "oak", "colour": "#a0703f", "response": "satin"}`: the native surface name always; `colour` (sRGB `#rrggbb`) and `response` (`matte`, `satin`, `gloss`, `metal` or `glass`) only where the material owner knows them. A finish that is not an object with a non-empty `name` is treated as not sent; a malformed `colour` or an unknown `response` is left out and the name kept. A side named `open` has nothing there (open air, a missing roof): no wall or ceiling is drawn, only its exits. `paint` is the colour's name on a painted or dyed surface. `terrain: 1` marks natural ground, drawn on to the horizon where walls and ceiling are both open. |
+| `finishes` | `{"floor": {...}, "wall": {...}, "ceiling": {...}}`, each `{"name": "oak", "colour": "#a0703f", "response": "satin"}`: the native surface name always; `colour` (sRGB `#rrggbb`) and `response` (`matte`, `satin`, `gloss`, `metal` or `glass`) only where the material owner knows them. A finish that is not an object with a non-empty `name` is treated as not sent; a malformed `colour` or an unknown `response` is left out and the name kept. A side named `open` has nothing there (open air, a missing roof): no wall or ceiling is drawn, only its exits. `paint` is the colour's name on a painted or dyed surface. The floor is drawn over the room's own size and no further. |
 | `light` | Optional. The room's light (below, "Light"): `{"lux": …, "sky": {…}}`. |
 | `things[].light` | Optional. The light a thing gives (below, "Light"). |
+| `weather` | Optional. What falls and blows in the room (below, "Weather"). |
 | `things[].classes` | Optional. The registered `$` names of the thing's ancestors, nearest first, without the `$` (`["table", "furniture", "thing"]`). The client draws a thing by the first name it knows. |
 | `things[].capabilities` | Optional. The capability names the thing declares (`furniture_seating`, `support_surface`). |
 | `things[].material` | Optional. What it is made of: `[{"species": "pine", "fraction": 1.0, "colour": "#D9B380", "response": "matte", "reflectance": 0.4849}, …]`, each component with its species' measured look (see "Measured look" under form parts). The client draws a thing in its largest fraction's look. |
 | `things[].colours` | Optional. Its authored visible colours, first the main one: `[{"name": "navy", "hex": "#1f2a44"}, …]`; absent when it has none. An entry without a non-empty `name` and a `#rrggbb` `hex` is dropped. A thing drawn without form parts takes its first colour over its material's measured colour, keeping the material's surface; a thing with form parts is coloured by its parts, whose `colour` already carries the colour where it covers them. |
 | `surface` | Optional, on each `finishes` slot, each `things[].material` component and each form part's `material`: how that material's surface is built at the millimetre scale (below, "Surface detail"). |
 | `things[].appearance` | Optional, `player` and `person` only; absent when the character has no appearance record. How the person looks to this recipient (below). The person's height is their box's height in `shapes`, not repeated here. |
+
+### `forms`: each shape once
+
+Seven cherry trees of one size have the same parts, and a tree's parts are about 30,000 characters. To a client that
+advertises `Room 2` in `Core.Supports`, a layout (`Room.Layout`, and each `layout` inside `Room.Beyond`) carries `forms`, a
+list of the distinct part lists in it, and a thing that has parts carries `form`, the zero-based place of its list there,
+in place of `form_parts`. `drawableLayout` gives each thing its parts back, so nothing past it knows of `forms`. A `form`
+that names no list, or a list the client cannot draw, leaves the thing without parts. A client that advertises `Room 1`
+gets `form_parts` on every thing. `Room.LayoutUpdate` bodies always carry `form_parts`.
 
 ### Light
 
@@ -80,6 +90,9 @@ All light is in physical units. Lengths are metres in the room's frame; directio
 | `light.sky.sun` | `dir` toward the sun, `lux` its direct normal illuminance, `cct` its colour temperature in kelvin. |
 | `light.sky.moon` | The same for the Moon, or absent. |
 | `light.sky.diffuse_lux`, `light.sky.cct` | The sky's own illuminance on a level surface (no sun or Moon disc), and its colour temperature. |
+| `light.sky.clouds` | Optional. `cover`, the share of the sky that is cloud (0 to 1), and `kind` where the weather tells it: `St`, `Ns` or `Sc,Cu`. |
+| `light.sky.bodies` | Optional. The planets, moons and near stars to be seen: `name`, `dir`, `diameter_deg`, `magnitude` (visual; brighter is lower), and either `cct` (it shines by itself) or `lit_dir`, the unit vector from it toward the star that lights it. |
+| `light.sky.stars` | Optional. The fixed stars to be seen, brightest first, each `[east, north, up, visual magnitude, kelvin]`. |
 | `light.openings` | Light coming in from neighbouring rooms, a list of `{at, dir, lumens, radius}`: each opening as a disk of `radius` metres at `at` (room frame), glowing along the unit vector `dir` into the room. Sent only when there is some. |
 | `light.fill_lux` | The builder's own light from no source, lux, even everywhere. Sent only when there is some. |
 
@@ -96,7 +109,8 @@ All light is in physical units. Lengths are metres in the room's frame; directio
 | `things[].light.cone_deg`, `things[].light.dir` | A spotlight's full cone angle in degrees and its direction. Required for `spot`. |
 | `things[].light.on` | Whether it is giving light now. `state.lit` is unchanged beside it. |
 
-A malformed `light` is treated as not sent; a malformed `sky` is dropped and `lux` kept.
+A malformed `light` is treated as not sent; a malformed `sky` is dropped and `lux` kept; malformed `clouds` and any
+malformed body or star are left out and the rest kept.
 
 **When the server sends no `light`** (as before these fields existed) the 3D views draw the room with
 a neutral fill from above, 100 lux on an upward face and none from below (what the floor sends back up is in
@@ -125,6 +139,12 @@ and spot lights candela, a pixel luminance in cd/m^2):
   Moon as discs of their `lux` over 6.8e-5 sr. The model holds for the sun at or above the horizon; a
   sun below it is drawn at elevation 0, as dark as `diffuse_lux` says. The wire gives no windows, so
   walls and ceiling do not shut the sun and sky out of a room the server says they reach.
+- Clouds cover the sent share of the dome; their outlines are noise. The
+  sent light is shared out between cloud and gap, so a clouded sky still gives a level surface `diffuse_lux`. A body
+  0.1 degree wide or more is a disc of its size, lit from `lit_dir`, as bright as makes its whole light the sent
+  magnitude (up to six, widest first); a smaller one, and every star, is a point of its magnitude and colour. Clouds
+  hide what is behind them. Where `bodies` is sent the Moon is drawn as one of them, with its size and phase, and `moon`
+  is only its light. With no `clouds`, `bodies` or `stars` sent, none is drawn (`src/map/sky.ts`).
 - Up to four lights cast shadows: those giving most light at the room's centre.
 - Light bouncing off the room, varying across it: a grid of irradiance probes about 0.5 m apart (at most
   800, spaced wider in a large room) over the room's inside, each seeing the room lit as above, baked in six
@@ -132,7 +152,8 @@ and spot lights candela, a pixel luminance in cd/m^2):
   left out; in the Living Room it comes within 5% of the game's own interreflected lux), so a red sofa tints the wall beside it, the floor under a table
   is dimmer than the open floor, and a person in a dark corner is dark. People are left out of the bake and
   lit by it; a probe that falls inside a solid thing captures from just outside its nearest open face. Baked
-  when the room is built (a light, finish, exit or fixed thing changed), never when someone moves, over the
+  when the room is built (a finish, exit or fixed thing changed, or the light by enough to see: a strength by a
+  tenth, cloud over a tenth more or less of the sky, or a body 2 degrees along), never when someone moves, over the
   following frames a few milliseconds each; until it finishes, and on any surface outside the grid, the
   surroundings below give the diffuse bounce instead. The room seen from its middle is also captured into
   surroundings every surface reflects, so metal and gloss show the room they are in.
@@ -168,6 +189,21 @@ lux), mostly from brass lamp." The level is dark, dim, well lit or bright by the
 middle-grey surface (below 0.01, 4 and 1000 cd/m^2); the source is what gives the most light at the
 room's centre: daylight, twilight (sky light with the sun sent below the horizon), skylight (sky light
 with no sun sent), moonlight, or the thing by name.
+
+### Weather
+
+```json
+"weather": {"rain_mm_h": 4.2, "wind": [1.6, 2.9]}
+```
+
+| Field | Meaning |
+|---|---|
+| `weather.rain_mm_h`, `weather.snow_mm_h` | How much falls in the room, millimetres of water an hour. Left out when none does. |
+| `weather.wind` | The air's velocity `[east, north]` 2 m above the ground, metres a second. Left out in a calm. |
+
+`weather` is empty in a dry, still room, and a malformed part is left out. The 3D views draw rain as streaks and snow as
+flakes falling through the room on the wind, as many as fall at that rate and are over a millimetre across (Marshall and
+Palmer 1948; Gunn and Marshall 1958), at most 6,000 (`src/map/weather.ts`). Nothing falls that is not sent.
 
 ### Surface detail
 
@@ -434,6 +470,30 @@ cannot create a drawing. Omitted optional body fields clear their prior values.
 Shapes are already in the room frame. Custom world shapes are never rotated again; intrinsic
 box forms use their body pose. Acoustic presence and movement remain in Client.Spatial for audio
 and the listener's eyes. They cannot create, remove or translate physical drawings.
+
+`Room.Weather` carries `{num, room_lifetime, weather, light}` when the weather over the room changes: both take the place
+of the layout's own, in the matching room incarnation only.
+
+### `Room.Beyond`: the next room through its doorway
+
+`Room.Beyond` carries `{num, room_lifetime, beyond}`: what this viewer sees through the open doorways of the room `num`.
+
+| Field | Meaning |
+|---|---|
+| `beyond[].exit` | The doorway, by its name in `exits`. |
+| `beyond[].at` | Where the middle of the next room's floor stands, `[x, y, z]` in this room's frame. |
+| `beyond[].layout` | The next room as its own Room.Layout, in its own frame. Its `things` are only those in this viewer's line of sight through the doorway. |
+
+A doorway nothing can be seen through (shut, too dark beyond, nothing in line) is left out, and `beyond` is empty when
+that is so of all of them. It goes one room deep. It is sent after each Room.Layout, about a second after the viewer
+walks, and when a door or something in a room next door changes; each one replaces the last. It is kept while the room is
+the same incarnation and dropped with it; one for any other room is ignored.
+
+Your eyes draws each next room where it stands (`src/map/nextRoom.ts`), exposed as the room you are in, so a brighter room
+looks brighter. It is lit evenly at its own `light.lux`, with its glows, not by its own lamps, which would light this
+room too: what light it sends in is already `light.openings`. Between two rooms that share a wall only this room's side
+is drawn, and the next room stands behind it. What is beyond cannot be selected. The Plan and the Dollhouse show the room
+you are in alone.
 
 A new Room.Layout replaces the scene. Room.Info for another room clears it. Ordinary native
 setters announce geometry, membership, state and finish changes; raw administrative property
@@ -736,7 +796,7 @@ it are drawn as figures), or one thing: its box `"size": [w, d, h]` in metres, a
 thing, exactly as Room.Layout sends them, for example
 `{"size": [0.2, 0.05, 1.1], "name": "sword", "form_parts": [...], "material": [{"species": "steel", "fraction": 1}]}`,
 or a person: `{"size": [0.5, 0.3, 1.75], "kind": "player", "appearance": {...}}`. A key the game adds to things later
-is taken the same way. The thing stands on the floor in the middle of an empty room.
+is taken the same way. A Room.Layout may also carry `beyond`, Room.Beyond's list, seen in views from inside the room. The thing stands on the floor in the middle of an empty room.
 
 The script writes `front.png`, `three-quarter.png`, `side.png`, `back.png` and `top.png` (960 by 720) into
 `<outdir>`: front from the south, side from the east, back from the north, top straight down with north up, each

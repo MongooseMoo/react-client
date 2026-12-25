@@ -1,10 +1,12 @@
 import * as THREE from "three";
-import { drawableLayout, formPartsProblem, wornProblems } from "../gmcp/Room";
+import { drawableLayout, type LayoutBeyond, formPartsProblem, wornProblems } from "../gmcp/Room";
 import { meshFilesSettled } from "../map/meshFiles";
 import { placeThings } from "../map/roomLayout";
+import { showNextRooms } from "../map/nextRoom";
 import { roomPost } from "../map/roomPost";
 import { roomRenderer } from "../map/roomRenderer";
 import { buildRoomScene, disposeRoomScene, type RoomScene } from "../map/roomScene";
+import { fallingWeather, type RoomWeather } from "../map/weather";
 import { type BakeStats, lightRoom, type RoomLight } from "../map/roomBounce";
 import { describeParts, PREVIEW_VIEWS, previewLayout } from "./previewInput";
 
@@ -30,6 +32,7 @@ const post = roomPost(renderer, scene, camera);
 post.setSize(WIDTH, HEIGHT);
 let room: RoomScene | undefined;
 let light: RoomLight | undefined;
+let weather: RoomWeather | undefined;
 let roomDepth = 0;
 
 declare global {
@@ -54,6 +57,10 @@ window.preview = {
     const sent = previewLayout(input);
     const layout = drawableLayout(sent);
     light?.dispose();
+    if (weather) {
+      scene.remove(weather.root);
+      weather.dispose();
+    }
     if (room) {
       scene.remove(room.root);
       disposeRoomScene(room);
@@ -72,6 +79,10 @@ window.preview = {
     scene.add(room.root);
     light = lightRoom(renderer, scene, room, layout);
     const bounce = await light.bake();
+    weather = fallingWeather(layout, room.exposure);
+    if (weather) scene.add(weather.root);
+    // Room.Beyond's list, when the input carries one as `beyond`: seen in the views from inside the room.
+    showNextRooms(room, layout, (layout as { beyond?: LayoutBeyond[] }).beyond ?? []);
     renderer.shadowMap.needsUpdate = true;
     return {
       bounce,

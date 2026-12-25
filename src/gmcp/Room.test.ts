@@ -139,6 +139,18 @@ describe("Room.Layout", () => {
     expect(useRoomStore.getState().roomLayout?.things[0].form_parts).toBeUndefined();
   });
 
+  it("gives things that share a form its parts, and a form it cannot draw to none of them", () => {
+    const { form_parts: parts, ...bare } = trestle as RoomLayout["things"][number];
+    const things = [{ ...bare, form: 0 }, { ...bare, id: "#2", form: 0 }, { ...bare, id: "#3", form: 1 }, { ...bare, id: "#4" }, { ...bare, id: "#5", form: 7 }];
+    const forms = [parts, [{ role: "bad" }]];
+    expect(room.receive("Layout", { ...sampleLayout(), things, forms })).toBe(true);
+    const layout = useRoomStore.getState().roomLayout!;
+    expect(layout.things.map((thing) => thing.form_parts)).toEqual([parts, parts, undefined, undefined, undefined]);
+    expect(layout.things[0]).toEqual(trestle);
+    expect(layout).not.toHaveProperty("forms");
+    expect(room.packageVersion).toBe(2);
+  });
+
   it("reads a part's material, and keeps a part whose material is malformed, drawn without it", () => {
     const base = { center: [0, 0, 0], size: [0.1, 0.1, 0.2], shape: "box" };
     const steel = { ...base, material: { species: "steel", family: "metal" } };
