@@ -38,4 +38,4 @@ Plan: "welp, plan it", then "Make it so!" and "fully, pr/merge too" (Q, 2026-12-
 
 ## Next step
 
-The first open step of the plan. Then steps 6 (set and tested in the MOO, changelog to post) and 7 (delete `thingForm`) of Q's plan, in the hub's `agent-notes/action-animation.md`.
+This step is finished. Step 6 is finished in the MOO (changelog message 2536). Step 7 is on branch `feat/no-class-shapes`; its note is `agent-notes/feat-no-class-shapes.md`.
