@@ -21,6 +21,8 @@ Plan: "welp, plan it", then "Make it so!" and "fully, pr/merge too" (Q, 2026-12-
 - `src/map/motion.ts`: `partAt` and `MotionLayer`, taken out of `figureAction.ts` so both kinds of figure share them.
 - `src/gmcp/Room.ts`: a movement's row may have `at` (hinge in the part's unit box), `on` (what carries it) and `with` (parts that move as one with it).
 
+- Contact sheets come from the live game: a headless guest is sent each animal's parts and movement as one line, a script takes them out of its stream, and `buildRoomScene` with `FormFigure` draws eight moments of each round.
+
 ## Decisions and why
 
 - A hinge comes in its part's own box, because a snake's sections change place while it travels.

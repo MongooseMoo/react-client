@@ -11,7 +11,7 @@ import { type MotionLayer, partAt } from "./motion";
 
 /** Whether `parts` are a form of the body's own, and not the human skeleton its figure is built on (`sentFrames`). */
 export function ownForm(parts: readonly LayoutFormPart[] | undefined): parts is LayoutFormPart[] {
-  return Boolean(parts?.length) && FRAME_NAMES.filter((name) => framePart(parts!, name)).length < FRAME_NAMES.length / 2;
+  return parts !== undefined && parts.length > 0 && FRAME_NAMES.filter((name) => framePart(parts, name)).length < FRAME_NAMES.length / 2;
 }
 
 type Row = ActionMotion["parts"][number];

@@ -606,6 +606,11 @@ Sent once, as it begins, to each viewer who can see the person:
   - `hips`: how far the whole figure is shifted, metres, in the same frame.
   - `body`: the whole figure's lean about the hips, in radians as `torso`. It takes the feet along, as a swimmer's.
   - `tool`: the way what is held points from the hand, a direction in the same frame, carried by the trunk as the hands are.
+- A body with a form of its own (a horse, a bird, a snake) is drawn from its `form_parts`, and its `motion` turns those.
+  There a row is `{part, at, on?, with?, keys}`. `part` is a `role` in `form_parts`. `at` is its hinge, a point of that
+  part's own unit box (-0.5 to 0.5 along each `basis` column). `on` is the role that carries it, whose turn it follows
+  before its own, and `with` lists the roles that move as one with it. A key's `[a, b, c]` is how far the part is turned
+  from rest: a rotation vector in the body's own frame, its direction the axis and its length the radians.
 - `flow: 1` passes through the keys without coming to rest at each. `start` is the share of the round to begin at.
 - `moving: 1` marks a gait: how somebody walks, runs, wades, swims or crawls. One is sent as a journey begins, and again
   if it changes on the way; its round is two steps, and `start` makes the drawn foot land when that step is heard. It
