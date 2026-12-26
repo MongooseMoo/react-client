@@ -1,6 +1,6 @@
 import type React from "react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { isLayoutPose, type RoomLayout, roomFinish } from "../gmcp/Room";
+import { type RoomLayout, roomFinish } from "../gmcp/Room";
 import { stripMudAnsiTags } from "../stripMudAnsiTags";
 import { tokenColours } from "../avatar/figure";
 import {
@@ -12,9 +12,6 @@ import {
   isPerson,
   labelOrder,
   metres,
-  nearestWall,
-  frontDirection,
-  bodyDirection,
   bodyFootprint,
   partFootprints,
   semanticDetails,
@@ -23,7 +20,6 @@ import {
   scaleBarLength,
   selectedFirst,
   shortLabel,
-  thingForm,
   toSvg,
   type Wall,
 } from "../map/roomLayout";
@@ -101,14 +97,11 @@ export const LAYOUT_STYLE = `
 .room-layout-svg .rl-item { cursor: pointer; }
 .room-layout-svg .rl-selection { fill: none; stroke: var(--color-text, #e8e8ed); stroke-width: 3px; stroke-dasharray: 7 4; vector-effect: non-scaling-stroke; pointer-events: none; }
 .room-layout-svg .rl-label-selected { font-weight: 700; text-decoration: underline; }
-.room-layout-svg .rl-symbol { fill: var(--color-text-muted, #9999aa); fill-opacity: 0.8; }
-.room-layout-svg .rl-symbol-line { fill: none; stroke: var(--color-text-muted, #9999aa); stroke-width: 1px; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
 .room-layout-svg .rl-mark { fill: var(--color-text-muted, #9999aa); }
 .room-layout-svg .rl-mark-line { stroke: var(--color-text-muted, #9999aa); stroke-width: 1.5px; vector-effect: non-scaling-stroke; fill: none; }
 @media (forced-colors: active) {
   .room-layout-svg .rl-bg, .room-layout-svg .rl-floor, .room-layout-svg .rl-thing { fill: Canvas; }
-  .room-layout-svg .rl-wall, .room-layout-svg .rl-thing, .room-layout-svg .rl-mark-line, .room-layout-svg .rl-symbol-line { stroke: CanvasText; }
-  .room-layout-svg .rl-symbol { fill: CanvasText; }
+  .room-layout-svg .rl-wall, .room-layout-svg .rl-thing, .room-layout-svg .rl-mark-line { stroke: CanvasText; }
   .room-layout-svg .rl-mounted .rl-thing, .room-layout-svg .rl-person .rl-thing { fill: CanvasText; }
   .room-layout-svg .rl-door, .room-layout-svg .rl-hatch, .room-layout-svg .rl-you-ring { stroke: Highlight; }
   .room-layout-svg .rl-selection { stroke: CanvasText; }
@@ -181,82 +174,6 @@ function doorwayGeometry(wall: Wall, at: [number, number, number], width: number
       return { a: [halfW, at[1] - half], b: [halfW, at[1] + half], out: [1, 0] };
     case "west":
       return { a: [-halfW, at[1] - half], b: [-halfW, at[1] + half], out: [-1, 0] };
-  }
-}
-
-/**
- * What a thing is, seen from above, drawn over its footprint: a table's leg
- * dots, a seat's back bar opposite its supplied front, a door's swing arc into
- * the room. Other forms are their footprint alone; things on the walls are
- * already wall marks.
- */
-export function formSymbol(p: PlacedThing, size: [number, number, number]): React.ReactNode {
-  const pose = p.thing.pose;
-  const x = bodyDirection(p.thing, [1, 0, 0]);
-  const y = bodyDirection(p.thing, [0, 1, 0]);
-  if (isLayoutPose(pose) && pose.box && x && y) {
-    const [w, d, h] = pose.dimensions_m;
-    const local: PlacedThing = { ...p, thing: { ...p.thing, pose: { ...pose, body_quaternion: [1, 0, 0, 0] } },
-      bounds: { x0: -w / 2, x1: w / 2, y0: -d / 2, y1: d / 2, z0: -h / 2, z1: h / 2 } };
-    return <g transform={`matrix(${x[0]} ${-x[1]} ${-y[0]} ${y[1]} ${pose.centre_m[0]} ${-pose.centre_m[1]})`}>{flatFormSymbol(local, size)}</g>;
-  }
-  return flatFormSymbol(p, size);
-}
-
-function flatFormSymbol(p: PlacedThing, size: [number, number, number]): React.ReactNode {
-  const { x0, x1, y0, y1 } = p.bounds;
-  const w = x1 - x0;
-  const d = y1 - y0;
-  switch (thingForm(p.thing)) {
-    case "table": {
-      const r = Math.min(0.04, Math.min(w, d) / 6);
-      const ix = Math.min(w * 0.12, 0.08);
-      const iy = Math.min(d * 0.12, 0.08);
-      const corners: Array<[string, number, number]> = [
-        ["sw", x0 + ix, y0 + iy],
-        ["se", x1 - ix, y0 + iy],
-        ["nw", x0 + ix, y1 - iy],
-        ["ne", x1 - ix, y1 - iy],
-      ];
-      return corners.map(([corner, x, y]) => {
-        const [sx, sy] = toSvg(x, y);
-        return <circle key={corner} className="rl-symbol" cx={sx} cy={sy} r={r} />;
-      });
-    }
-    case "seat": {
-      const front = frontDirection(p.thing);
-      if (!front || Math.hypot(front[0], front[1]) < 1e-6) return null;
-      const length = Math.hypot(front[0], front[1]);
-      const fx = front[0] / length, fy = front[1] / length;
-      const reach = Math.min(w, d) * 0.35;
-      const cx = (x0 + x1) / 2 - fx * reach;
-      const cy = (y0 + y1) / 2 - fy * reach;
-      const [ax, ay] = toSvg(cx - fy * reach, cy + fx * reach);
-      const [bx, by] = toSvg(cx + fy * reach, cy - fx * reach);
-      return <line className="rl-mark-line" x1={ax} y1={ay} x2={bx} y2={by} />;
-    }
-    case "door": {
-      // The leaf lies along its longer side; it swings about one end into the room.
-      const wall = nearestWall(p.bounds, size);
-      const alongX = w >= d;
-      const length = alongX ? w : d;
-      const into = wall === "north" || wall === "east" ? -1 : 1;
-      const hinge: [number, number] = alongX
-        ? [x0, wall === "north" ? y1 : y0]
-        : [wall === "east" ? x1 : x0, y0];
-      const points: string[] = [];
-      for (let step = 0; step <= 8; step++) {
-        const angle = (Math.PI / 2) * (step / 8);
-        const along = Math.cos(angle) * length;
-        const out = Math.sin(angle) * length * into;
-        const [sx, sy] = alongX ? toSvg(hinge[0] + along, hinge[1] + out) : toSvg(hinge[0] + out, hinge[1] + along);
-        points.push(`${sx},${sy}`);
-      }
-      const [hx, hy] = toSvg(hinge[0], hinge[1]);
-      return <path className="rl-symbol-line" d={`M${points.join("L")}L${hx},${hy}`} />;
-    }
-    default:
-      return null;
   }
 }
 
@@ -569,7 +486,7 @@ const RoomLayoutPicture: React.FC<RoomLayoutPictureProps> = ({ layout, placed, y
             );
           }
           return (
-            <g key={p.thing.id} className={className} data-id={p.thing.id} data-form={thingForm(p.thing)} onClick={selectClick(p.thing.id)}>
+            <g key={p.thing.id} className={className} data-id={p.thing.id} onClick={selectClick(p.thing.id)}>
               <title>{[displayName(p.thing, youId), ...semanticDetails(p.thing)].join(", ")}</title>
               {parts.length ? parts.map(({ footprint: f }, index) => {
                 if (f.type === "polygon") return <polygon key={index} className="rl-thing" points={f.points.map(([x, y]) => toSvg(x, y).join(",")).join(" ")} />;
@@ -592,7 +509,6 @@ const RoomLayoutPicture: React.FC<RoomLayoutPictureProps> = ({ layout, placed, y
                   />
                 );
               })}
-              {!parts.length && formSymbol(p, layout.size)}
             </g>
           );
         })}

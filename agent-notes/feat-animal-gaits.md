@@ -11,8 +11,8 @@ Plan: "welp, plan it", then "Make it so!" and "fully, pr/merge too" (Q, 2026-12-
 - [x] Every animal form looks like its animal. `render` of each. Done when the forms agent's list is complete and looked at. | Evidence: contact sheets of 41 forms looked at, then renders of the hedgehog, boar, long-tailed bird, cinder drake and hatchling dragon after their last changes.
 - [x] Live check with two guests. `node live4.mjs` Done when a live animal is seen moving in the headless client. | Evidence: in the headless client the alley cat is drawn as a cat, its legs walk on the packet's keys, and it was carried to each position the game sent.
 - [x] `docs/room-layout.md` says `at`, `on`, `with`. `grep -n "Room.Action" docs/room-layout.md` Done when it matches the code. | Evidence: the added paragraph read against `ActionMotion` and its check in `src/gmcp/Room.ts`; names, optionality, the unit box and rotation vector agree.
-- [ ] Pull request, checks, merge, deploy. `gh pr checks --watch` Done when merged and the served client has it.
-- [ ] Changelog. `post_changelog` Done when read back from the archive.
+- [x] Pull request, checks, merge, deploy. `gh pr checks --watch` Done when merged and the served client has it. | Evidence: PR 358 merged, its master run succeeded, and the 3D room file served by client.mongoose.world has the code that reads `with`.
+- [x] Changelog. `post_changelog` Done when read back from the archive. | Evidence: message 2527, "Animals walk, fly and slither with their own bodies", returned as stored.
 
 ## State
 

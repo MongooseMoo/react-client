@@ -30,7 +30,6 @@ import {
   posedPart,
   type PlacedThing,
   scaleBarLength,
-  thingForm,
   type Wall,
 } from "./roomLayout";
 
@@ -233,8 +232,9 @@ function revolveWhole(profile: Array<[number, number, number]>): THREE.BufferGeo
 /**
  * The Room.Layout room as a three.js scene, built from `placeThings` output.
  * The scene uses the MOO frame as it is (x east, y north, z up, metres; the
- * camera's up is +z), so no coordinate is converted. Things are drawn by what
- * they are (`thingForm`) and coloured by their main material.
+ * camera's up is +z), so no coordinate is converted. A thing is drawn from
+ * its `form_parts`, or without any as the plain box or sphere it takes up, and
+ * coloured by its materials.
  */
 
 export type CameraMode = "dollhouse" | "eyes";
@@ -367,10 +367,6 @@ export const DOORWAY_COLOUR = 0xfb923c;
 const FLOOR_COLOUR = 0x34343f;
 const WALL_COLOUR = 0xd9d4ca;
 const CEILING_COLOUR = 0xc8c4bb;
-const FRAME_COLOUR = 0x3a2a1a;
-/** A door's knob: drawn by the client, not sent, so it has no material of its own. */
-const KNOB_COLOUR = 0xc9a648;
-const SCREEN_COLOUR = 0x101014;
 
 /** Wall thickness, outside the room's box. */
 export const WALL_THICKNESS = 0.08;
@@ -866,89 +862,6 @@ function thingGlow(thing: LayoutThing): Glow | undefined {
   return { colour: kelvinColour(light.cct), luminance: emitterLuminance(light), emitter: true };
 }
 
-/** The parts of one thing that is not a person, by its form. `screenGlow` is a running screen's luminance, cd/m^2. */
-function thingMeshes(builder: Builder, placed: PlacedThing, screenGlow: number): THREE.Mesh[] {
-  const { thing, bounds: b } = placed;
-  const { colour, surface: look } = wholeThingLook(thing);
-  const glow = thingGlow(thing);
-  const detail = thingSurface(thing);
-  const surface = builder.material(colour, { surface: look, glow, thickness: boundsThickness(b), detail });
-  const w = b.x1 - b.x0;
-  const d = b.y1 - b.y0;
-  const h = b.z1 - b.z0;
-  switch (thingForm(thing)) {
-    case "table": {
-      const top = Math.min(0.05, h * 0.15);
-      const leg = Math.min(0.06, Math.min(w, d) / 5);
-      const ix = Math.min(w * 0.08, 0.05);
-      const iy = Math.min(d * 0.08, 0.05);
-      const legs = [
-        [b.x0 + ix, b.y0 + iy],
-        [b.x1 - ix - leg, b.y0 + iy],
-        [b.x0 + ix, b.y1 - iy - leg],
-        [b.x1 - ix - leg, b.y1 - iy - leg],
-      ].map(([x, y]) => builder.box({ x0: x, x1: x + leg, y0: y, y1: y + leg, z0: b.z0, z1: b.z1 - top }, surface, "leg"));
-      return [builder.box({ ...b, z0: b.z1 - top }, surface, "top"), ...legs];
-    }
-    case "seat": {
-      const seat = builder.box({ ...b, z1: b.z0 + h * 0.45 }, surface, "seat");
-      const front = thing.front?.axis;
-      if (!front || Math.hypot(front[0], front[1]) < 1e-6) return [seat];
-      const norm = Math.hypot(front[0], front[1]);
-      const fx = front[0] / norm, fy = front[1] / norm;
-      const thickness = Math.min(w, d) * 0.22;
-      const reach = (Math.abs(fx) * w + Math.abs(fy) * d) / 2 - thickness / 2;
-      const width = Math.abs(fy) * w + Math.abs(fx) * d;
-      const back = builder.box({ x0: -width / 2, x1: width / 2, y0: -thickness / 2, y1: thickness / 2, z0: b.z0, z1: b.z1 }, surface, "back");
-      back.rotation.z = Math.atan2(-fx, fy);
-      back.position.x = (b.x0 + b.x1) / 2 - fx * reach;
-      back.position.y = (b.y0 + b.y1) / 2 - fy * reach;
-      return [seat, back];
-    }
-    case "shelf": {
-      const shelves: THREE.Mesh[] = [builder.box(b, surface, "body")];
-      const line = builder.material(new THREE.Color(colour).multiplyScalar(0.55).getHex(), { surface: look, detail });
-      for (let z = b.z0 + 0.35; z < b.z1 - 0.1; z += 0.35) {
-        shelves.push(
-          builder.box({ x0: b.x0 - 0.008, x1: b.x1 + 0.008, y0: b.y0 - 0.008, y1: b.y1 + 0.008, z0: z, z1: z + 0.02 }, line, "shelf"),
-        );
-      }
-      return shelves;
-    }
-    case "picture": {
-      // A dark frame, and the picture itself standing just proud of it on both faces.
-      const thinX = w <= d;
-      const mx = thinX ? -0.006 : w * 0.12;
-      const my = thinX ? d * 0.12 : -0.006;
-      const mz = h * 0.12;
-      return [
-        builder.box(b, builder.material(FRAME_COLOUR), "frame"),
-        builder.box({ x0: b.x0 + mx, x1: b.x1 - mx, y0: b.y0 + my, y1: b.y1 - my, z0: b.z0 + mz, z1: b.z1 - mz }, surface, "picture"),
-      ];
-    }
-    case "screen":
-      // A running screen glows: by its own sent light where it has one, else at the room's metered luminance
-      // (Frostbite p.87 sets an emissive relative to the current exposure), so it reads as on at any light level.
-      return [builder.box(b, builder.material(SCREEN_COLOUR, {
-        glow: glow ?? (thing.state?.mode === "running" ? { colour: SCREEN_GLOW, luminance: screenGlow, emitter: false } : undefined),
-      }), "screen")];
-    case "door": {
-      // The leaf, and a knob near its free end on the side facing the middle of the room.
-      const alongX = w >= d;
-      const [cx, cy] = centre(b);
-      const knobZ = Math.min(b.z0 + 0.95, b.z1 - 0.05);
-      const knob: LayoutVector = alongX
-        ? [b.x0 + w * 0.85, cy + (cy > 0 ? -1 : 1) * (d / 2 + 0.03), knobZ]
-        : [cx + (cx > 0 ? -1 : 1) * (w / 2 + 0.03), b.y0 + d * 0.85, knobZ];
-      return [builder.box(b, surface, "leaf"), builder.sphere(knob, 0.03, builder.material(KNOB_COLOUR, { surface: RESPONSE_SURFACES.metal }), "knob")];
-    }
-    case "flat":
-      return [builder.box({ ...b, z1: b.z0 + Math.min(h, 0.05) }, surface, "block")];
-    case "box":
-      return collisionMeshes(builder, placed);
-  }
-}
-
 /** Custom native world shapes stay in their supplied frame. */
 function collisionMeshes(builder: Builder, placed: PlacedThing): THREE.Mesh[] {
   const look = wholeThingLook(placed.thing);
@@ -1044,13 +957,6 @@ function finishMaterial(builder: Builder, layout: RoomLayout, slot: FinishSlot, 
   });
 }
 
-/** A running screen's glow colour: the old fixed tint's hue (linear), scaled to luminance 1. */
-const SCREEN_GLOW: [number, number, number] = (() => {
-  const c = new THREE.Color(0x0a1020);
-  const y = luminance([c.r, c.g, c.b]);
-  return [c.r / y, c.g / y, c.b / y];
-})();
-
 export function buildRoomScene({ layout, placed, youId, figures, exposure: from }: RoomSceneInput): RoomScene {
   // Pre-exposure (Frostbite, Lagarde and de Rousiers 2014, section 5.1): every light and glow is stored multiplied by
   // the room's exposure, so what the scene writes into its half-float target (`roomPost`) sits near display range
@@ -1063,8 +969,6 @@ export function buildRoomScene({ layout, placed, youId, figures, exposure: from 
   const lights = roomLights(layout, placed, exposure);
   const builder = new Builder(figures, exposure, lights.adaptation);
   for (const object of lights.objects) root.add(object);
-  // Frostbite p.87: L = 2^(EV100 - 3), the luminance a meter reads at this exposure.
-  const screenGlow = 2 ** (ev100(meteredLuminance(lights.light?.lux ?? FILL_LUX)) - 3);
 
   const floor = builder.box({ x0: -w / 2, x1: w / 2, y0: -d / 2, y1: d / 2, z0: -0.02, z1: 0 }, finishMaterial(builder, layout, "floor", FLOOR_COLOUR), "floor");
   floor.userData.finish = roomFinish(layout, "floor")?.name;
@@ -1153,7 +1057,6 @@ export function buildRoomScene({ layout, placed, youId, figures, exposure: from 
     group.name = p.thing.id;
     group.userData.thingId = p.thing.id;
     const [x, y] = centre(p.bounds);
-    group.userData.form = thingForm(p.thing);
     const pose = p.thing.pose;
     if (p.thing.stand) {
       // A stand is drawn as its figure wearing what is on it, in place of its own form.
@@ -1177,17 +1080,14 @@ export function buildRoomScene({ layout, placed, youId, figures, exposure: from 
       const local: PlacedThing = { ...p, bounds: { x0: -w / 2, x1: w / 2, y0: -d / 2, y1: d / 2, z0: -h / 2, z1: h / 2 } };
       if (p.thing.form_parts?.length) {
         for (const mesh of builder.formParts(p.thing)) group.add(mesh);
-      } else if (thingForm(p.thing) === "box") {
+      } else {
         const look = wholeThingLook(p.thing);
         group.add(builder.box(local.bounds, builder.material(look.colour, { surface: look.surface, glow: thingGlow(p.thing), thickness: boundsThickness(local.bounds), detail: thingSurface(p.thing) }), "box"));
       }
-      else for (const mesh of thingMeshes(builder, local, screenGlow)) group.add(mesh);
       group.quaternion.copy(bodyQuaternion(pose));
       group.position.fromArray(pose.centre_m);
-    } else if (isLayoutPose(pose)) {
-      for (const mesh of collisionMeshes(builder, p)) group.add(mesh);
     } else {
-      for (const mesh of thingMeshes(builder, p, screenGlow)) group.add(mesh);
+      for (const mesh of collisionMeshes(builder, p)) group.add(mesh);
     }
     labelPoints.set(p.thing.id, [new THREE.Vector3(x, y, p.bounds.z1)]);
     root.add(group);

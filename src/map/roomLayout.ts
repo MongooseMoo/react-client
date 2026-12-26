@@ -44,11 +44,6 @@ export function bodyDirection(thing: LayoutThing, axis: LayoutVector): LayoutVec
   return [vx + w * tx + y * tz - z * ty, vy + w * ty + z * tx - x * tz, vz + w * tz + x * ty - y * tx];
 }
 
-export function frontDirection(thing: LayoutThing): LayoutVector | undefined {
-  const axis = thing.front?.axis;
-  return Array.isArray(axis) && axis.length === 3 && axis.every(Number.isFinite) ? bodyDirection(thing, axis) : undefined;
-}
-
 /** The projected solid body, built from intrinsic corners rather than rotating its world bounds. */
 export function bodyFootprint(thing: LayoutThing): Array<[number, number]> | undefined {
   const pose = thing.pose;
@@ -327,34 +322,6 @@ export function displayName(item: { id: string; name: string }, youId: string): 
   return item.id === youId ? `${name} (you)` : name;
 }
 
-/**
- * How a thing is drawn, from the first of its MOO classes (nearest first)
- * that has a drawing. Things with none of these classes are plain boxes.
- */
-export type ThingForm = "table" | "seat" | "shelf" | "picture" | "screen" | "door" | "flat" | "box";
-
-const FORM_BY_CLASS: Record<string, ThingForm> = {
-  table: "table",
-  chair: "seat",
-  furniture: "seat",
-  old_furniture: "seat",
-  bookshelf: "shelf",
-  cabinet: "shelf",
-  moving_photograph: "picture",
-  tv: "screen",
-  door_leaf: "door",
-  book: "flat",
-  note: "flat",
-};
-
-export function thingForm(thing: LayoutThing): ThingForm {
-  for (const name of thing.classes ?? []) {
-    const form = FORM_BY_CLASS[name];
-    if (form) return form;
-  }
-  return "box";
-}
-
 /** The component with the largest fraction of a thing's material, or undefined when none is sent. */
 export function mainComponent(thing: LayoutThing): LayoutMaterial | undefined {
   let best: LayoutMaterial | undefined;
@@ -367,17 +334,6 @@ export function mainComponent(thing: LayoutThing): LayoutMaterial | undefined {
 /** The species with the largest fraction of a thing's material, or undefined when none is sent. */
 export function mainMaterial(thing: LayoutThing): string | undefined {
   return mainComponent(thing)?.species;
-}
-
-/** The wall a footprint is closest to; ties go north, south, east, west in that order. */
-export function nearestWall(bounds: Bounds, size: LayoutVector): Wall {
-  const gaps: Array<[Wall, number]> = [
-    ["north", size[1] / 2 - bounds.y1],
-    ["south", bounds.y0 + size[1] / 2],
-    ["east", size[0] / 2 - bounds.x1],
-    ["west", bounds.x0 + size[0] / 2],
-  ];
-  return gaps.reduce((best, gap) => (gap[1] < best[1] ? gap : best))[0];
 }
 
 /**

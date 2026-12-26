@@ -100,9 +100,8 @@ describe("RoomLayoutView", () => {
       ] };
     render(view(layout));
     const drawn = screen.getByRole("img").querySelector(`[data-id="${table.id}"]`) as SVGGElement;
-    // The low leg first, so the top is drawn over it; no box outline and no generic leg dots.
+    // The low leg first, so the top is drawn over it; no box outline.
     expect([...drawn.querySelectorAll(".rl-thing")].map((shape) => shape.tagName)).toEqual(["polygon", "ellipse"]);
-    expect(drawn.querySelectorAll(".rl-symbol")).toHaveLength(0);
     const top = drawn.querySelector("ellipse") as SVGEllipseElement;
     expect([top.getAttribute("rx"), top.getAttribute("ry")]).toEqual(["0.4", "0.3"]);
   });
@@ -311,13 +310,9 @@ describe("RoomLayoutView views", () => {
     expect((await screen.findByTestId("room-3d")).getAttribute("data-mode")).toBe("eyes");
   });
 
-  it("draws what things are in the plan", () => {
+  it("draws a thing without a form as its footprint, whatever its class", () => {
     renderLiving();
-    const picture = screen.getByRole("img");
-    const form = (id: string) => picture.querySelector(`[data-id="${id}"]`);
-    expect(form("#1")?.getAttribute("data-form")).toBe("table");
-    expect(form("#1")?.querySelectorAll("circle.rl-symbol")).toHaveLength(4);
-    expect(form("#2")?.querySelector("line.rl-mark-line")).not.toBeNull();
-    expect(form("#6")?.querySelector("path.rl-symbol-line")).not.toBeNull();
+    const table = screen.getByRole("img").querySelector('[data-id="#1"]') as Element;
+    expect([...table.children].map((shape) => shape.tagName)).toEqual(["title", "rect"]);
   });
 });
