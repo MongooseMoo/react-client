@@ -34,6 +34,8 @@ Plan: "welp, plan it", then "Make it so!" and "fully, pr/merge too" (Q, 2026-12-
 - A click on an animal picks the animal, not one of its parts.
 - Do not merge before every animal form in the game looks like its animal (`agent-notes/animal-forms.md` in the mongoose hub), since this change draws them from those forms.
 
+- Pull request 358 merged 2026-12-26T02:58:49Z after its check passed; the deploy run on master was started then.
+
 ## Next step
 
-The first open step of the plan.
+The first open step of the plan. Then steps 6 (set and tested in the MOO, changelog to post) and 7 (delete `thingForm`) of Q's plan, in the hub's `agent-notes/action-animation.md`.
