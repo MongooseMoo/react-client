@@ -56,6 +56,10 @@ export function reclineMatrix(p: Pick<FigureParams, "height" | "reclineLift" | "
 /** The part of a person's body form that is a frame: the head's skull and the torso's trunk; the rest are the frame's own role. */
 const FRAME_PART_ROLE: Partial<Record<FrameName, string>> = { head: "head/skull", torso: "torso/trunk" };
 
+/** The part of `parts` that is the body frame `name`. */
+export const framePart = (parts: readonly LayoutFormPart[], name: FrameName): LayoutFormPart | undefined =>
+  parts.find((part) => part.role === (FRAME_PART_ROLE[name] ?? name)) ?? parts.find((part) => part.role === name);
+
 /**
  * A figure's body frames from the parts the MOO sends for them (a person's body form, or a stand's `frames`): one
  * part per frame (role the frame's name, or the head's skull and the torso's trunk), `center` and `size` in metres
@@ -71,12 +75,11 @@ export function sentFrames(
   posture: FigureParams["posture"],
 ): FigureFrames | undefined {
   if (!parts?.length) return undefined;
-  const byRole = new Map(parts.map((part) => [part.role, part]));
   // The body frame turned half round into the figure's own frame, on the box's floor.
   const turn = (a: LayoutVector, lift = 0) => v(-a[0], -a[1], a[2] + lift);
   const frames = {} as BodyFrames;
   for (const name of FRAME_NAMES) {
-    const part = byRole.get(FRAME_PART_ROLE[name] ?? name) ?? byRole.get(name);
+    const part = framePart(parts, name);
     if (!part?.basis) return undefined;
     const [x, y, z] = part.basis.map((a) => turn(a));
     const size = v(...part.size);

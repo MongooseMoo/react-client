@@ -4,6 +4,7 @@ import { type FigureParams, type Footprint, figureParams, UNCOLOURED_GARMENT, wo
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type FinishResponse, type FinishSlot, isLayoutPose, type LayoutFormPart, FRAME_NAMES, type FrameName, type LayoutFramePart, type LayoutHeld, type LayoutPose, type LayoutStand, type LayoutThing, type LayoutVector, finishSurface, materialLook, type MaterialLook, materialSurface, type MaterialSurface, partEmits, partMaterial, type RoomLayout, roomFinish, roomLight, roomWeather, sideOpen, thingColours, thingLight } from "../gmcp/Room";
 import { type BodyFrame, type BodyFrames, figureFrames, frameMatrix, sentFrames } from "./bodyFrames";
+import { ownForm } from "./formFigure";
 import { FigureCache, figureMesh, headOutline, limbOfFrame, standParts } from "./figureMesh";
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
 import { followMeshFile, meshPartGeometry } from "./meshFiles";
@@ -550,6 +551,39 @@ class Builder {
       this.materials.set(key, material);
     }
     return material;
+  }
+
+  /** A thing's or a living body's form, each part a mesh in its own frame (`center` from the middle of its box). */
+  formParts(of: LayoutThing): THREE.Mesh[] {
+    const parts = of.form_parts ?? [];
+    const meshes: THREE.Mesh[] = [];
+    const thing = thingLook(of);
+    // A lit thing glows from the parts that say they emit, when any does; else, as before, all over.
+    const glow = thingGlow(of);
+    const emitting = parts.some(partEmits);
+    for (const part of parts) {
+      const { role, fitting } = part;
+      const look = partLook(part, thing);
+      // A drawer's face without a colour of its own is a shade darker than what it is made of, so it shows.
+      const colour = fitting && !colourHex(part.colour) ? new THREE.Color(look.colour).multiplyScalar(0.78).getHex() : look.colour;
+      const geometry = partGeometry(part);
+      // An open skin (a loft with an opening and no wall) shows its inside through the opening.
+      const material = this.material(colour, { surface: look.surface, doubleSided: geometry.userData.open === true, glow: !emitting || partEmits(part) ? glow : undefined, thickness: partThickness(part), detail: materialSurface(part.material) });
+      const mesh = new THREE.Mesh(geometry, material);
+      followMeshFile(mesh, part);
+      mesh.userData.part = fitting?.name ?? role ?? "form";
+      mesh.userData.role = role;
+      mesh.matrixAutoUpdate = false;
+      placePart(mesh, part);
+      if (part.joint && (role || fitting?.lifetime)) {
+        const key = JSON.stringify([of.id, of.lifetime, role, fitting?.lifetime, part.joint.type]);
+        mesh.userData.joint = { key, part };
+      }
+      if (fitting) mesh.userData.fitting = fitting.lifetime;
+      if (role && of.lifetime) mesh.userData.inspect = [of.id, of.lifetime, role];
+      meshes.push(mesh);
+    }
+    return meshes;
   }
 
   /**
@@ -1142,32 +1176,7 @@ export function buildRoomScene({ layout, placed, youId, figures, exposure: from 
       const [w, d, h] = pose.dimensions_m;
       const local: PlacedThing = { ...p, bounds: { x0: -w / 2, x1: w / 2, y0: -d / 2, y1: d / 2, z0: -h / 2, z1: h / 2 } };
       if (p.thing.form_parts?.length) {
-        const thing = thingLook(p.thing);
-        // A lit thing glows from the parts that say they emit, when any does; else, as before, all over.
-        const glow = thingGlow(p.thing);
-        const emitting = p.thing.form_parts.some(partEmits);
-        for (const part of p.thing.form_parts) {
-          const { role, fitting } = part;
-          const look = partLook(part, thing);
-          // A drawer's face without a colour of its own is a shade darker than what it is made of, so it shows.
-          const colour = fitting && !colourHex(part.colour) ? new THREE.Color(look.colour).multiplyScalar(0.78).getHex() : look.colour;
-          const geometry = partGeometry(part);
-          // An open skin (a loft with an opening and no wall) shows its inside through the opening.
-          const material = builder.material(colour, { surface: look.surface, doubleSided: geometry.userData.open === true, glow: !emitting || partEmits(part) ? glow : undefined, thickness: partThickness(part), detail: materialSurface(part.material) });
-          const mesh = new THREE.Mesh(geometry, material);
-          followMeshFile(mesh, part);
-          mesh.userData.part = fitting?.name ?? role ?? "form";
-          mesh.userData.role = role;
-          mesh.matrixAutoUpdate = false;
-          placePart(mesh, part);
-          if (part.joint && (role || fitting?.lifetime)) {
-            const key = JSON.stringify([p.thing.id, p.thing.lifetime, role, fitting?.lifetime, part.joint.type]);
-            mesh.userData.joint = { key, part };
-          }
-          if (fitting) mesh.userData.fitting = fitting.lifetime;
-          if (role && p.thing.lifetime) mesh.userData.inspect = [p.thing.id, p.thing.lifetime, role];
-          group.add(mesh);
-        }
+        for (const mesh of builder.formParts(p.thing)) group.add(mesh);
       } else if (thingForm(p.thing) === "box") {
         const look = wholeThingLook(p.thing);
         group.add(builder.box(local.bounds, builder.material(look.colour, { surface: look.surface, glow: thingGlow(p.thing), thickness: boundsThickness(local.bounds), detail: thingSurface(p.thing) }), "box"));
@@ -1269,11 +1278,31 @@ export function updateRoomOccupants(room: RoomScene, placed: PlacedThing[], youI
     group.userData.thingId = id;
     group.userData.form = "person";
     const [x, y] = centre(p.bounds);
-    const { mesh, label, head, animal } = builder.person(p.thing.appearance, x, y, p.bounds.z0, p.bounds.z1,
-      id === youId ? YOU_COLOUR : PERSON_COLOUR, isLayoutPose(p.thing.pose) ? p.thing.pose : undefined,
-      { width: p.bounds.x1 - p.bounds.x0, depth: p.bounds.y1 - p.bounds.y0 }, p.thing.form_parts);
-    group.userData.animal = animal;
-    group.add(mesh);
+    let label: THREE.Vector3[];
+    let head: THREE.Vector3[];
+    const pose = isLayoutPose(p.thing.pose) ? p.thing.pose : undefined;
+    if (pose && ownForm(p.thing.form_parts)) {
+      for (const mesh of builder.formParts(p.thing)) {
+        // Its parts are its body: a click picks the animal, not a piece of it.
+        delete mesh.userData.inspect;
+        group.add(mesh);
+      }
+      group.quaternion.copy(bodyQuaternion(pose));
+      group.position.fromArray(pose.centre_m);
+      group.updateMatrixWorld(true);
+      const drawn = new THREE.Box3().setFromObject(group);
+      label = [new THREE.Vector3(...pose.centre_m).setZ(drawn.max.z)];
+      head = boxCorners(drawn);
+      group.userData.animal = true;
+      group.userData.ownForm = true;
+    } else {
+      const person = builder.person(p.thing.appearance, x, y, p.bounds.z0, p.bounds.z1,
+        id === youId ? YOU_COLOUR : PERSON_COLOUR, pose,
+        { width: p.bounds.x1 - p.bounds.x0, depth: p.bounds.y1 - p.bounds.y0 }, p.thing.form_parts);
+      ({ label, head } = person);
+      group.userData.animal = person.animal;
+      group.add(person.mesh);
+    }
     setThingShadows(group, Boolean(thingLight(p.thing)?.on));
     if (environment) group.traverse(object => {
       if (object instanceof THREE.Mesh && object.material instanceof THREE.MeshStandardMaterial) object.material.envMap = environment;

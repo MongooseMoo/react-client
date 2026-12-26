@@ -2,6 +2,8 @@ import * as THREE from "three";
 import type { ActionMotion, LayoutHeld, LayoutVector, RoomAction } from "../gmcp/Room";
 import { type BodyFrames, frameEnd } from "./bodyFrames";
 import type { FigureLimb, LimbRange } from "./figureMesh";
+import { FormFigure } from "./formFigure";
+import { type MotionLayer, partAt } from "./motion";
 
 /**
  * Moves a drawn figure as its person acts (Room.Action). The game says where each part goes and when, fitted to the
@@ -19,30 +21,6 @@ const about = (at: THREE.Vector3, axis: THREE.Vector3, angle: number) => new THR
   .makeTranslation(at.x, at.y, at.z)
   .multiply(new THREE.Matrix4().makeRotationAxis(axis, angle))
   .multiply(new THREE.Matrix4().makeTranslation(-at.x, -at.y, -at.z));
-
-/**
- * Where a movement has a part `t` seconds in, from each key to the next and from the last to the first. It comes to
- * rest at each key, or with `flow` passes through it at the speed the keys either side of it give.
- */
-export function partAt(keys: ActionMotion["parts"][number]["keys"], period: number, t: number, flow = false): LayoutVector {
-  if (keys.length === 1 || period <= 0) return keys[0][1];
-  const at = (t % period) / period;
-  let next = keys.findIndex(([share]) => share > at);
-  if (next < 0) next = keys.length;
-  const [fromShare, from] = next ? keys[next - 1] : keys[keys.length - 1];
-  const [toShare, to] = keys[next % keys.length];
-  const span = (toShare - fromShare + 1) % 1 || 1;
-  const u = ((at - fromShare + 1) % 1) / span;
-  const s = THREE.MathUtils.smoothstep(u, 0, 1);
-  const still = [0, 1, 2].map((i) => from[i] + (to[i] - from[i]) * s) as LayoutVector;
-  if (!flow || keys.length < 3) return still;
-  // A cubic Hermite curve: the resting one above, and each key's speed over the span.
-  const [beforeShare, before] = keys[(next - 2 + 2 * keys.length) % keys.length];
-  const [afterShare, after] = keys[(next + 1) % keys.length];
-  const leave = span / (((toShare - beforeShare + 1) % 1) || 1);
-  const arrive = span / (((afterShare - fromShare + 1) % 1) || 1);
-  return still.map((value, i) => value + u * (1 - u) ** 2 * (to[i] - before[i]) * leave - u * u * (1 - u) * (after[i] - from[i]) * arrive) as LayoutVector;
-}
 
 const turnTo = (at: THREE.Vector3, from: THREE.Vector3, to: THREE.Vector3) => new THREE.Matrix4()
   .makeTranslation(to.x, to.y, to.z)
@@ -109,9 +87,6 @@ function step(frames: BodyFrames, side: "right" | "left", goal: THREE.Vector3) {
     foot: placed(new THREE.Quaternion().slerp(shin, lifted), ankle, newAnkle),
   };
 }
-
-/** A movement `t` seconds in; `ease` is how much of the way there it is from what is under it, 0 to 1. */
-export interface MotionLayer { motion: ActionMotion; t: number; ease: number }
 
 /** Where the parts are from rest with each movement laid over the ones before it. */
 function partsAt(frames: BodyFrames, layers: readonly MotionLayer[]): Map<string, LayoutVector> {
@@ -282,7 +257,7 @@ export class MovingFigure {
 interface Acting { motion: ActionMotion; tool?: LayoutHeld; duration: number; from: number; level: number; start?: number; end?: number; stopped?: boolean }
 
 /** What a person is doing: the gait they travel by, and what they do over it. */
-interface Person { gait?: Acting; act?: Acting; figure?: MovingFigure }
+interface Person { gait?: Acting; act?: Acting; figure?: MovingFigure | FormFigure }
 
 /** How somebody was found after the scene changed: where they were, somewhere else in the room, or not as they were. */
 export type Found = "put" | "moved" | "gone";
@@ -324,9 +299,9 @@ export class FigureActions {
     else this.people.delete(action.id);
   }
 
-  private figure(id: string, { act }: Person): MovingFigure | undefined {
+  private figure(id: string, { act }: Person): MovingFigure | FormFigure | undefined {
     const group = this.things.get(id);
-    return group && MovingFigure.of(group, act?.tool, this.hold, act?.tool && this.things.get(act.tool.id));
+    return group && (FormFigure.of(group) ?? MovingFigure.of(group, act?.tool, this.hold, act?.tool && this.things.get(act.tool.id)));
   }
 
   end(id: string): void {

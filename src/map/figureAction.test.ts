@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { TEST_CHARACTERS } from "../avatar/characters.fixture";
 import type { ActionMotion, RoomAction } from "../gmcp/Room";
 import { figureFrames, frameEnd } from "./bodyFrames";
-import { EASE_MS, FigureActions, limbMatrices, MOMENT_MS, partAt } from "./figureAction";
+import { EASE_MS, FigureActions, limbMatrices, MOMENT_MS } from "./figureAction";
+import { partAt } from "./motion";
 import { figureGeometry, type LimbRange } from "./figureMesh";
 
 const params = framedParams(TEST_CHARACTERS[0].appearance, { height: 1.75 });
