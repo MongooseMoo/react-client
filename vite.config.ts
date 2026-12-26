@@ -25,7 +25,7 @@ const productionOutput: NonNullable<BuildOptions['rollupOptions']>['output'] = {
     for (const importer of staticImporters) {
       const info = getModuleInfo(importer);
       if (info?.isEntry) return 'startup-vendor';
-      info?.importers.forEach((parent) => staticImporters.add(parent));
+      info?.importers.forEach((parent) => { staticImporters.add(parent); });
     }
   },
 };
@@ -75,6 +75,7 @@ export default defineConfig(({ mode }) => {
             '**/buttplug_wasm-*.js',
             '**/wasm/**',
             '**/wasm-worker.js',
+            '**/roomLight.worker-*.js',
             '**/spessasynth_processor.min-*.js',
           ],
           manifestTransforms: [

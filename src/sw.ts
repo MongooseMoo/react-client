@@ -17,11 +17,11 @@ cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 
 registerRoute(
-  ({ request, url }) => request.destination === 'script' && url.origin === self.location.origin && url.pathname.startsWith('/assets/'),
+  ({ request, url }) => (request.destination === 'script' || request.destination === 'worker') && url.origin === self.location.origin && url.pathname.startsWith('/assets/'),
   new CacheFirst({ cacheName: 'script-chunks', plugins: [new ExpirationPlugin({ maxAgeSeconds: 30 * 24 * 60 * 60, maxEntries: 100 })] }),
 );
 registerRoute(
-  ({ url }) => url.pathname.startsWith('/wasm/'),
+  ({ url }) => url.pathname.startsWith('/wasm/') || (url.origin === self.location.origin && /^\/assets\/room_light-[\w-]+\.wasm$/.test(url.pathname)),
   new CacheFirst({ cacheName: 'wasm-assets', plugins: [new ExpirationPlugin({ maxAgeSeconds: 30 * 24 * 60 * 60, maxEntries: 10 })] }),
 );
 // The manifest's share target. The static host has no server to take the POST.

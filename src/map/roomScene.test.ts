@@ -302,7 +302,7 @@ describe("buildRoomScene", () => {
     // Nothing from below: what the floor sends back up is in the bounce light (`roomBounce.ts`), not counted again.
     expect(fill.groundColor.getHex()).toBe(0x000000);
     expect(fill.castShadow).toBe(false);
-    // Nothing mirrors an environment until the room's own light is captured (`captureRoomLight`).
+    // Nothing mirrors an environment until lightRoom installs the room textures.
     const materials = new Set<THREE.Material>();
     scene.root.traverse((o) => { if (o instanceof THREE.Mesh) materials.add(o.material as THREE.Material); });
     for (const m of materials) if (m instanceof THREE.MeshStandardMaterial) expect(m.envMap).toBeNull();

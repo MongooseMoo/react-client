@@ -78,7 +78,7 @@ window.preview = {
     for (const wall of Object.values(room.walls)) wall.visible = false;
     room.ceiling.visible = false;
     scene.add(room.root);
-    light = lightRoom(renderer, scene, room, layout);
+    light = lightRoom(room, layout);
     const bounce = await light.bake();
     post.air.setAir(roomAir(layout, room.exposure));
     // The fixed views look in from outside.

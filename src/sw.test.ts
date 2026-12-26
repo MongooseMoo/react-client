@@ -68,6 +68,11 @@ describe('service worker activation', () => {
       match({ ...audioRequest, url: new URL('https://other.example/assets/decoder-hash.js') }),
     ).toBe(false);
     expect(match({ ...audioRequest, request: { destination: '' } })).toBe(false);
+    expect(match({ ...audioRequest, request: { destination: 'worker' } })).toBe(true);
+    const wasm = { url: new URL('https://client.mongoose.world/assets/room_light-abC_9-x.wasm'), request: { destination: '' } };
+    const cacheWasm = workboxMocks.registerRoute.mock.calls.find(([matches]) => matches(wasm))?.[0];
+    expect(cacheWasm).toBeDefined();
+    expect(cacheWasm?.({ ...wasm, url: new URL('https://other.example/assets/room_light-abC_9-x.wasm') })).toBe(false);
     expect(
       match({ ...audioRequest, url: new URL('https://client.mongoose.world/api/data.js') }),
     ).toBe(false);

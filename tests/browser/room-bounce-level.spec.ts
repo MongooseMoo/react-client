@@ -35,8 +35,8 @@ test('the live Living Room floor centre gets its direct light plus the light tha
       const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.02, 0.02), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }));
       patch.position.set(0, 0, 0.002);
       room.root.add(patch);
-      const light = lightRoom(renderer, scene, room, layout);
-      light.bake().then(() => {
+      const light = lightRoom(room, layout);
+      function readFloor() {
         const camera = new THREE.OrthographicCamera(-0.005, 0.005, 0.005, -0.005, 0.001, 0.05);
         camera.position.set(0, 0, 0.012);
         camera.up.set(0, 1, 0);
@@ -50,6 +50,19 @@ test('the live Living Room floor centre gets its direct light plus the light tha
         let y = 0;
         for (let i = 0; i < 256; i++) y += 0.212639 * px[i * 4] + 0.7151687 * px[i * 4 + 1] + 0.0721923 * px[i * 4 + 2];
         const drawn = (Math.PI * y) / 256 / room.exposure;
+        renderer.setRenderTarget(null);
+        target.dispose();
+        return drawn;
+      }
+      const first = readFloor();
+      const programs = renderer.info.programs.length;
+      renderer.info.autoReset = false;
+      renderer.info.reset();
+      light.bake().then(() => {
+        const calls = renderer.info.render.calls;
+        const drawn = readFloor();
+        const addedPrograms = renderer.info.programs.length - programs;
+        const glError = renderer.getContext().getError();
         const sources = placedLights(placed).filter((s) => s.light.on);
         const direct = sources.reduce((sum, s) => sum + illuminanceAtCentre(s.light, s.at), 0);
         const [w, d, h] = layout.size;
@@ -62,22 +75,33 @@ test('the live Living Room floor centre gets its direct light plus the light tha
         const rho = reflected / area;
         const flux = sources.reduce((sum, s) => sum + s.light.lumens, 0);
         const bounce = (flux * rho) / (area * (1 - rho));
-        globalThis.result = { drawn, direct, bounce, rho };
+        globalThis.result = { first, drawn, direct, bounce, rho, calls, addedPrograms, glError };
+        light.dispose();
       }, (error) => { globalThis.result = { error: String(error) }; });
     ` } });
   await context.route('**/room-bounce', route => route.fulfill({ contentType: 'text/html',
     body: '<!doctype html><script type="module" src="/room-bounce.js"></script>' }));
   const script = compiled.outputFiles.find(file => file.path.endsWith('.js'));
   await context.route('**/room-bounce.js', route => route.fulfill({ contentType: 'text/javascript', body: script!.text }));
+  // This fixture uses esbuild without Vite's worker URL rewrite.
+  const worker = await build({ entryPoints: ['src/map/roomLight.worker.ts'], bundle: true, write: false, format: 'esm', platform: 'browser' });
+  await context.route('**/roomLight.worker.ts', route => route.fulfill({ contentType: 'text/javascript', body: worker.outputFiles[0].text }));
+  await context.route('**/room_light.wasm', route => route.fulfill({ contentType: 'application/wasm', path: resolve('src/map/room_light.wasm') }));
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(`${process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173'}/room-bounce`);
   await page.waitForFunction(() => (globalThis as { result?: unknown }).result !== undefined, undefined, { timeout: 220000 });
-  const result = await page.evaluate(() => (globalThis as unknown as { result: { drawn: number; direct: number; bounce: number; rho: number; error?: string } }).result);
+  const result = await page.evaluate(() => (globalThis as unknown as { result: { first: number; calls: number; addedPrograms: number; glError: number; drawn: number; direct: number; bounce: number; rho: number; error?: string } }).result);
+  console.log('Living Room illuminance', result);
   expect(errors).toEqual([]);
   expect(result.error).toBeUndefined();
   expect(result.rho).toBeCloseTo(0.698, 2);
-  // Within 6% of direct plus Sumpner (32.1 against 33.5 with BAKE_PASSES); two passes fall 18% short.
+  expect(result.first).toBeGreaterThan(0);
+  expect(result.drawn).toBeGreaterThan(result.first);
+  expect(result.calls).toBe(0);
+  expect(result.addedPrograms).toBe(0);
+  expect(result.glError).toBe(0);
+  // Within 6% of direct plus Sumpner.
   expect(Math.abs(result.drawn / (result.direct + result.bounce) - 1)).toBeLessThan(0.06);
 });

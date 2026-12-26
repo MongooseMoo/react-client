@@ -106,6 +106,8 @@ export function hideNonOccluders(scene: THREE.Object3D): THREE.Object3D[] {
 
 export interface RoomPost {
   composer: EffectComposer;
+  /** Start material compilation for the same linear render target the first pass uses. */
+  prepare: () => Promise<void> | undefined;
   contactShadow: ContactShadowPass;
   air: AirPass;
   night: ShaderPass;
@@ -145,6 +147,16 @@ export function roomPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, came
     contactShadow,
     air,
     night,
+    prepare() {
+      if (!renderer.extensions.has("KHR_parallel_shader_compile")) return;
+      const previous = renderer.getRenderTarget();
+      try {
+        renderer.setRenderTarget(composer.readBuffer);
+        return renderer.compileAsync(scene, camera).then(() => undefined);
+      } finally {
+        renderer.setRenderTarget(previous);
+      }
+    },
     setRoom(roomSize, nightVision, exposure) {
       contactShadow.updateGtaoMaterial(contactShadowSettings(roomSize));
       night.enabled = nightVision;

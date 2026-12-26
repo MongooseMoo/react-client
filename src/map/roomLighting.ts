@@ -1,7 +1,7 @@
 /**
  * The lights of a room in the 3D view, all from Room.Layout in physical units (`lightUnits.ts`): each thing's sent
  * light, the sun and Moon and the sky when daylight reaches the room, and the light bouncing off the room's own
- * surfaces (`captureRoomLight`). Nothing is invented: a room with no `light` on the wire gets only a neutral fill of
+ * surfaces (`roomBounce.ts`). Nothing is invented: a room with no `light` on the wire gets only a neutral fill of
  * FILL_LUX from above so it stays readable (what the floor bounces back up is in the bounce light, `roomBounce.ts`).
  */
 import * as THREE from "three";
@@ -84,13 +84,15 @@ export function sourceLight({ light, at, thingId }: PlacedLight, size: LayoutVec
   return three;
 }
 
+type ShadowLight = THREE.PointLight | THREE.SpotLight | THREE.DirectionalLight;
+
 export interface RoomLights {
   /** Everything to add to the room's root: lights, spot targets, the sky dome. */
   objects: THREE.Object3D[];
   /** The sky dome, when daylight reaches the room. */
   sky?: THREE.Mesh;
   /** The lights casting shadows (at most MAX_SHADOW_LIGHTS). */
-  shadowed: THREE.Light[];
+  shadowed: ShadowLight[];
   /** The room's sent light, if any. */
   light?: LayoutRoomLight;
   /** How the eye adapts to the colour of this light, linear sRGB to linear sRGB (`roomAdaptation`). */
@@ -107,7 +109,7 @@ type Albedo = [number, number, number];
 export function roomLights(layout: RoomLayout, placed: PlacedThing[], exposure = 1): RoomLights {
   const light = roomLight(layout);
   const objects: THREE.Object3D[] = [];
-  const candidates: Array<{ light: THREE.Light; lux: number }> = [];
+  const candidates: Array<{ light: ShadowLight; lux: number }> = [];
   if (!light) {
     // Neutral and casting no shadow: FILL_LUX on an upward face from the sky half, nothing from below, so shapes read by
     // how they face without any source being invented. Light the floor sends back up is in the bounce light.
@@ -180,46 +182,4 @@ export function moveThingLights(root: THREE.Object3D, thingId: string, delta: TH
     object.position.applyMatrix4(delta);
     if (object instanceof THREE.SpotLight) object.target.position.applyMatrix4(delta);
   }
-}
-
-/**
- * How many times the captured environment is bounced off the room's own surfaces before the probe grid is baked. It
- * lights the room only until the bake (`roomBounce.ts`, BAKE_PASSES) finishes, and each capture is a full cube render
- * taken at once on entering the room, so it stays at two.
- */
-export const BOUNCES = 2;
-
-/**
- * Light bouncing off the room's own surfaces: the room as seen from its middle (lit by its real lights, the sky through
- * its doorways) captured into a prefiltered environment every surface is mirrored by (pre-exposed radiance,
- * `envMapIntensity` 1), and lit by where the probe grid does not reach (`roomBounce.ts`). Repeated `passes` times so
- * light reaches a second surface, the first pass lit by `start` (none: direct light only). The caller sets the room as a
- * capture sees it first (`stageForCapture`). Returns the new environment; the caller owns it, and still owns `start`.
- */
-export function captureRoomLight(
-  renderer: THREE.WebGLRenderer,
-  scene: THREE.Scene,
-  root: THREE.Object3D,
-  size: LayoutVector,
-  passes = BOUNCES,
-  start: THREE.Texture | null = null,
-): THREE.Texture {
-  const materials = new Set<THREE.MeshStandardMaterial>();
-  root.traverse((o) => {
-    if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) materials.add(o.material);
-  });
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const at = new THREE.Vector3(0, 0, Math.min(size[2] / 2, 1.2));
-  let environment: THREE.Texture | null = start;
-  for (let i = 0; i < passes; i++) {
-    for (const m of materials) { m.envMap = environment; m.envMapIntensity = 1; m.needsUpdate = true; }
-    renderer.shadowMap.needsUpdate = true;
-    const next = pmrem.fromScene(scene, 0, 0.02, 400, { position: at, size: 256 }).texture;
-    if (environment !== start) environment?.dispose();
-    environment = next;
-  }
-  pmrem.dispose();
-  for (const m of materials) { m.envMap = environment; m.envMapIntensity = 1; m.needsUpdate = true; }
-  renderer.shadowMap.needsUpdate = true;
-  return environment as THREE.Texture;
 }

@@ -79,7 +79,7 @@ try {
       problems.push(`${thing.id} ${thing.name}: ${worn}`);
     }
   }
-  console.log(`bounce light: ${bounce.probes} probes (${bounce.counts.join(' x ')}), ${bounce.passes} passes, baked in ${Math.round(bounce.elapsedMs)} ms over ${bounce.frames} frames (busy ${Math.round(bounce.busyMs)} ms, longest frame ${Math.round(bounce.longestMs)} ms)`);
+  console.log(`bounce light: ${bounce.probes} probes (${bounce.counts.join(' x ')}), ${bounce.passes} passes, baked in ${Math.round(bounce.elapsedMs)} ms (main thread ${Math.round(bounce.busyMs)} ms, longest callback ${Math.round(bounce.longestMs)} ms, worker compute ${Math.round(bounce.solveMs)} ms)`);
   if (plainFirst) await page.evaluate(() => window.preview.plain());
   const canvas = page.locator('canvas');
   for (const view of VIEWS) {

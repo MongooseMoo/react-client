@@ -58,6 +58,28 @@ describe("the contact shadow's reach", () => {
 });
 
 describe("the post steps every 3D room picture is drawn through", () => {
+  it("prepares the linear scene shaders when supported and restores the target before waiting", async () => {
+    const { p, renderer, camera } = post();
+    const available = vi.fn(() => false);
+    const previous = new THREE.WebGLRenderTarget();
+    const setTarget = vi.fn();
+    const compile = vi.fn(async () => new Set());
+    Object.assign(renderer, {
+      extensions: { has: available }, compileAsync: compile,
+      getRenderTarget: () => previous, setRenderTarget: setTarget,
+    });
+    expect(p.prepare()).toBeUndefined();
+    expect(compile).not.toHaveBeenCalled();
+    available.mockReturnValue(true);
+    const ready = p.prepare();
+    expect(available).toHaveBeenCalledWith("KHR_parallel_shader_compile");
+    expect(compile).toHaveBeenCalledWith(expect.any(THREE.Scene), camera);
+    expect(setTarget.mock.calls).toEqual([[p.composer.readBuffer], [previous]]);
+    await ready;
+    p.dispose();
+    previous.dispose();
+  });
+
   it("draws the scene into a multisampled half-float target, then contact shadow, the air, night vision, tone mapping", () => {
     const { p } = post();
     const [scene, ao, air, night, output] = p.composer.passes;

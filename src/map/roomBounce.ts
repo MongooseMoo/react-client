@@ -2,17 +2,16 @@
  * Light bouncing off a room's own surfaces, varying across the room: a grid of irradiance probes (three's
  * `LightProbeGridWebGL`, L2 spherical harmonics) baked over the room's inside from its real lights and surfaces, so a red
  * sofa tints the wall beside it, the floor under a table is dimmer than the open floor, and a person in a dark corner is
- * dark. The room's single captured environment (`captureRoomLight`) stays for reflections; where the grid lights a
+ * dark. The room's prefiltered environment stays for reflections; where the grid lights a
  * surface it no longer adds its diffuse light (the `lights_fragment_maps` change below), so bounce light is counted once.
  *
  * Baked when the room is built (a light, finish, exit or fixed thing changed), never when a person moves: people are
- * left out of the bake and lit by it. The bake is spread over animation frames, a few milliseconds each, so input is
- * never held up; until it finishes the room is lit as before, by the captured environment alone.
+ * left out of the bake and lit by it. A dedicated worker computes diffuse transfer. The first frame draws with direct light.
  */
 import * as THREE from "three";
 import { LightProbeGridWebGL } from "three/examples/jsm/lighting/LightProbeGridWebGL.js";
 import type { LayoutVector, RoomLayout } from "../gmcp/Room";
-import { captureRoomLight } from "./roomLighting";
+import { lightingInput, REFLECTION_SIZE, sendLighting } from "./roomLightInput";
 import type { RoomScene } from "./roomScene";
 
 // three r187's `lights_fragment_maps` adds the environment's diffuse light to every surface. Where a probe grid lights the
@@ -35,20 +34,9 @@ THREE.ShaderChunk.lights_fragment_maps = THREE.ShaderChunk.lights_fragment_maps.
 export const PROBE_SPACING = 0.5;
 /** The most probes a room gets; a larger room spaces them wider. Bounds the bake on a modest device. */
 export const MAX_PROBES = 800;
-/** Each probe's cube capture, pixels on a face (three's default): ample for L2 harmonics. */
-export const PROBE_CUBE_SIZE = 8;
-/** How far a probe that fell inside a solid thing is moved past its nearest face, metres; beyond the cube camera's near plane. */
+/** Clearance past the nearest solid face, in metres. */
 export const PROBE_CLEARANCE = 0.05;
-/** The cube camera's near plane, metres: a probe this close to a face still sees it. */
-const PROBE_NEAR = 0.02;
-/** Most of a frame's time the bake may take, milliseconds, so turning the view stays smooth while it runs. */
-export const BAKE_FRAME_MS = 6;
-/**
- * Passes of the bake: each lets light bounce once more. Light keeps bouncing in a real room until it is absorbed, so the
- * bake runs until little is left: in the live Living Room (walls and ceiling of reflectance 0.81) the floor centre's
- * bounce light measured 16.9 lux after 2 passes, 21.4 after 6 and 21.8 after 10, where Sumpner's interreflection (the
- * game's own room-average figure) gives 22.8. Six passes leave under 2% of it out.
- */
+/** Reuse ray visibility for further transfers until even reflective rooms are near convergence. */
 export const BAKE_PASSES = 6;
 
 /** Probes along x, y and z for a room of `size`: PROBE_SPACING apart, or wider when that would exceed MAX_PROBES. */
@@ -158,129 +146,164 @@ export function stageForCapture(room: RoomScene, hide: THREE.Object3D[] = []): (
   };
 }
 
-/** What a finished bake measured, for the preview's report and the bake budget. */
 export interface BakeStats {
   probes: number;
   counts: [number, number, number];
-  /** Capture passes: direct light, then one per further bounce. */
   passes: number;
-  /** From the start of the bake to the room lit by it, milliseconds of clock time. */
   elapsedMs: number;
-  /** Time spent baking, summed over the frames it ran in, milliseconds (the main thread's share). */
   busyMs: number;
-  /** The longest single frame's bake, milliseconds. */
   longestMs: number;
-  frames: number;
+  solveMs: number;
 }
 
 export interface RoomLight {
-  /** The captured environment every surface reflects (and takes diffuse light from where no grid lights it). */
   readonly environment: THREE.Texture;
-  /** The probe grid; lights the room once the bake completes. */
   grid: RoomProbeGrid;
-  /** Schedules the first probe for the next frame. Repeated calls share the same bake. */
   bake: () => Promise<BakeStats>;
-  /** Stops a bake still running and frees the environment and the grid. */
   dispose: () => void;
 }
 
-/** Calls `step` once per animation frame until it returns false; returns what cancels it. */
-type Frames = (step: () => boolean) => () => void;
+// Three r187 reads 27 floats per probe from seven RGBA volumes, each with
+// a duplicate slice at both ends so linear filtering never crosses volumes.
+export function probeAtlas(grid: RoomProbeGrid, moments: Float32Array): THREE.Data3DTexture {
+  const { x, y, z } = grid.resolution;
+  if (moments.length !== x * y * z * 27 || !moments.every(Number.isFinite)) throw new Error("Invalid room light coefficients");
+  const stride = x * y * 4;
+  const data = new Uint16Array(stride * (z + 2) * 7);
+  for (let block = 0; block < 7; block++) {
+    const start = block * (z + 2) * stride;
+    for (let i = 0; i < x * y * z; i++) {
+      for (let c = 0; c < 4 && block * 4 + c < 27; c++) {
+        data[start + stride + 4 * i + c] = THREE.DataUtils.toHalfFloat(THREE.MathUtils.clamp(moments[27 * i + 4 * block + c], -65504, 65504));
+      }
+    }
+    data.copyWithin(start, start + stride, start + 2 * stride);
+    data.copyWithin(start + (z + 1) * stride, start + z * stride, start + (z + 1) * stride);
+  }
+  const texture = new THREE.Data3DTexture(data, x, y, (z + 2) * 7);
+  texture.type = THREE.HalfFloatType;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
 
-const animationFrames: Frames = (step) => {
-  let handle = 0;
-  const run = () => { if (step()) handle = requestAnimationFrame(run); };
-  handle = requestAnimationFrame(run);
-  return () => cancelAnimationFrame(handle);
-};
+// Three r187's CompressedCubeTexture accepts RGBA as well as compressed
+// data and includes level zero in its per-face mip chains (as PMREM expects).
+// Install black textures up front so the worker result changes no shader variants.
+function reflectionCube() {
+  const faces = Array.from({ length: 6 }, () => ({
+    width: REFLECTION_SIZE, height: REFLECTION_SIZE,
+    mipmaps: [] as { width: number; height: number; data: Uint16Array }[],
+  }));
+  let length = 0;
+  for (let width = REFLECTION_SIZE; width >= 8; width >>= 1) length += width * width * 6 * 4;
+  const pixels = new Uint16Array(length);
+  let offset = 0;
+  for (let width = REFLECTION_SIZE; width >= 8; width >>= 1) {
+    for (const face of faces) {
+      const end = offset + width * width * 4;
+      face.mipmaps.push({ width, height: width, data: pixels.subarray(offset, end) });
+      offset = end;
+    }
+  }
+  const texture = new THREE.CompressedCubeTexture(faces, undefined, THREE.HalfFloatType);
+  texture.isPMREMTexture = true;
+  texture.needsUpdate = true;
+  return { texture, pixels };
+}
 
-/**
- * Lights a newly built room: captures its environment at once (so the first frame is lit). Calling `bake()` builds the probe grid over
- * the following frames, BAKE_FRAME_MS at most each, in BAKE_PASSES passes (direct light, then each further bounce sampling the
- * pass before), and when done turns the grid on and captures the environment again, now lit by the grid, for
- * reflections. `hide` is asked each time for what else the view shows that is not the room (the selection outline).
- * The promise resolves when the grid lights the room, for the caller to draw it; a failed bake rejects it.
- */
 export function lightRoom(
-  renderer: THREE.WebGLRenderer,
-  scene: THREE.Scene,
   room: RoomScene,
   layout: RoomLayout,
   hide: () => THREE.Object3D[] = () => [],
-  frames: Frames = animationFrames,
 ): RoomLight {
-  // Captured from scratch on entry; once the grid lights the room, captured once more, lit by the grid and mirroring
-  // the first capture (no pass without an environment, so no material needs a shader built anew).
-  const capture = (start: THREE.Texture | null) => {
-    const restore = stageForCapture(room, hide());
-    const environment = start ? captureRoomLight(renderer, scene, room.root, layout.size, 1, start) : captureRoomLight(renderer, scene, room.root, layout.size);
-    restore();
-    renderer.shadowMap.needsUpdate = true;
-    return environment;
-  };
   const grid = new RoomProbeGrid(layout.size);
-  grid.visible = false;
   room.root.add(grid);
-  let environment = capture(null);
-
-  const total = grid.resolution.x * grid.resolution.y * grid.resolution.z;
-  const far = Math.max(400, Math.hypot(...layout.size) * 2);
-  const stats: BakeStats = { probes: total, counts: [grid.resolution.x, grid.resolution.y, grid.resolution.z], passes: BAKE_PASSES, elapsedMs: 0, busyMs: 0, longestMs: 0, frames: 0 };
-  let pass = 0;
-  let next = 0;
-  // Milliseconds per probe, from the last frame; the first frame bakes one probe to measure it (and compile the shaders).
-  let perProbe = 0;
-  let cancel = () => {};
-  let disposed = false;
-  grid.obstacles = solidBoxes(room);
+  const { x, y, z } = grid.resolution;
+  grid.texture = probeAtlas(grid, new Float32Array(x * y * z * 27));
+  const reflections = reflectionCube();
+  room.root.traverse(object => {
+    if (object instanceof THREE.Mesh && object.material instanceof THREE.MeshStandardMaterial) {
+      object.material.envMap = reflections.texture;
+    }
+  });
   let baking: Promise<BakeStats> | undefined;
+  let disposed = false;
+  let frame: number | undefined;
+  let worker: Worker | undefined;
+  let abort: (() => void) | undefined;
+
+  function staged<T>(fn: () => T): T {
+    const restore = stageForCapture(room, hide());
+    try { return fn(); } finally { restore(); }
+  }
+
+  function stop() {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    worker?.terminate();
+    worker = undefined;
+    abort = undefined;
+  }
+
   const bake = () => baking ??= new Promise<BakeStats>((resolve, reject) => {
     const started = performance.now();
-    cancel = frames(() => {
-      if (disposed) return false;
-      const t0 = performance.now();
-      const count = Math.min(total - next, perProbe > 0 ? Math.max(1, Math.floor(BAKE_FRAME_MS / perProbe)) : 1);
-      const restore = stageForCapture(room, hide());
+    const fail = (reason: unknown) => {
+      stop();
+      reject(reason);
+    };
+    abort = () => fail(new DOMException("Room replaced", "AbortError"));
+    if (disposed) return abort();
+    frame = requestAnimationFrame(() => {
+      frame = undefined;
+      if (disposed) return;
+      const snapshot = performance.now();
       try {
-        grid.bake(renderer, scene, { start: next, count, pass, cubemapSize: PROBE_CUBE_SIZE, near: PROBE_NEAR, far });
+        const input = staged(() => {
+          grid.obstacles = solidBoxes(room);
+          return lightingInput(room, grid, BAKE_PASSES);
+        });
+        worker = new Worker(new URL("./roomLight.worker.ts", import.meta.url), { type: "module" });
+        worker.onerror = event => fail(new Error(event.message));
+        worker.onmessageerror = () => fail(new Error("Unreadable lighting result"));
+        worker.onmessage = ({ data }) => {
+          if (!worker || disposed) return;
+          stop();
+          const upload = performance.now();
+          try {
+            if (data.error) throw new Error(data.error);
+            if (data.cube?.length !== reflections.pixels.length) throw new Error("Invalid room reflection texture");
+            const atlas = probeAtlas(grid, data.moments);
+            grid.texture?.dispose();
+            grid.texture = atlas;
+            reflections.pixels.set(data.cube);
+            reflections.texture.needsUpdate = true;
+            const end = performance.now();
+            resolve({ probes: x * y * z, counts: [x, y, z], passes: BAKE_PASSES, elapsedMs: end - started,
+              busyMs: sent - snapshot + end - upload, longestMs: Math.max(sent - snapshot, end - upload), solveMs: data.solveMs });
+          } catch (error) {
+            fail(error);
+          }
+        };
+        sendLighting(worker, input);
+        const sent = performance.now();
       } catch (error) {
-        reject(error);
-        return false;
-      } finally {
-        restore();
-        renderer.shadowMap.needsUpdate = true;
+        fail(error);
       }
-      next += count;
-      if (next === total) { pass += 1; next = 0; }
-      const done = pass === BAKE_PASSES;
-      if (done) {
-        grid.visible = true;
-        const previous = environment;
-        environment = capture(previous);
-        previous.dispose();
-      }
-      const spent = performance.now() - t0;
-      perProbe = spent / count;
-      stats.busyMs += spent;
-      stats.longestMs = Math.max(stats.longestMs, spent);
-      stats.frames += 1;
-      if (done) {
-        stats.elapsedMs = performance.now() - started;
-        resolve(stats);
-      }
-      return !done;
     });
   });
+
   return {
-    get environment() { return environment; },
+    environment: reflections.texture,
     grid,
     bake,
-    dispose: () => {
+    dispose() {
+      if (disposed) return;
       disposed = true;
-      cancel();
+      abort?.();
       grid.removeFromParent();
+      grid.texture?.dispose();
       grid.dispose();
-      environment.dispose();
+      reflections.texture.dispose();
     },
   };
 }
