@@ -56,7 +56,7 @@ by it, and by the exit's own name when it is absent.
 | `light` | Optional. The room's light (below, "Light"): `{"lux": …, "sky": {…}}`. |
 | `things[].light` | Optional. The light a thing gives (below, "Light"). |
 | `weather` | Optional. What falls and blows in the room (below, "Weather"). |
-| `things[].classes` | Optional. The registered `$` names of the thing's ancestors, nearest first, without the `$` (`["table", "furniture", "thing"]`). The client draws a thing by the first name it knows. |
+| `things[].classes` | Optional. The registered `$` names of the thing's ancestors, nearest first, without the `$` (`["table", "furniture", "thing"]`). They name the thing in words; nothing is drawn from them. |
 | `things[].capabilities` | Optional. The capability names the thing declares (`furniture_seating`, `support_surface`). |
 | `things[].material` | Optional. What it is made of: `[{"species": "pine", "fraction": 1.0, "colour": "#D9B380", "response": "matte", "reflectance": 0.4849}, …]`, each component with its species' measured look (see "Measured look" under form parts). The client draws a thing in its largest fraction's look. |
 | `things[].colours` | Optional. Its authored visible colours, first the main one: `[{"name": "navy", "hex": "#1f2a44"}, …]`; absent when it has none. An entry without a non-empty `name` and a `#rrggbb` `hex` is dropped. A thing drawn without form parts takes its first colour over its material's measured colour, keeping the material's surface; a thing with form parts is coloured by its parts, whose `colour` already carries the colour where it covers them. |
@@ -129,9 +129,8 @@ and spot lights candela, a pixel luminance in cd/m^2):
   (area, spot) of its radius, lumens / (area x pi) (1 cm when no radius is sent), and that thing casts no
   shadow, since its light is inside it. When any of its form parts carries `emits: true` (the part the
   light comes from: a lamp's bulb, a screen's picture), only those parts glow and the rest are ordinary lit
-  surfaces; with none, the whole thing glows. Nothing else glows of itself: doorways, crystal bodies and
-  energy fields do not; a running screen without its own `light` glows at the room's metered luminance,
-  enough to read as on.
+  surfaces; with none, the whole thing glows. Nothing else glows of itself: doorways, crystal bodies,
+  energy fields and a screen that sends no `light` do not.
 - With `sky`: the sun and Moon as directional lights of their `lux` toward `dir`; the sky as light from
   above of `diffuse_lux` in the colour of its `cct` (light off the floor comes from the bounce below); a sky dome behind the room, its brightness pattern from Hosek and Wilkie 2012 (the
   RGB coefficients of their reference code 1.4a, turbidity 3, ground albedo 0.1 as in the paper's figures),
@@ -1040,11 +1039,9 @@ In the Plan a thing's label goes on its thing or just beside it, never over a sh
 other thing it is not on and nearer that than its own; a name wider than a shelf against a wall
 slides back inside the room. A label with no such place is left out (the lists still name it).
 
-In every view things are drawn by what they are, from the first of their `classes` the client
-knows: a table as a top on legs, a chair or other furniture as a seat with a back only when its
-native front is supplied, a bookshelf or cabinet as a tall box with shelves, a moving photograph as a framed
-picture, a TV as a dark screen, a door leaf as a door, a book or note as a flat block; anything
-else as its boxes and spheres. In 3D they are drawn in their largest material's measured look (see
+In every view a thing is drawn from its `form_parts`, and one without any as the plain boxes and
+spheres it takes up. What a thing is comes only from the form the game sends: the client has no
+drawing of its own for a table or a chair. In 3D they are drawn in their largest material's measured look (see
 "Measured look" under form parts); a thing whose material has none, or that sends no material, is a
 neutral stone, plain. A thing without form parts that sends `colours` is drawn in its first colour
 with its material's surface. The floor, walls and ceiling are drawn in

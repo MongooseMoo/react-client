@@ -5,15 +5,12 @@ import { livingRoomLayout, sampleLayout, translateLayoutThing } from "./roomLayo
 import laundry from "./roomLayout.sample-1770.json";
 import livingSample from "./roomLayout.sample-25828.json";
 import {
-  type Bounds,
   bodyFootprint,
   labelOrder,
   mainMaterial,
-  nearestWall,
   partFootprints,
   posedPart,
   personLabel,
-  thingForm,
   thingKind,
   describeDoorway,
   describeExit,
@@ -468,15 +465,6 @@ describe("what things are", () => {
   const living = livingRoomLayout();
   const byId = (id: string) => living.things.find((t) => t.id === id) as RoomLayout["things"][number];
 
-  it("draws a thing by the first of its classes that has a drawing, nearest first", () => {
-    expect(thingForm(byId("#1"))).toBe("table");
-    expect(thingForm(byId("#2"))).toBe("seat");
-    expect(thingForm(byId("#3"))).toBe("shelf");
-    expect(thingForm({ ...byId("#1"), classes: ["tv", "table"] })).toBe("screen");
-    expect(thingForm(byId("#8"))).toBe("box");
-    expect(thingForm({ ...byId("#8"), classes: undefined })).toBe("box");
-  });
-
   it("finds the main material and says what a thing is by its class and material", () => {
     expect(mainMaterial(byId("#2"))).toBe("cotton");
     expect(mainMaterial(byId("#8"))).toBeUndefined();
@@ -515,15 +503,6 @@ describe("what things are", () => {
     expect(mainMaterial(thing("#3963"))).toBe("plastic"); // entries carry phase, frozen_fraction, vapor_fraction too
     expect(mainMaterial(thing("#28049"))).toBeUndefined(); // sent as []
     expect(thingKind(thing("#28049"))).toBe("audio_play");
-  });
-
-  it("finds the wall a thing is nearest", () => {
-    const placed = placeThings(living);
-    const wall = (id: string) => nearestWall(placed.find((p) => p.thing.id === id)?.bounds as Bounds, living.size);
-    expect(wall("#2")).toBe("north");
-    expect(wall("#3")).toBe("west");
-    expect(wall("#5")).toBe("south");
-    expect(wall("#6")).toBe("east");
   });
 
   it("labels you first, then people, then things largest first, and not things on the walls", () => {

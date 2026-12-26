@@ -678,7 +678,7 @@ describe("buildRoomScene", () => {
     expect(scene.labelPoints.get("#2")?.[0].toArray()).toEqual(point.add(new THREE.Vector3(1, -0.5, 0)).toArray());
     disposeRoomScene(scene);
   });
-  it("turns a seat's declared local front through its native body pose", () => {
+  it("turns a formless thing's box through its native body pose", () => {
     const layout: RoomLayout = { num: 1, size: [6, 6, 3], exits: [], things: [{
       id: "#seat", name: "seat", kind: "object", fixed: false, mounted: false, classes: ["chair"],
       shapes: [{ box: [[-0.5, 0.5], [-1, 1], [0, 1]] }],
@@ -686,10 +686,6 @@ describe("buildRoomScene", () => {
       front: { axis: [1, 0, 0], yaw: Math.PI, direction: "north" },
     }] };
     const scene = build(layout);
-    const back = meshes(scene.things.get("#seat")).find((mesh) => mesh.userData.part === "back");
-    expect(back).toBeDefined();
-    if (!back) throw new Error("missing supplied seat back");
-    expect(box(back).max.y).toBeLessThan(-0.7);
     const seat = scene.things.get("#seat");
     if (!seat) throw new Error("missing seat");
     const bounds = new THREE.Box3().setFromObject(seat);
@@ -700,15 +696,14 @@ describe("buildRoomScene", () => {
     disposeRoomScene(scene);
   });
 
-  it("keeps custom world shapes unrotated and a frontless seat without an invented back", () => {
+  it("keeps custom world shapes unrotated", () => {
     const layout = livingRoomLayout();
-    layout.things = [{ ...layout.things[1], front: undefined }, {
+    layout.things = [{
       id: "#custom", name: "custom", kind: "object", fixed: false, mounted: false,
       shapes: [{ box: [[1, 3], [0, 0.5], [0, 1]] }],
       pose: { centre_m: [2, 0.25, 0.5], dimensions_m: [0.5, 2, 1], body_quaternion: [Math.SQRT1_2, 0, 0, Math.SQRT1_2], box: false },
     }];
     const scene = build(layout);
-    expect(parts(scene.things.get("#2"))).toEqual(["seat"]);
     const custom = box(meshes(scene.things.get("#custom"))[0]);
     expect(custom.min.x).toBeCloseTo(1);
     expect(custom.max.x).toBeCloseTo(3);
@@ -776,28 +771,16 @@ describe("buildRoomScene", () => {
     expect(solid.some((b) => b.max.x > -0.45 + 1e-6 && b.min.x < 0.45 - 1e-6)).toBe(false);
   });
 
-  it("draws things by their class", () => {
-    const scene = build(livingRoomLayout());
-    const form = (id: string) => scene.things.get(id)?.userData.form;
-    expect(form("#1")).toBe("table");
-    expect(parts(scene.things.get("#1"))).toEqual(["top", "leg", "leg", "leg", "leg"]);
-    expect(form("#2")).toBe("seat");
-    expect(parts(scene.things.get("#2"))).toEqual(["seat", "back"]);
-    // The sofa is against the north wall, so its back is on its north side.
-    const sofaBack = box(meshes(scene.things.get("#2"))[1]);
-    expect(sofaBack.max.y).toBeCloseTo(2.0);
-    expect(sofaBack.min.y).toBeGreaterThan(1.6);
-    expect(form("#3")).toBe("shelf");
-    expect(parts(scene.things.get("#3")).filter((p) => p === "shelf").length).toBeGreaterThanOrEqual(4);
-    expect(form("#4")).toBe("picture");
-    expect(parts(scene.things.get("#4"))).toEqual(["frame", "picture"]);
-    expect(form("#5")).toBe("screen");
-    expect(form("#6")).toBe("door");
-    expect(parts(scene.things.get("#6"))).toEqual(["leaf", "knob"]);
-    expect(form("#7")).toBe("flat");
-    const book = box(meshes(scene.things.get("#7"))[0]);
-    expect(book.max.z - book.min.z).toBeLessThanOrEqual(0.05 + 1e-6);
-    expect(form("#8")).toBe("box");
+  it("draws a thing without a form as the box or sphere it takes up, whatever its class", () => {
+    const layout = livingRoomLayout();
+    const scene = build(layout);
+    for (const id of ["#1", "#2", "#3", "#4", "#5", "#6", "#7"]) {
+      expect(parts(scene.things.get(id)), id).toEqual(["box"]);
+      const drawn = box(meshes(scene.things.get(id))[0]);
+      const { bounds } = placeFramed(layout).find((p) => p.thing.id === id)!;
+      expect(drawn.min.z).toBeCloseTo(bounds.z0);
+      expect(drawn.max.z).toBeCloseTo(bounds.z1);
+    }
     expect(meshes(scene.things.get("#8"))[0].geometry).toBeInstanceOf(THREE.SphereGeometry);
   });
 
@@ -805,8 +788,7 @@ describe("buildRoomScene", () => {
     const scene = build(livingRoomLayout());
     const first = (id: string) => colour(meshes(scene.things.get(id))[0]);
     // These materials carry no measured look, so they draw neutral; a thing without material too.
-    for (const id of ["#1", "#2", "#8"]) expect(first(id)).toBe(NEUTRAL);
-    expect(colour(meshes(scene.things.get("#4"))[1])).toBe(NEUTRAL);
+    for (const id of ["#1", "#2", "#4", "#8"]) expect(first(id)).toBe(NEUTRAL);
     expect(figureColours("#99", scene)).toEqual([YOU_COLOUR]);
     expect(figureColours("#9", scene)).toEqual([PERSON_COLOUR]);
     // A person is one merged mesh with vertex colours, not a capsule.
@@ -1005,22 +987,15 @@ describe("buildRoomScene", () => {
     disposeRoomScene(scene);
   });
 
-  it("draws the live living-room sample (#25828) by class and material", () => {
+  it("draws the live living-room sample (#25828), which sends no forms, by its shapes and materials", () => {
     const layout = livingRoom as RoomLayout;
     const scene = build(layout, "#2");
-    const forms = new Map<string, number>();
-    for (const group of scene.things.values()) forms.set(group.userData.form, (forms.get(group.userData.form) ?? 0) + 1);
-    expect(Object.fromEntries(forms)).toEqual({
-      box: 20,
-      picture: 11,
-      person: 8,
-      table: 4,
-      flat: 2,
-      shelf: 2,
-      seat: 1,
-      screen: 1,
-      door: 1,
-    });
+    const people = [...scene.things.values()].filter((group) => group.userData.form === "person");
+    expect(people).toHaveLength(8);
+    expect(scene.things.size).toBe(50);
+    for (const thing of layout.things.filter((t) => t.kind === "object" && t.shapes.length > 0)) {
+      expect(meshes(scene.things.get(thing.id)), thing.id).toHaveLength(thing.shapes.length);
+    }
     expect(scene.exits.map((e) => e.userData.exit).filter((name, i, all) => all.indexOf(name) === i).sort()).toEqual([
       "east",
       "north",
@@ -1753,19 +1728,14 @@ describe("light's colour as the eye adapted to the room sees it", () => {
     disposeRoomScene(scene);
   });
 
-  it("adapts lamp and screen glows, also those of things drawn after the room", () => {
+  it("adapts a lamp's glow", () => {
     const layout = livingRoomLayout();
-    const screen = layout.things.find((t) => t.id === "#5") as LayoutThing;
-    screen.state = { mode: "running" };
     const lamp = layout.things.find((t) => t.id === "#1") as LayoutThing;
     lamp.light = { lumens: 800, cct: 2700, shape: "point", on: true };
     layout.light = { lux: 36 };
     const scene = build(layout);
     const emissive = (id: string) => (meshes(scene.things.get(id))[0].material as THREE.MeshStandardMaterial).emissive;
     expectColour(emissive("#1"), adaptedColour(scene.lights.adaptation, kelvinColour(2700)));
-    const tint = new THREE.Color(0x0a1020);
-    const y = luminance(rgb(tint) as [number, number, number]);
-    expectColour(emissive("#5"), adaptedColour(scene.lights.adaptation, rgb(tint).map((c) => c / y) as [number, number, number]));
     disposeRoomScene(scene);
   });
 
