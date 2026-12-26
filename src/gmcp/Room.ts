@@ -492,6 +492,16 @@ export interface ActionMotion {
      * far the whole figure is shifted, metres. `body`: the whole figure's lean about the hips, radians. The tool: the direction it points from the hand, same frame.
      */
     keys: Array<[number, LayoutVector]>;
+    /**
+     * A body drawn from its own form: `part` is a role in its `form_parts`, turned about this hinge, a point of the
+     * part's own unit box (-0.5 to 0.5). A key is then how far from rest: a rotation vector in the body's own frame,
+     * the axis its direction and the radians its length.
+     */
+    at?: LayoutVector;
+    /** The role that carries it: it goes where that part goes before it turns. */
+    on?: string;
+    /** Roles that move as one with it. */
+    with?: string[];
   }>;
 }
 
@@ -1236,7 +1246,8 @@ function layoutUpdate(value: unknown): value is RoomLayoutUpdate {
 const actionMotion = (value: unknown): value is ActionMotion =>
   record(value) && finite(value.period) && value.period >= 0 && (value.start === undefined || (finite(value.start) && value.start >= 0 && value.start < 1)) &&
   (value.moving === undefined || finite(value.moving)) && (value.flow === undefined || finite(value.flow)) && Array.isArray(value.parts) && value.parts.length > 0 &&
-  value.parts.every((row) => record(row) && typeof row.part === "string" && Array.isArray(row.keys) && row.keys.length > 0 &&
+  value.parts.every((row) => record(row) && typeof row.part === "string" && (row.at === undefined || vector(row.at)) && (row.on === undefined || typeof row.on === "string") &&
+    (row.with === undefined || (Array.isArray(row.with) && row.with.every((role) => typeof role === "string"))) && Array.isArray(row.keys) && row.keys.length > 0 &&
     row.keys.every((key, i, keys) => Array.isArray(key) && key.length === 2 && finite(key[0]) && key[0] >= 0 && key[0] < 1 &&
       (i === 0 || key[0] > keys[i - 1][0]) && vector(key[1])));
 

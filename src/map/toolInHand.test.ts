@@ -3,7 +3,8 @@ import { afterEach, expect, it } from "vitest";
 import type { ActionMotion, LayoutHeld, RoomAction, RoomLayout } from "../gmcp/Room";
 import { armouredPerson, SWORD } from "./bodyFrames.fixture";
 import { type BodyFrames, frameEnd } from "./bodyFrames";
-import { EASE_MS, FigureActions, limbMatrices, partAt } from "./figureAction";
+import { EASE_MS, FigureActions, limbMatrices } from "./figureAction";
+import { partAt } from "./motion";
 import { placeThings } from "./roomLayout";
 import { buildRoomScene, disposeRoomScene, holdTool, type RoomScene } from "./roomScene";
 
