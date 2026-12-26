@@ -1,0 +1,17 @@
+[package]
+name = "room-light"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+glam = "0.30"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

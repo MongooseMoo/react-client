@@ -10,6 +10,7 @@ import { FigureActions } from "../map/figureAction";
 import RoomLayout3D from "./RoomLayout3D";
 
 const draw = vi.hoisted(() => vi.fn());
+let preparation: Promise<void> | undefined;
 let finishBake: () => void;
 const bake = vi.fn();
 vi.mock("../map/roomRenderer", () => ({
@@ -19,7 +20,7 @@ vi.mock("../map/roomRenderer", () => ({
   }),
 }));
 vi.mock("../map/roomPost", () => ({
-  roomPost: () => ({ setRoom: vi.fn(), setSize: vi.fn(), render: draw, dispose: vi.fn(), air: { setAir: vi.fn(), setEyes: vi.fn() } }),
+  roomPost: () => ({ prepare: () => preparation, setRoom: vi.fn(), setSize: vi.fn(), render: draw, dispose: vi.fn(), air: { setAir: vi.fn(), setEyes: vi.fn() } }),
 }));
 vi.mock("../map/roomBounce", () => ({
   lightRoom: vi.fn(() => ({
@@ -33,6 +34,7 @@ vi.mock("../map/roomBounce", () => ({
 }));
 
 afterEach(() => {
+  preparation = undefined;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -46,7 +48,8 @@ it("frames the selection and returns without rebuilding until the actual outline
   const picture = () => <RoomLayout3D layout={{ ...layout }} placed={placeThings(layout)} youId="#99"
     label="Room" mode="dollhouse" selectedId="#5678" onSelect={vi.fn()} onExit={vi.fn()} onFitting={vi.fn()} onInspect={vi.fn()} />;
   const view = render(picture());
-  const stage = vi.mocked(lightRoom).mock.calls[0][1];
+  const firstRoom = vi.mocked(lightRoom).mock.calls[0][0];
+  const stage = firstRoom.root.parent;
   const focus = vi.spyOn(roomScene, "dollhousePose");
   fireEvent.click(view.getByRole("button", { name: /Frame / }));
   fireEvent.click(view.getByRole("button", { name: "Show whole room" }));
@@ -55,7 +58,8 @@ it("frames the selection and returns without rebuilding until the actual outline
   layout.floor_outline = [[-1, -1], [1, -1], [0, 1]];
   view.rerender(picture());
   expect(lightRoom).toHaveBeenCalledTimes(2);
-  expect(vi.mocked(lightRoom).mock.calls[1][1]).toBe(stage);
+  expect(vi.mocked(lightRoom).mock.calls[1][0]).not.toBe(firstRoom);
+  expect(vi.mocked(lightRoom).mock.calls[1][0].root.parent).toBe(stage);
   view.unmount();
 });
 
@@ -68,7 +72,7 @@ it("keeps the room, environment and unchanged people through occupant snapshots;
   const picture = (data: typeof layout, selectedId: string | null) => <RoomLayout3D layout={data} placed={placeThings(data)}
     youId="" label="Room" mode="dollhouse" selectedId={selectedId} onSelect={vi.fn()} onExit={vi.fn()} onFitting={vi.fn()} onInspect={vi.fn()} />;
   const view = render(picture(layout, "#p1"));
-  const room = vi.mocked(lightRoom).mock.calls[0][2];
+  const room = vi.mocked(lightRoom).mock.calls[0][0];
   const light = vi.mocked(lightRoom).mock.results[0].value;
   const original = room.things.get("#p0");
   const marker = room.markers.get("#p0");
@@ -134,7 +138,14 @@ it("combines wheel events into one room draw and cancels the last request on unm
   const picture = (size: typeof layout.size) => <RoomLayout3D layout={{ ...layout, size }} placed={[]} youId="" label="Room" mode="dollhouse"
     selectedId={null} onSelect={vi.fn()} onExit={vi.fn()} onFitting={vi.fn()} onInspect={vi.fn()} />;
   const dispose = vi.spyOn(roomScene, "disposeRoomScene");
+  let prepared!: () => void;
+  preparation = new Promise<void>(resolve => { prepared = resolve; });
   const view = render(picture(layout.size));
+  paint();
+  expect(draw).not.toHaveBeenCalled();
+  prepared();
+  await preparation;
+  preparation = undefined;
   expect(bake).not.toHaveBeenCalled();
   paint();
   expect(draw).toHaveBeenCalledTimes(1);
@@ -152,14 +163,20 @@ it("combines wheel events into one room draw and cancels the last request on unm
   expect(pending.size).toBe(1);
   paint();
   expect(draw).toHaveBeenCalledTimes(2);
+  preparation = new Promise<void>(resolve => { prepared = resolve; });
   view.rerender(picture([8, 8, 3]));
   expect(dispose).not.toHaveBeenCalled();
+  const stale = preparation;
+  preparation = undefined;
   view.rerender(picture([9, 8, 3]));
   expect(dispose).toHaveBeenCalledTimes(1);
   expect(bake).toHaveBeenCalledTimes(1);
   paint();
   expect(bake).toHaveBeenCalledTimes(2);
   expect(dispose).toHaveBeenCalledTimes(2);
+  prepared();
+  await stale;
+  expect(pending.size).toBe(0);
   fireEvent.keyDown(room, { key: "ArrowLeft" });
   expect(pending.size).toBe(1);
   view.unmount();

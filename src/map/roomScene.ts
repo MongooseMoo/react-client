@@ -463,7 +463,7 @@ class Builder {
    * faces and casts no shadow (`userData.castsShadow`); `doubleSided` shows both faces of an open skin, whose inside is
    * seen through its openings. `thickness` is how far light travels inside a transmissive surface, in the mesh's own
    * units (`partThickness`, `boundsThickness`; 0.01 when not given). Every surface is lit and mirrored by the room's captured light
-   * (`captureRoomLight`), set after the scene is built. `detail` is the material's sent microstructure, drawn by
+   * (`lightRoom`), set after the scene is built. `detail` is the material's sent microstructure, drawn by
    * `applySurface` (roomSurface.ts); a mesh drawn with it is marked by `markSurfaceGrain` once the scene is built.
    */
   material(colour: number, options: { opacity?: number; surface?: Surface; glow?: Glow; doubleSided?: boolean; thickness?: number; detail?: MaterialSurface } = {}): THREE.Material {
@@ -1844,8 +1844,9 @@ export function eyesPose(
   return { position: at, target: [at[0] + fx, at[1] + fy, at[2] + fz] };
 }
 
-/** Frees every geometry and material in the scene. */
+/** Frees the scene's shadow targets, geometries and materials. */
 export function disposeRoomScene(scene: RoomScene): void {
+  for (const light of scene.lights.shadowed) light.shadow.dispose();
   for (const layered of scene.matter.values()) clearLayered(layered);
   scene.matter.clear();
   disposeMeshes(scene.root);

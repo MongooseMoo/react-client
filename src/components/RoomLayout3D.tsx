@@ -138,6 +138,7 @@ interface Stage {
   actions: FigureActions;
   /** Keep its materials alive until the replacement has drawn with the shared shaders. */
   lastDrawn: RoomScene | null;
+  preparing?: RoomScene;
   layout: RoomLayout | null;
   /** The layout whose light is drawn: later ones are held against it, so slow changes add up (`lightLooksChanged`). */
   litAs: RoomLayout | null;
@@ -170,8 +171,21 @@ function lightStage(stage: Stage, room: RoomScene, layout: RoomLayout) {
   stage.post.setRoom(layout.size, needsNightVision(roomLight(layout)), room.exposure);
   stage.litAs = layout;
   stage.light?.dispose();
-  stage.light = lightRoom(stage.renderer, stage.scene, room, layout,
+  stage.light = lightRoom(room, layout,
     () => [...(stage.selection ? [stage.selection] : []), ...(stage.weather ? [stage.weather.root] : [])]);
+  const ready = stage.post.prepare();
+  stage.preparing = ready ? room : undefined;
+  if (ready) {
+    const resume = () => {
+      if (stage.preparing !== room) return;
+      stage.preparing = undefined;
+      stage.requestDraw();
+    };
+    void ready.then(resume, error => {
+      console.error("Room shader preparation failed", error);
+      resume();
+    });
+  }
 }
 
 /** Draws the pools on the floor of `layout`, what lies on its things and has become of them, its rain and snow and its fog and smoke, when they are not drawn so already. */
@@ -263,7 +277,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, beyond, you
     let height = 0;
     function draw(time: number) {
       pending = null;
-      if (!stage.room || !stage.layout || !width || !height) return;
+      if (!stage.room || stage.preparing || !stage.layout || !width || !height) return;
       if (stage.stepJoints) {
         renderer.shadowMap.needsUpdate = true;
         if (stage.stepJoints(time)) stage.requestDraw();
@@ -294,9 +308,14 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, beyond, you
       if (stage.lastDrawn !== stage.room) {
         if (stage.lastDrawn) disposeRoomScene(stage.lastDrawn);
         stage.lastDrawn = stage.room;
-        // Queue the first probe from inside this frame so the browser can paint the lit room first.
+        // The worker takes its snapshot on the next frame, after this direct-light draw.
         const light = stage.light;
-        if (light) void light.bake().then(() => { if (stage.light === light) stage.requestDraw(); });
+        if (light) void light.bake().then(
+          () => { if (stage.light === light) stage.requestDraw(); },
+          error => {
+            if (stage.light === light) console.error("Room indirect lighting failed", error);
+          },
+        );
       }
     }
 
@@ -375,6 +394,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, beyond, you
       stage.figures.dispose();
       stage.light?.dispose();
       stage.light = null;
+      stage.preparing = undefined;
       stage.post.dispose();
       disposeRenderer();
       renderer.domElement.remove();
@@ -555,7 +575,8 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, beyond, you
       // A person's floor ring (shown while their figure is too small to find) takes their label's colour.
       const ring = room.markers.get(id)?.material as THREE.MeshBasicMaterial | undefined;
       const colour = ring ? getComputedStyle(element).color : "";
-      if (ring && colour) ring.color.setStyle(colour);
+      // An unresolved system keyword (e.g. CanvasText) has no RGB value for Three. Keep the marker fallback.
+      if (ring && /^rgba?\(/i.test(colour)) ring.color.setStyle(colour);
       const object = new CSS2DObject(element);
       group.updateWorldMatrix(true, false);
       object.position.copy(group.worldToLocal(points[0].clone()));

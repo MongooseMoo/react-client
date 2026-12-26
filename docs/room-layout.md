@@ -145,17 +145,19 @@ and spot lights candela, a pixel luminance in cd/m^2):
   hide what is behind them. Where `bodies` is sent the Moon is drawn as one of them, with its size and phase, and `moon`
   is only its light. With no `clouds`, `bodies` or `stars` sent, none is drawn (`src/map/sky.ts`).
 - Up to four lights cast shadows: those giving most light at the room's centre.
-- Light bouncing off the room, varying across it: a grid of irradiance probes about 0.5 m apart (at most
-  800, spaced wider in a large room) over the room's inside, each seeing the room lit as above, baked in six
-  passes (direct light, then each pass one more bounce, until under 2% of the light that keeps bouncing is
-  left out; in the Living Room it comes within 5% of the game's own interreflected lux), so a red sofa tints the wall beside it, the floor under a table
-  is dimmer than the open floor, and a person in a dark corner is dark. People are left out of the bake and
-  lit by it; a probe that falls inside a solid thing captures from just outside its nearest open face. Baked
-  when the room is built (a finish, exit or fixed thing changed, or the light by enough to see: a strength by a
-  tenth, cloud over a tenth more or less of the sky, or a body 2 degrees along), never when someone moves, over the
-  following frames a few milliseconds each; until it finishes, and on any surface outside the grid, the
-  surroundings below give the diffuse bounce instead. The room seen from its middle is also captured into
-  surroundings every surface reflects, so metal and gloss show the room they are in.
+- The first frame shows direct light and shadows. Where the browser supports parallel shader compilation,
+  the client prepares materials for the postprocessing target before that draw. On the next animation frame
+  it sends a snapshot of the static room to a dedicated Web Worker. Changing rooms cancels the old job.
+  The direct view remains usable if the worker fails.
+- The Rust worker traces 128 directions per probe, spaced about 0.5 m apart with up to 800 probes. Probes
+  inside solid objects move just beyond the nearest open face. Six passes reuse ray hits and shadow visibility.
+  The worker projects the light into nine RGB spherical harmonics per probe. Three interpolates them as
+  people move. People receive light without becoming part of the static scene. A change to a light, finish,
+  exit or fixed object can cause a new solve.
+- Glossy surfaces reflect a prefiltered 128-pixel-per-face cube traced from the room centre. The worker uses
+  linear material colours and approximate hemispherical reflectance. It skips transparent and transmissive
+  surfaces and uses a uniform sky for upward reflection rays that escape. The main view still draws the
+  detailed materials and sky. The reflection and probe textures start black and fill without changing shaders.
 - Contact shadow: corners, the floor round a thing's foot, under what stands on a table and under feet
   are darkened by ground-truth ambient occlusion (GTAO, three's `GTAOPass`, after Jimenez et al., "Practical Realtime Strategies for
   Accurate Indirect Occlusion"),
@@ -901,7 +903,7 @@ It draws no table, seat or door symbol over such a thing; its parts show what it
 To look at a form before any live object uses it, draw it headless with the client's own scene code:
 
 ```
-uv run --no-project --python 3.12 python C:/Users/Q/code/devtools/private_desktop.py run LayoutPreview -- node scripts/preview-layout.mjs <in.json> <outdir>
+uv run --frozen --no-project --python 3.12 python C:/Users/Q/code/devtools/private_desktop.py run LayoutPreview -- node scripts/preview-layout.mjs <in.json> <outdir>
 ```
 
 Run it from the repository's root; `private_desktop.py` keeps it off the visible desktop, and the browser it starts

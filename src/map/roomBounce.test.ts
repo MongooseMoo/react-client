@@ -5,14 +5,8 @@ import { livingRoomLayout } from "./roomLayout.fixture";
 import { placeThings } from "./roomLayout";
 import { buildRoomScene, disposeRoomScene } from "./roomScene";
 
-// The environment capture needs a GL context; the bake's schedule, staging and grid are what is tested here.
-vi.mock("./roomLighting", async (original) => ({
-  ...(await original<typeof import("./roomLighting")>()),
-  captureRoomLight: vi.fn(() => new THREE.Texture()),
-}));
-
-const { BAKE_FRAME_MS, BAKE_PASSES, lightRoom, MAX_PROBES, PROBE_CLEARANCE, probeCounts, relocateProbe, RoomProbeGrid, solidBoxes, stageForCapture } = await import("./roomBounce");
-const { captureRoomLight } = await import("./roomLighting");
+import { BAKE_PASSES, lightRoom, MAX_PROBES, PROBE_CLEARANCE, probeAtlas, probeCounts, relocateProbe, RoomProbeGrid, solidBoxes, stageForCapture } from "./roomBounce";
+import type { LightingInput } from "./roomLight.worker";
 
 const litRoom = () => {
   const layout = livingRoomLayout();
@@ -24,7 +18,7 @@ const litRoom = () => {
   return { layout, room: buildRoomScene({ layout, placed: placeThings(layout), youId: "#99" }) };
 };
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("probe grid over the room", () => {
   it("spaces probes half a metre apart, never past MAX_PROBES", () => {
@@ -140,68 +134,106 @@ describe("bounce light counted once", () => {
   });
 });
 
-describe("baking over frames", () => {
-  const fakeRenderer = () => ({ shadowMap: { needsUpdate: false } }) as unknown as THREE.WebGLRenderer;
-
-  it("captures the environment at once, bakes every probe once per pass in order, then turns the grid on and recaptures", async () => {
-    const { layout, room } = litRoom();
-    const scene = new THREE.Scene();
-    scene.add(room.root);
-    const calls: Array<{ start: number; count: number; pass: number; personShown: boolean; gridShown: boolean }> = [];
-    const person = room.things.get("#9") as THREE.Group;
-    let clock = 0;
-    vi.spyOn(performance, "now").mockImplementation(() => clock);
-    const bake = vi.spyOn(RoomProbeGrid.prototype, "bake").mockImplementation(function (this: InstanceType<typeof RoomProbeGrid>, _r, _s, options = {}) {
-      calls.push({ start: options.start ?? 0, count: options.count ?? 0, pass: options.pass ?? 0, personShown: person.visible, gridShown: this.visible });
-      clock += (options.count ?? 0) * 0.5; // half a millisecond a probe
+describe("worker lighting", () => {
+  function start() {
+    const { room, layout } = litRoom();
+    const post = vi.fn();
+    const terminate = vi.fn();
+    let send = (_data: unknown) => {};
+    let startFrame = () => {};
+    const cancel = vi.fn();
+    vi.stubGlobal("Worker", class {
+      postMessage = post;
+      terminate = terminate;
+      set onmessage(callback: (event: { data: unknown }) => void) {
+        send = data => callback({ data });
+      }
     });
-    vi.mocked(captureRoomLight).mockClear();
-    const steps: Array<() => boolean> = [];
-    const light = lightRoom(fakeRenderer(), scene, room, layout, () => [], (step) => { steps.push(step); return () => {}; });
-    expect(captureRoomLight).toHaveBeenCalledTimes(1);
-    expect(light.grid.visible).toBe(false);
-    expect(steps).toHaveLength(0);
+    vi.stubGlobal("requestAnimationFrame", (step: () => void) => { startFrame = step; return 123; });
+    vi.stubGlobal("cancelAnimationFrame", cancel);
+    const light = lightRoom(room, layout);
+    return { room, light, post, terminate, cancel, step: () => startFrame(), reply: (data: unknown) => send(data) };
+  }
+
+  it("releases all shadow targets on room changes", () => {
+    const { room } = litRoom();
+    const shadows = room.lights.shadowed.map(light => vi.spyOn(light.shadow, "dispose"));
+    expect(shadows.length).toBeGreaterThan(0);
+    disposeRoomScene(room);
+    for (const dispose of shadows) expect(dispose).toHaveBeenCalledOnce();
+  });
+
+  it("packs the shader's 27 values in seven padded half-float volumes", () => {
+    const grid = new RoomProbeGrid([1, 1, 2], [1, 1, 2]);
+    const values = Float32Array.from({ length: 54 }, (_, i) => i + 1);
+    const atlas = probeAtlas(grid, values);
+    const data = Array.from(atlas.image.data as Uint16Array, THREE.DataUtils.fromHalfFloat);
+    expect(data.slice(0, 16)).toEqual([1,2,3,4,1,2,3,4,28,29,30,31,28,29,30,31]);
+    expect(data.slice(-8)).toEqual([52,53,54,0,52,53,54,0]);
+    values[1] = Number.NaN;
+    expect(() => probeAtlas(grid, values)).toThrow("Invalid");
+    atlas.dispose();
+    grid.dispose();
+  });
+
+  it("sends one staged snapshot and updates the already bound textures without scene renders", async () => {
+    const { room, light, post, step, reply, terminate } = start();
+    const env = light.environment;
+    const oldVersion = env.version;
+    const render = vi.spyOn(RoomProbeGrid.prototype, "bake");
     const baking = light.bake();
     expect(light.bake()).toBe(baking);
-    expect(steps).toHaveLength(1);
-    let frames = 0;
-    while (steps[0]()) frames++;
-    const stats = await baking;
-    const total = light.grid.resolution.x * light.grid.resolution.y * light.grid.resolution.z;
-    for (let pass = 0; pass < BAKE_PASSES; pass++) {
-      const ranges = calls.filter((c) => c.pass === pass);
-      expect(ranges[0].start).toBe(0);
-      ranges.forEach((r, i) => { if (i > 0) expect(r.start).toBe(ranges[i - 1].start + ranges[i - 1].count); });
-      expect(ranges.reduce((n, r) => n + r.count, 0)).toBe(total);
-    }
-    // First frame one probe (to measure), then as many as fit in the frame's budget.
-    expect(calls[0].count).toBe(1);
-    expect(Math.max(...calls.map((c) => c.count))).toBe(Math.floor(BAKE_FRAME_MS / 0.5));
-    expect(calls.every((c) => !c.personShown && !c.gridShown)).toBe(true);
-    expect(person.visible).toBe(true);
-    expect(light.grid.visible).toBe(true);
-    expect(captureRoomLight).toHaveBeenCalledTimes(2);
-    // The recapture starts from the first environment, one pass.
-    expect(vi.mocked(captureRoomLight).mock.calls[1].slice(4, 5)).toEqual([1]);
-    expect(stats).toMatchObject({ probes: total, passes: BAKE_PASSES, frames: frames + 1 });
-    expect(bake).toHaveBeenCalledTimes(calls.length);
+    expect(post).not.toHaveBeenCalled();
+    step();
+    expect(post).toHaveBeenCalledOnce();
+    const [input, transfer] = post.mock.calls[0] as [LightingInput, Transferable[]];
+    expect(input.header.slice(0, 7)).toEqual(new Float32Array([5,4,2.5,10,8,5,BAKE_PASSES]));
+    expect(input.probes.length).toBe(400 * 3);
+    expect(input.meshes.length).toBeGreaterThan(0);
+    expect(room.things.get("#9")?.visible).toBe(true);
+    structuredClone(input, { transfer });
+    expect(input.meshes[0].positions.byteLength).toBe(0);
+    room.root.traverse(o => {
+      if (o instanceof THREE.Mesh) expect(o.geometry.attributes.position.array.byteLength).toBeGreaterThan(0);
+    });
+    const cubeSize = (env.image as { mipmaps: { data: Uint16Array }[] }[])[0].mipmaps.reduce((n, m) => n + 6 * m.data.length, 0);
+    reply({ moments: new Float32Array(400 * 27).fill(1), cube: new Uint16Array(cubeSize), solveMs: 42 });
+    await expect(baking).resolves.toMatchObject({ probes: 400, passes: BAKE_PASSES, solveMs: 42 });
+    expect(env.version).toBeGreaterThan(oldVersion);
+    expect(light.environment).toBe(env);
+    expect(light.grid.texture?.image.data[0]).toBe(0x3c00);
+    expect(render).not.toHaveBeenCalled();
+    expect(terminate).toHaveBeenCalledOnce();
+    const dispose = vi.spyOn(env, "dispose");
     light.dispose();
+    expect(dispose).toHaveBeenCalledOnce();
     expect(light.grid.parent).toBeNull();
     disposeRoomScene(room);
   });
 
-  it("stops baking when disposed", () => {
-    const { layout, room } = litRoom();
-    const bake = vi.spyOn(RoomProbeGrid.prototype, "bake").mockImplementation(() => {});
-    const steps: Array<() => boolean> = [];
-    const cancel = vi.fn();
-    const light = lightRoom(fakeRenderer(), new THREE.Scene(), room, layout, () => [], (step) => { steps.push(step); return cancel; });
-    void light.bake();
-    expect(steps[0]()).toBe(true);
+  it.each([true, false])("cancels a replaced room before or after dispatch (%s)", async sent => {
+    const { light, room, step, reply, terminate, cancel } = start();
+    const bake = light.bake();
+    if (sent) step();
     light.dispose();
-    expect(cancel).toHaveBeenCalled();
-    expect(steps[0]()).toBe(false);
-    expect(bake).toHaveBeenCalledTimes(1);
+    await expect(bake).rejects.toMatchObject({ name: "AbortError" });
+    if (sent) expect(terminate).toHaveBeenCalledOnce();
+    else expect(cancel).toHaveBeenCalledWith(123);
+    reply({ error: "late message" });
+    expect(light.grid.parent).toBeNull();
+    disposeRoomScene(room);
+  });
+
+  it("reports failure and keeps the direct view intact", async () => {
+    const { light, room, step, reply, terminate } = start();
+    const bake = light.bake();
+    step();
+    reply({ error: "module unavailable" });
+    await expect(bake).rejects.toThrow("module unavailable");
+    expect(terminate).toHaveBeenCalledOnce();
+    expect(room.ceiling.visible).toBe(true);
+    expect(light.grid.texture?.image.data.every(v => v === 0)).toBe(true);
+    light.dispose();
     disposeRoomScene(room);
   });
 });
