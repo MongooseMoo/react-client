@@ -592,17 +592,25 @@ Sent once, as it begins, to each viewer who can see the person:
 `{num, room_lifetime, id, lifetime, action, name, seconds, target?, motion?, tool?}`.
 
 - `id` and `lifetime` are the person's in `Room.Layout`. An action for another room, or for anybody not in the layout, is dropped, as is a malformed one.
-- `action` is the kind: `social`, `ability`, `craft` or `work`. `name` says which one of that kind (`wave`, `hammer`, `felling`). It is empty for an ability: the viewer learns that somebody cast, not what.
+- `action` is the kind: `social`, `ability`, `craft`, `work` or `travel`, among others. `name` says which one of that kind (`wave`, `hammer`, `felling`). It is empty for an ability: the viewer learns that somebody cast, not what.
 - `seconds` is how long it goes on, 0 for a moment.
 - `target` is there only when this viewer can see that too.
 
-- `motion` is how the body moves, fitted by the game to this body: `{period, parts}`. `period` is the seconds one round
+- `motion` is how the body moves, fitted by the game to this body: `{period, parts, start?, moving?, flow?}`. `period` is the seconds one round
   takes, 0 for a pose held. Each part is `{part, keys}`, and each key `[share of the period, [a, b, c]]`, the shares
   rising from 0 and below 1. The part passes smoothly from key to key, and from the last to the first.
   - `right_hand` and `left_hand`: where the middle of the hand goes, metres in the body's own frame as a person's
     `form_parts` has it (the wearer's left +x, back +y, up +z), from the floor, with the trunk at rest.
+  - `right_foot` and `left_foot`: where the ankle goes, in the same frame, whatever `hips` does.
   - `torso` and `head`: radians bent forward, turned to the wearer's left and tilted to the wearer's left.
+  - `hips`: how far the whole figure is shifted, metres, in the same frame.
+  - `body`: the whole figure's lean about the hips, in radians as `torso`. It takes the feet along, as a swimmer's.
   - `tool`: the way what is held points from the hand, a direction in the same frame, carried by the trunk as the hands are.
+- `flow: 1` passes through the keys without coming to rest at each. `start` is the share of the round to begin at.
+- `moving: 1` marks a gait: how somebody walks, runs, wades, swims or crawls. One is sent as a journey begins, and again
+  if it changes on the way; its round is two steps, and `start` makes the drawn foot land when that step is heard. It
+  goes on while the person moves, under anything else they do meanwhile, until `seconds` are up or a `travel` action
+  without a `motion` says the journey has ended.
 - `tool` is what the person is working with, the same record as one of `appearance.held`, sent only to a viewer who can
   see it. It is drawn in its hand while the motion lasts. The one already held there is used if it is the same thing;
   anything else in that hand, and the same thing lying in the room, is hidden meanwhile. A `tool` that cannot be drawn
@@ -612,9 +620,9 @@ A viewer who can see the target is sent a movement that touches it, and one who 
 
 The game owns every movement: a tool, a plant, a gesture or a craft step says its own. `src/map/figureAction.ts` only
 bends the joints of the body frames to get there, with what is worn or held on them, then puts the figure back. It never
-works a movement out from `action` or `name`: without `motion` nothing moves, and what the person was doing goes on. A
-body without the human skeleton does not move. Walking off or changing posture ends the motion; turning on the spot does
-not. Reduced motion shows none of it.
+works a movement out from `action` or `name`: without `motion` nothing moves, and what the person was doing goes on, but for the end of a journey. A
+body without the human skeleton does not move. Walking off ends work, but neither a gait nor a momentary gesture; changing
+posture ends them all, and turning on the spot none. Reduced motion shows none of it.
 
 People and things also glide between the places the layout gives them (`src/map/roomGlide.ts`).
 

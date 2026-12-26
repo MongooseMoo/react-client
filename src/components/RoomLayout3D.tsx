@@ -62,7 +62,7 @@ import {
 } from "../map/roomScene";
 import { showNextRooms } from "../map/nextRoom";
 import { onMeshFileArrived } from "../map/meshFiles";
-import { FigureActions } from "../map/figureAction";
+import { FigureActions, type Found } from "../map/figureAction";
 import { drawnPoses, type Glide, glideBodies } from "../map/roomGlide";
 import { roomRenderer } from "../map/roomRenderer";
 import { lightLooksChanged, needsNightVision, placedLights } from "../map/lightUnits";
@@ -206,12 +206,12 @@ function webglAvailable(): boolean {
   return Boolean(probe.getContext("webgl2") ?? probe.getContext("webgl"));
 }
 
-/** Whether a person is still where they stood, in the same posture; turning on the spot counts as staying. */
-function stayedPut(before: LayoutThing, now: LayoutThing): boolean {
-  if (before.lifetime !== now.lifetime || before.pose?.posture !== now.pose?.posture) return false;
+/** Whether a person is where they stood (turning on the spot counts), elsewhere, or no longer in the posture they were in. */
+function foundAgain(before: LayoutThing | undefined, now: LayoutThing | undefined): Found {
+  if (!before || !now || before.lifetime !== now.lifetime || before.pose?.posture !== now.pose?.posture) return "gone";
   const a = before.pose?.centre_m;
   const b = now.pose?.centre_m;
-  return !a || !b ? a === b : Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.05;
+  return (!a || !b ? a === b : Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.05) ? "put" : "moved";
 }
 
 /** The browser's media queries, where it has them (`jointSwingMs` asks for reduced motion). */
@@ -456,11 +456,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, beyond, you
     // Likewise everybody is at rest while the scene changes; whoever has not walked off then goes on with what they were doing.
     stage.actions.pause();
     const stood = new Map(stage.placed.map((p) => [p.thing.id, p.thing]));
-    const resumeActions = (room: RoomScene) => stage.actions.resume(room.things, (id) => {
-      const before = stood.get(id);
-      const now = placed.find((p) => p.thing.id === id)?.thing;
-      return Boolean(before && now) && stayedPut(before as LayoutThing, now as LayoutThing);
-    });
+    const resumeActions = (room: RoomScene) => stage.actions.resume(room.things, (id) => foundAgain(stood.get(id), placed.find((p) => p.thing.id === id)?.thing));
     const glide = (peopleOnly: boolean) => {
       if (!stage.room || jointSwingMs(prefersMedia()) === 0) return;
       stage.glide = glideBodies(stage.room, drawn, placed, {

@@ -171,6 +171,8 @@ export interface FigureParams {
   frames?: BodyFrames;
   /** Reclining: how high the hips lie above the floor (`reclineMatrix`), from the sent frames. */
   reclineLift?: number;
+  /** On the front, on all fours or seated behind the spot: what puts it there (`reclineMatrix`), from the sent frames. */
+  lay?: number[];
 }
 
 /** A box's width across (x) and depth front to back (y), metres. */
@@ -360,9 +362,16 @@ export interface FigureOptions {
  * frame's upper end, or lying (laid down by `reclineMatrix`, face up), the front of the head frame above the lift.
  * Nothing when no frames are sent.
  */
-function framed(sent: FigureFrames | undefined, posture: Posture): Partial<Pick<FigureParams, "frames" | "reclineLift" | "top" | "headHeight">> {
+function framed(sent: FigureFrames | undefined, posture: Posture): Partial<Pick<FigureParams, "frames" | "reclineLift" | "lay" | "top" | "headHeight">> {
   if (!sent) return {};
   const head = sent.frames.head;
+  if (sent.lay) {
+    // The height of the laid head box's highest corner: its centre's, and half its reach up along each axis.
+    const [, , ax, , , , bx, , , , cx, , , , dx] = sent.lay;
+    const up = (a: { x: number; y: number; z: number }) => ax * a.x + bx * a.y + cx * a.z;
+    const reach = (Math.abs(up(head.x)) * head.size.x + Math.abs(up(head.y)) * head.size.y + Math.abs(up(head.z)) * head.size.z) / 2;
+    return { frames: sent.frames, lay: sent.lay, top: up(head.origin) + dx + (up(head.z) * head.size.z) / 2 + reach, headHeight: head.size.z };
+  }
   const lift = sent.reclineLift ?? 0;
   // Lying, a point's height is its y as built plus the lift; the head box's highest y is its centre's plus its half reach in y.
   const reachY = (Math.abs(head.x.y) * head.size.x + Math.abs(head.y.y) * head.size.y + Math.abs(head.z.y) * head.size.z) / 2;

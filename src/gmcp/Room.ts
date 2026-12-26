@@ -476,13 +476,20 @@ export interface LayoutBody {
 export interface ActionMotion {
   /** Seconds one round takes; 0 for a pose held. */
   period: number;
+  /** The share of the round it begins at: a gait's, so a foot lands as its step is heard. */
+  start?: number;
+  /** 1 for a gait: it goes on while the body travels, under anything else the person does. */
+  moving?: number;
+  /** 1 to pass through the keys rather than come to rest at each. */
+  flow?: number;
   parts: Array<{
-    /** A hand, `torso`, `head` or `tool`; a part not known here is left at rest. */
+    /** A hand, a foot, `torso`, `head`, `hips`, `body` or `tool`; a part not known here is left at rest. */
     part: string;
     /**
      * Shares of the period, rising from 0, and where the part is then. A hand: where its middle goes, metres in the
      * body's own frame as `form_parts` has it, with the trunk at rest, on the floor. Torso and head: radians bent
-     * forward, turned and tilted to the wearer's left. The tool: the direction it points from the hand, same frame.
+     * forward, turned and tilted to the wearer's left. A foot: where its ankle goes, as a hand's middle. `hips`: how
+     * far the whole figure is shifted, metres. `body`: the whole figure's lean about the hips, radians. The tool: the direction it points from the hand, same frame.
      */
     keys: Array<[number, LayoutVector]>;
   }>;
@@ -495,7 +502,7 @@ export interface RoomAction {
   /** The person, by the id and lifetime Room.Layout gives them. */
   id: string;
   lifetime: string;
-  /** The kind: social, ability, craft or work; a kind not known here is still an action. */
+  /** The kind: social, ability, craft, work or travel (without a movement, the journey's end); a kind not known here is still an action. */
   action: string;
   /** Which one of that kind (wave, stir, felling); empty when the kind is all this player may know. */
   name: string;
@@ -1227,7 +1234,8 @@ function layoutUpdate(value: unknown): value is RoomLayoutUpdate {
 }
 
 const actionMotion = (value: unknown): value is ActionMotion =>
-  record(value) && finite(value.period) && value.period >= 0 && Array.isArray(value.parts) && value.parts.length > 0 &&
+  record(value) && finite(value.period) && value.period >= 0 && (value.start === undefined || (finite(value.start) && value.start >= 0 && value.start < 1)) &&
+  (value.moving === undefined || finite(value.moving)) && (value.flow === undefined || finite(value.flow)) && Array.isArray(value.parts) && value.parts.length > 0 &&
   value.parts.every((row) => record(row) && typeof row.part === "string" && Array.isArray(row.keys) && row.keys.length > 0 &&
     row.keys.every((key, i, keys) => Array.isArray(key) && key.length === 2 && finite(key[0]) && key[0] >= 0 && key[0] < 1 &&
       (i === 0 || key[0] > keys[i - 1][0]) && vector(key[1])));
