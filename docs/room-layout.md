@@ -145,10 +145,10 @@ and spot lights candela, a pixel luminance in cd/m^2):
   hide what is behind them. Where `bodies` is sent the Moon is drawn as one of them, with its size and phase, and `moon`
   is only its light. With no `clouds`, `bodies` or `stars` sent, none is drawn (`src/map/sky.ts`).
 - Up to four lights cast shadows: those giving most light at the room's centre.
-- The first frame shows direct light and shadows. Where the browser supports parallel shader compilation,
-  the client prepares materials for the postprocessing target before that draw. On the next animation frame
-  it sends a snapshot of the static room to a dedicated Web Worker. Changing rooms cancels the old job.
-  The direct view remains usable if the worker fails.
+- While the browser prepares shaders for the postprocessing target, the client can send the static room
+  to a dedicated Web Worker for indirect lighting. If shaders are ready immediately, the client draws
+  first and sends the snapshot on the next animation frame. Drawing never waits for the worker.
+  Changing rooms cancels the old job. The direct view remains usable if the worker fails.
 - The Rust worker traces 128 directions per probe, spaced about 0.5 m apart with up to 800 probes. Probes
   inside solid objects move just beyond the nearest open face. Six passes reuse ray hits and shadow visibility.
   The worker projects the light into nine RGB spherical harmonics per probe. Three interpolates them as

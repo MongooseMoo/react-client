@@ -273,11 +273,29 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, beyond, you
     controls.touches.TWO = null;
     const scene = new THREE.Scene();
     let pending: number | null = null;
+    let started: RoomLight | null = null;
+    function startLighting() {
+      const light = stage.light;
+      if (!light || started === light) return;
+      started = light;
+      void light.bake().then(
+        () => { if (stage.light === light && !stage.preparing) stage.requestDraw(); },
+        error => {
+          if (stage.light === light) console.error("Room indirect lighting failed", error);
+        },
+      );
+    }
     let width = 0;
     let height = 0;
     function draw(time: number) {
       pending = null;
-      if (!stage.room || stage.preparing || !stage.layout || !width || !height) return;
+      if (!stage.room || !stage.layout || !width || !height) return;
+      // While the GPU prepares shaders the worker can already trace the room.
+      // If lighting finishes first, shader readiness will request the draw.
+      if (stage.preparing) {
+        startLighting();
+        return;
+      }
       if (stage.stepJoints) {
         renderer.shadowMap.needsUpdate = true;
         if (stage.stepJoints(time)) stage.requestDraw();
@@ -308,14 +326,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, beyond, you
       if (stage.lastDrawn !== stage.room) {
         if (stage.lastDrawn) disposeRoomScene(stage.lastDrawn);
         stage.lastDrawn = stage.room;
-        // The worker takes its snapshot on the next frame, after this direct-light draw.
-        const light = stage.light;
-        if (light) void light.bake().then(
-          () => { if (stage.light === light) stage.requestDraw(); },
-          error => {
-            if (stage.light === light) console.error("Room indirect lighting failed", error);
-          },
-        );
+        startLighting();
       }
     }
 

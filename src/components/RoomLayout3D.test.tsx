@@ -118,7 +118,9 @@ it("retains the stored layout for an identical decoded snapshot", () => {
   }
 });
 
-it("combines wheel events into one room draw and cancels the last request on unmount", async () => {
+it.each([true, false])("overlaps lighting with shader preparation and coalesces draws (lighting first %s)", async lightingFirst => {
+  bake.mockClear();
+  draw.mockClear();
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(480);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(320);
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as WebGL2RenderingContext);
@@ -143,13 +145,19 @@ it("combines wheel events into one room draw and cancels the last request on unm
   const view = render(picture(layout.size));
   paint();
   expect(draw).not.toHaveBeenCalled();
+  expect(bake).toHaveBeenCalledTimes(1);
+  if (lightingFirst) {
+    finishBake();
+    await Promise.resolve();
+    expect(pending.size).toBe(0);
+  }
   prepared();
   await preparation;
   preparation = undefined;
-  expect(bake).not.toHaveBeenCalled();
   paint();
   expect(draw).toHaveBeenCalledTimes(1);
-  expect(draw.mock.invocationCallOrder[0]).toBeLessThan(bake.mock.invocationCallOrder[0]);
+  expect(bake.mock.invocationCallOrder[0]).toBeLessThan(draw.mock.invocationCallOrder[0]);
+  expect(bake).toHaveBeenCalledTimes(1);
   draw.mockClear();
   const room = view.getByRole("img");
   for (let i = 0; i < 5; i++) fireEvent.wheel(room, { deltaY: -20 });
@@ -158,11 +166,13 @@ it("combines wheel events into one room draw and cancels the last request on unm
   paint();
   expect(draw).toHaveBeenCalledTimes(1);
   expect(pending.size).toBe(0);
-  finishBake();
-  await Promise.resolve();
-  expect(pending.size).toBe(1);
-  paint();
-  expect(draw).toHaveBeenCalledTimes(2);
+  if (!lightingFirst) {
+    finishBake();
+    await Promise.resolve();
+    expect(pending.size).toBe(1);
+    paint();
+    expect(draw).toHaveBeenCalledTimes(2);
+  }
   preparation = new Promise<void>(resolve => { prepared = resolve; });
   view.rerender(picture([8, 8, 3]));
   expect(dispose).not.toHaveBeenCalled();
@@ -173,6 +183,8 @@ it("combines wheel events into one room draw and cancels the last request on unm
   expect(bake).toHaveBeenCalledTimes(1);
   paint();
   expect(bake).toHaveBeenCalledTimes(2);
+  // Without asynchronous compilation the direct view still gets the first frame.
+  expect(draw.mock.invocationCallOrder.at(-1)).toBeLessThan(bake.mock.invocationCallOrder[1]);
   expect(dispose).toHaveBeenCalledTimes(2);
   prepared();
   await stale;
