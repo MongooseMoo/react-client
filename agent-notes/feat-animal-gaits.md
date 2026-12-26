@@ -8,9 +8,9 @@ Plan: "welp, plan it", then "Make it so!" and "fully, pr/merge too" (Q, 2026-12-
 
 - [x] Draw and move bodies by their own parts, with tests. `npx vitest run src/map/formFigure.test.ts src/map/roomScene.test.ts src/map/figureAction.test.ts` Done when they pass. Evidence: 108 tests in the six touched files pass, tsc clean.
 - [x] Contact sheets of live animals' movements. `node gsheet.mjs` Done when a horse walks and gallops, a snake slithers and a cat walks and wags without a part coming loose, looked at. | Evidence: two sheets drawn from live samples and looked at: horse, cat, snake, bird, rabbit, wolf.
-- [ ] Every animal form looks like its animal. `render` of each. Done when the forms agent's list is complete and looked at.
-- [ ] Live check with two guests. `node live4.mjs` Done when a live animal is seen moving in the headless client.
-- [ ] `docs/room-layout.md` says `at`, `on`, `with`. `grep -n "Room.Action" docs/room-layout.md` Done when it matches the code.
+- [x] Every animal form looks like its animal. `render` of each. Done when the forms agent's list is complete and looked at. | Evidence: contact sheets of 41 forms looked at, then renders of the hedgehog, boar, long-tailed bird, cinder drake and hatchling dragon after their last changes.
+- [x] Live check with two guests. `node live4.mjs` Done when a live animal is seen moving in the headless client. | Evidence: in the headless client the alley cat is drawn as a cat, its legs walk on the packet's keys, and it was carried to each position the game sent.
+- [x] `docs/room-layout.md` says `at`, `on`, `with`. `grep -n "Room.Action" docs/room-layout.md` Done when it matches the code. | Evidence: the added paragraph read against `ActionMotion` and its check in `src/gmcp/Room.ts`; names, optionality, the unit box and rotation vector agree.
 - [ ] Pull request, checks, merge, deploy. `gh pr checks --watch` Done when merged and the served client has it.
 - [ ] Changelog. `post_changelog` Done when read back from the archive.
 
@@ -26,8 +26,7 @@ Plan: "welp, plan it", then "Make it so!" and "fully, pr/merge too" (Q, 2026-12-
 - Looked at so far, drawn from live samples: horse (walk, gallop), cat (walk, wag), snake, bird, rabbit, wolf. No part came loose. The snake's whole body swung from its head; that was corrected in the MOO (`$mw_body:form_motion`) and looked at again.
 - `docs/room-layout.md` describes `at`, `on` and `with`.
 - Live, in Warriors Alley (day, 14 by 4 m): the alley cat is drawn from its own form, and its journey's packet arrives with legs, neck, skull and tail. Pictures of it walking still to be taken: the script must take them after the packet has come (three tries took them before the walk began). `travel_to` takes floor coordinates (`:coordinates()`), not `:position_m()`.
-- Seen live: the cat's legs walk on the packet's keys, but in a 20 s walk the game sent its position only once or twice (`Room.LayoutUpdate`), so it walks on the spot and then jumps. `roomGlide.ts` expects a position about every metre. The journey commits every step and each commit publishes; the MOO was so slow at the time (a 7 s eval took over a minute, 18:43 MST) that steps were skipped. What slows it is being looked for with `ops/mooprof.py`.
-- `$physics:relax_material` raises "Thermal phase loop did not finish" since 18:23 MST, some of it as guests and the cat move. Cause not known yet; to be looked at.
+- Seen live: the cat's legs walk on the packet's keys, but in a 20 s walk the game sent its position only once or twice (`Room.LayoutUpdate`), so it walks on the spot and then jumps. `roomGlide.ts` expects a position about every metre. The journey commits every step and each commit publishes; the MOO was so slow at the time (a 7 s eval took over a minute, 18:43 MST) that steps were skipped. The walk jumps because the game runs behind, not because of the drawing: a 0.3 s wait in the MOO took 2 to 13 s. Another session works on that lag.
 
 ## Decisions and why
 
