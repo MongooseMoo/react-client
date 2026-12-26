@@ -5,7 +5,6 @@ import { livingRoomLayout, sampleLayout, translateLayoutThing } from "./roomLayo
 import laundry from "./roomLayout.sample-1770.json";
 import livingSample from "./roomLayout.sample-25828.json";
 import {
-  type Bounds,
   bodyFootprint,
   labelOrder,
   mainMaterial,

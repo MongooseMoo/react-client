@@ -9,8 +9,8 @@ import { FigureCache, figureMesh, headOutline, limbOfFrame, standParts } from ".
 import { CREASE_DEGREES, extrudeGeometry, loftGeometry, roundedBoxGeometry, sweepGeometry } from "./partShapes";
 import { followMeshFile, meshPartGeometry } from "./meshFiles";
 import { adaptedColour } from "./chromaticAdaptation";
-import { kelvinColour, luminance } from "./lightColour";
-import { emitterLuminance, ev100, FILL_LUX, meteredLuminance, placedLights, roomExposure } from "./lightUnits";
+import { kelvinColour } from "./lightColour";
+import { emitterLuminance, placedLights, roomExposure } from "./lightUnits";
 import { moveThingLights, type RoomLights, roomLights } from "./roomLighting";
 import { applySurface, markSurfaceGrain, thingSurface } from "./roomSurface";
 import { poolMeshes } from "./pools";

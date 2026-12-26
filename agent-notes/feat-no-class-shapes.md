@@ -8,7 +8,7 @@ Plan: "Isn't there so much more we can do just fed from the MOO as semantics, no
 
 - [x] Every thing the list drew has a form. Count of formless things of its classes in the MOO. Done when it is 0. | Evidence: 13,440 objects of the eleven classes counted, one formless (the generic old furniture), and it was given the bench form.
 - [x] Delete the list and all it drew. `npx vitest run src/map/roomLayout.test.ts src/map/roomScene.test.ts src/components/RoomLayoutView.test.tsx` Done when they pass. | Evidence: 138 tests in the five files that draw things pass, tsc clean.
-- [ ] Look at the plan and the 3D view with live data. Done when furniture is seen in both.
+- [ ] Look at the plan and the 3D view with live data. `node live5.mjs` Done when furniture is seen in both.
 - [ ] Pull request, checks, merge, deploy. `gh pr checks --watch` Done when merged and the served client has it.
 - [ ] Changelog. `post_changelog` Done when read back from the archive.
 
