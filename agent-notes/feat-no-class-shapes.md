@@ -9,8 +9,8 @@ Plan: "Isn't there so much more we can do just fed from the MOO as semantics, no
 - [x] Every thing the list drew has a form. Count of formless things of its classes in the MOO. Done when it is 0. | Evidence: 13,440 objects of the eleven classes counted, one formless (the generic old furniture), and it was given the bench form.
 - [x] Delete the list and all it drew. `npx vitest run src/map/roomLayout.test.ts src/map/roomScene.test.ts src/components/RoomLayoutView.test.tsx` Done when they pass. | Evidence: 138 tests in the five files that draw things pass, tsc clean.
 - [x] Look at the plan and the 3D view with live data. `node live5.mjs` Done when furniture is seen in both. | Evidence: the Cozy Living room (#358) seen by a headless guest: armchair, table, bookshelf, clock and a lit television in the dollhouse view, the same things as outlines in the plan.
-- [ ] Pull request, checks, merge, deploy. `gh pr checks --watch` Done when merged and the served client has it.
-- [ ] Changelog. `post_changelog` Done when read back from the archive.
+- [x] Pull request, checks, merge, deploy. `gh pr checks --watch` Done when merged and the served client has it. | Evidence: PR 359 merged 2026-12-26T03:31:55Z after its check passed; client.mongoose.world serves a build without the class list.
+- [x] Changelog. `post_changelog` Done when read back from the archive. | Evidence: message 2557, "What you see in the room view is what was built", returned as stored.
 
 ## State
 
@@ -25,4 +25,4 @@ Plan: "Isn't there so much more we can do just fed from the MOO as semantics, no
 
 ## Next step
 
-The first open step.
+None: all seven steps of the plan are shipped.
