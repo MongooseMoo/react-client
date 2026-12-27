@@ -68,6 +68,32 @@ async function startInteractFixture(page: import('@playwright/test').Page, items
   }, items);
 }
 
+test('Room views without WebGL 2 explain the missing 3D views and keep Plan usable', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+      apply(getContext, canvas, args) {
+        return args[0] === 'webgl2' ? null : Reflect.apply(getContext, canvas, args);
+      },
+    });
+  });
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await startInteractFixture(page, []);
+  await page.evaluate(() => {
+    const room = window.mudClient.gmcp.handlers.Room;
+    room.handleInfo({ num: 1, name: 'Study', area: 'Home', exits: {} });
+    room.receiveRegisteredMessage('Layout', { num: 1, size: [6, 6, 3], exits: [], things: [] });
+  });
+  await page.locator('#room-tab').click();
+  for (const name of ['Dollhouse', 'Your eyes']) {
+    await page.getByRole('radio', { name, exact: true }).check();
+    await expect(page.locator('.room-layout [role=status]')).toContainText('WebGL 2');
+  }
+  await page.getByRole('radio', { name: 'Plan', exact: true }).check();
+  await expect(page.locator('.room-layout-svg')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('Interact explores a desk, acts on a key and returns to the selected draft', async ({ page }) => {
   await startInteractFixture(page, [{ id: '#3', name: 'lamp' }]);
   await page.evaluate(() => {
