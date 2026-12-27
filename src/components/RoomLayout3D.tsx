@@ -215,11 +215,6 @@ function showSelection(stage: Stage, selectedId: string | null) {
   stage.scene.add(stage.selection);
 }
 
-function webglAvailable(): boolean {
-  const probe = document.createElement("canvas");
-  return Boolean(probe.getContext("webgl2") ?? probe.getContext("webgl"));
-}
-
 /** Whether a person is where they stood (turning on the spot counts), elsewhere, or no longer in the posture they were in. */
 function foundAgain(before: LayoutThing | undefined, now: LayoutThing | undefined): Found {
   if (!before || !now || before.lifetime !== now.lifetime || before.pose?.posture !== now.pose?.posture) return "gone";
@@ -245,7 +240,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, beyond, you
   onExitRef.current = onExit;
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
-  const [supported] = useState(webglAvailable);
+  const [supported, setSupported] = useState(true);
   const listenerPosition = useSpatialStore((state) => state.listenerPosition);
   const listenerForward = useSpatialStore((state) => state.listenerOrientation.forward);
   // What labels to place and in what order, read by every render.
@@ -255,7 +250,17 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, beyond, you
   useLayoutEffect(() => {
     const frame = frameRef.current;
     if (!frame || !supported) return;
-    const { renderer, dispose: disposeRenderer } = roomRenderer();
+    // The renderer needs its own WebGL 2 context with antialiasing. A separate
+    // probe can succeed even when creating that context fails.
+    let drawing: ReturnType<typeof roomRenderer>;
+    try {
+      drawing = roomRenderer();
+    } catch (error) {
+      console.warn("Could not start the 3D room renderer", error);
+      setSupported(false);
+      return;
+    }
+    const { renderer, dispose: disposeRenderer } = drawing;
     renderer.domElement.setAttribute("aria-hidden", "true");
     frame.appendChild(renderer.domElement);
     const labels = new CSS2DRenderer();
@@ -829,7 +834,7 @@ const RoomLayout3D: React.FC<RoomLayout3DProps> = ({ layout, placed, beyond, you
   };
 
   if (!supported) {
-    return <p role="status">This browser cannot draw 3D (it offers no WebGL). The Plan view and the lists below show the room.</p>;
+    return <p role="status">The 3D view could not start. It requires WebGL 2. Choose Plan or use the lists below to explore the room.</p>;
   }
 
   const target = placed.find(({ thing }) => thing.id === selectedId);
