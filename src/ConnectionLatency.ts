@@ -6,11 +6,14 @@ export interface LatencySnapshot {
 
 export const PING_INTERVAL_MS = 5000;
 export const PING_TIMEOUT_MS = 15000;
+/** The game answers pings, so a lagging server is silent too: wait it out before reconnecting. */
+export const RECOVERY_TIMEOUT_MS = 60000;
 
 /** Core.Ping has no request ID: keep one request outstanding until it replies. */
 export class ConnectionLatency {
   private interval?: ReturnType<typeof setInterval>;
   private timeout?: ReturnType<typeof setTimeout>;
+  private recovery?: ReturnType<typeof setTimeout>;
   private sentAt: number | undefined;
   private samples: number[] = [];
 
@@ -31,7 +34,8 @@ export class ConnectionLatency {
   probe(): void {
     if (this.interval === undefined || this.sentAt !== undefined) return;
     this.sentAt = this.now();
-    this.timeout = setTimeout(() => { this.expire(); this.recover(); }, PING_TIMEOUT_MS);
+    this.timeout = setTimeout(() => this.expire(), PING_TIMEOUT_MS);
+    this.recovery = setTimeout(() => this.recover(), RECOVERY_TIMEOUT_MS);
     this.send(this.average());
   }
 
@@ -39,7 +43,9 @@ export class ConnectionLatency {
     if (this.sentAt === undefined) return;
     const elapsed = this.now() - this.sentAt;
     clearTimeout(this.timeout);
+    clearTimeout(this.recovery);
     this.timeout = undefined;
+    this.recovery = undefined;
     this.sentAt = undefined;
     if (elapsed >= PING_TIMEOUT_MS || elapsed < 0) {
       this.expire();
@@ -53,8 +59,10 @@ export class ConnectionLatency {
   stop(): void {
     clearInterval(this.interval);
     clearTimeout(this.timeout);
+    clearTimeout(this.recovery);
     this.interval = undefined;
     this.timeout = undefined;
+    this.recovery = undefined;
     this.sentAt = undefined;
     this.samples = [];
     this.publish({ status: 'unavailable', rttMs: null, averageMs: null });

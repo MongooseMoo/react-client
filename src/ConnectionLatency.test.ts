@@ -83,15 +83,35 @@ describe('connection latency', () => {
     expect(send).toHaveBeenLastCalledWith(40);
   });
 
-  it('requests transport recovery once on expiry without issuing an ambiguous second ping', () => {
+  it('requests transport recovery once after a minute of silence without issuing an ambiguous second ping', () => {
     const recover = vi.fn();
     latency = new ConnectionLatency(send, publish, () => clock, recover);
     latency.start();
-    clock = 15000;
-    vi.advanceTimersByTime(15000);
+    vi.advanceTimersByTime(59999);
+    expect(recover).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
     expect(recover).toHaveBeenCalledOnce();
-    vi.advanceTimersByTime(30000);
+    vi.advanceTimersByTime(60000);
     expect(send).toHaveBeenCalledOnce();
     expect(recover).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the connection when a lagging server answers within a minute', () => {
+    const recover = vi.fn();
+    latency = new ConnectionLatency(send, publish, () => clock, recover);
+    latency.start();
+    clock = 27000;
+    vi.advanceTimersByTime(27000);
+    expect(publish).toHaveBeenLastCalledWith({ status: 'stale', rttMs: null, averageMs: null });
+    latency.receive();
+    clock = 30000;
+    vi.advanceTimersByTime(3000);
+    expect(send).toHaveBeenCalledTimes(2);
+    clock = 30100;
+    latency.receive();
+    expect(publish).toHaveBeenLastCalledWith({ status: 'current', rttMs: 100, averageMs: 100 });
+    latency.stop();
+    vi.advanceTimersByTime(120000);
+    expect(recover).not.toHaveBeenCalled();
   });
 });
