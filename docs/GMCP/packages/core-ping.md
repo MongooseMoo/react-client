@@ -12,7 +12,9 @@ RTT uses the browser's monotonic clock and includes the WebSocket proxy, network
 game scheduling and processing. It is neither one-way latency nor ICMP ping.
 
 Only one ping is outstanding at a time, including resume/liveness probes. After
-15 seconds without its response the reading becomes unavailable. A late reply
+15 seconds without its response the reading becomes unavailable. After 60 seconds
+a client with a saved login reconnects; the game itself answers pings, so a
+shorter silence is usually server lag, not a dead connection. A late reply
 is drained before sending another request, because the protocol has no request
 IDs. Disconnect, shutdown and GMCP disable clear measurements and timers.
 

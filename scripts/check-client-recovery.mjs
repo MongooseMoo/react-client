@@ -180,13 +180,13 @@ try {
   await page.getByRole('button', { name: 'Resume owner', exact: true }).click();
   await expect(command).toBeVisible();
   await expect(page.getByText('Saved data is restored. Notifications remain paused; enable browser notifications when you want them.')).toBeVisible();
-  // Drive the production ping timeout without waiting 15 wall-clock seconds.
+  // Drive the production ping timeout without waiting 60 wall-clock seconds.
   await page.clock.pauseAt(Date.now() + 1000);
   const oldConnections = sockets.length;
   dropNextPing = true;
   await page.evaluate(() => window.mudClient.latency.probe());
   await expect.poll(() => dropNextPing).toBe(false);
-  await page.clock.runFor(14_999);
+  await page.clock.runFor(59_999);
   assert.equal(sockets.length, oldConnections);
   assert.equal(await page.evaluate(() => window.mudClient.connected), true);
   await page.clock.runFor(1);
