@@ -7,7 +7,8 @@ Plan: "maybe do it up to 60? makke it better this is obnoxious"
 - [x] Test the 60-second reconnect timer: `npx vitest run src/ConnectionLatency.test.ts`. Done when every case passes, including a server that answers after 27 seconds. Evidence: 8 passed.
 - [x] Test the client around it: `npx vitest run src/client.test.ts`. Done when every case passes. Evidence: 59 passed.
 - [x] Check types: `npx tsc --noEmit`. Done when it exits clean. Evidence: clean.
-- [ ] Publish the branch: `gh pr create --repo MongooseMoo/react-client`. Done when the pull request is open.
+- [x] Publish the branch: `gh pr create --repo MongooseMoo/react-client`. Done when the pull request is open. Evidence: pull request 364.
+- [x] Update the browser recovery check to 60 seconds: `node scripts/check-client-recovery.mjs`. Done when it passes on a production build. Evidence: passed.
 - [ ] Pass CI: `gh pr checks --repo MongooseMoo/react-client --watch`. Done when every check is green.
 - [ ] Merge: `gh pr merge --repo MongooseMoo/react-client --merge`. Done when GitHub shows it merged.
 - [ ] Check the live site: `curl https://client.mongoose.world/`. Done when the served script has the 60-second timer.
